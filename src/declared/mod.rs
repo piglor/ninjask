@@ -31,6 +31,8 @@
 
 mod classify;
 mod damage;
+pub mod device;
+pub mod device_core;
 mod outcome;
 #[cfg(feature = "python")]
 pub(crate) mod python;
@@ -88,6 +90,7 @@ pub struct Prober {
     pub(crate) sets: Vec<Option<Registered>>,
     pub(crate) blockers: KoBlockers,
     pub(crate) starts: HashMap<Vec<u32>, Battle>,
+    pub(crate) device_admission: Option<device::Admission>,
     pub counts: Counts,
 }
 
@@ -98,6 +101,7 @@ impl Prober {
             sets: Vec::new(),
             blockers: KoBlockers::default(),
             starts: HashMap::new(),
+            device_admission: None,
             counts: Counts::default(),
         }
     }
