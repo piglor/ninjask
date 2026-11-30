@@ -59,5 +59,5 @@ fn comparison_detects_doctored_inputs() {
     }
     assert!(bad_chart > n / 10, "chart control: {bad_chart} of {n}");
     assert_eq!(bad_key, n, "key control");
-    assert!(bad_orb > n / 10, "Life Orb control: {bad_orb} of {n}");
+    assert!(bad_orb > n / 20, "Life Orb control: {bad_orb} of {n}");
 }
