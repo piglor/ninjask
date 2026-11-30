@@ -49,3 +49,28 @@ pub fn case(w: &World, id: u64, want_log: bool) -> Option<Case> {
     let log = if want_log { bt.log_lines(ninjask::battle::log::Viewer::Omniscient, n0) } else { vec![] };
     Some(Case { id, input, fork, fork_draws, log })
 }
+
+/// The fork's own CPU path, one thread: time spent in the two `choose_structured` calls (the second commits and runs the turn)
+/// over `ids`, with the battle cloned outside the timer, the log off and no draw recording. Returns (turns, seconds).
+pub fn fork_timing(w: &World, ids: std::ops::Range<u64>) -> (u64, f64) {
+    let (mut n, mut secs) = (0u64, 0f64);
+    for id in ids {
+        let Some(bt) = build(&w.dex, &w.teams, &w.pools, id, (id % 3) as usize) else { continue };
+        let mut x = Xs(id * 77 + 5);
+        let mut ch = [(0usize, 0i8); 4];
+        for m in 0..4 {
+            ch[m] = (x.below(4), 1 + x.below(2) as i8);
+        }
+        let mut b = bt.clone();
+        b.log_enabled = false;
+        let c0: Vec<_> = (0..2).map(|k| ninjask::state::SlotChoice::Move { slot: ch[k].0, target: ch[k].1, mega: false }).collect();
+        let c1: Vec<_> = (0..2).map(|k| ninjask::state::SlotChoice::Move { slot: ch[2 + k].0, target: ch[2 + k].1, mega: false }).collect();
+        let t = std::time::Instant::now();
+        b.choose_structured(0, c0);
+        b.choose_structured(1, c1);
+        secs += t.elapsed().as_secs_f64();
+        n += 1;
+        std::hint::black_box(&b);
+    }
+    (n, secs)
+}
