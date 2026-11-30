@@ -177,7 +177,7 @@ fn gen_queries(p: &Prober, tables: &Tables, team_sets: &[Vec<u32>], n: usize, se
 /// The entity sweep of the admission run: for every candidate ability and item, a few registered holders each meet every pure
 /// damaging move of the dex, as attacker and as defender, in a random state richer than the play distribution (so a move-type
 /// trigger such as Liquid Voice's sound moves, or a status trigger such as Merciless, is exercised, not left to chance).
-fn gen_sweep(p: &Prober, tables: &Tables, team_sets: &[Vec<u32>], seed: u64, holders: usize) -> Vec<Query> {
+fn gen_sweep(p: &mut Prober, next_id: &mut u32, team_sets: &[Vec<u32>], seed: u64, holders: usize) -> Vec<Query> {
     let mut rng = Rng(seed | 1);
     let all: Vec<u32> = team_sets.iter().flatten().copied().collect();
     let mut by_entity: BTreeMap<(char, String), Vec<u32>> = BTreeMap::new();
@@ -189,10 +189,12 @@ fn gen_sweep(p: &Prober, tables: &Tables, team_sets: &[Vec<u32>], seed: u64, hol
             }
         }
     }
+    let tables = p.device_tables();
     let moves: Vec<String> = (0..tables.moves.len())
         .filter(|&m| tables.moves[m][M_FLAGS] & MF_OK != 0)
         .map(|m| p.move_name(m as u32))
         .collect();
+    let sizes: Vec<u32> = tables.sets.iter().map(|r| r[S_STATS]).collect();
     let rich = |r: &mut Rng, set: u32| -> Combatant {
         let mut s = [0i8; 5];
         for v in s.iter_mut() {
@@ -200,7 +202,7 @@ fn gen_sweep(p: &Prober, tables: &Tables, team_sets: &[Vec<u32>], seed: u64, hol
                 *v = (r.below(13) as i8) - 6;
             }
         }
-        let max = tables.sets[set as usize][S_STATS];
+        let max = sizes.get(set as usize).copied().unwrap_or(1).max(1);
         Combatant {
             set,
             boosts: Stages { atk: s[0], def: s[1], spa: s[2], spd: s[3], spe: s[4] },
@@ -217,12 +219,21 @@ fn gen_sweep(p: &Prober, tables: &Tables, team_sets: &[Vec<u32>], seed: u64, hol
     let mut out = Vec::new();
     for (_, sets) in by_entity {
         for k in 0..holders.min(sets.len()) {
-            let holder = sets[(rng.below(sets.len() as u64) as usize + k) % sets.len()];
+            let first = sets[(rng.below(sets.len() as u64) as usize + k) % sets.len()];
+            // The holder as drawn, and the same set with no item.
+            let clone = *next_id;
+            *next_id += 1;
+            let mut variants = vec![first];
+            if p.register_itemless_clone(first, clone) {
+                variants.push(clone);
+            }
+            for holder in variants {
             for mv in &moves {
                 let other = all[rng.below(all.len() as u64) as usize];
                 out.push(Query::Damage { attacker: rich(&mut rng, holder), defender: rich(&mut rng, other), move_id: mv.clone(), state: rich_field(&mut rng) });
                 let other = all[rng.below(all.len() as u64) as usize];
                 out.push(Query::Damage { attacker: rich(&mut rng, other), defender: rich(&mut rng, holder), move_id: mv.clone(), state: rich_field(&mut rng) });
+            }
             }
         }
     }
@@ -318,6 +329,10 @@ fn admit(p: &mut Prober, qs: &[Query], k_min: usize) -> Admission {
     let mut it: Vec<_> = out.items.iter().cloned().collect(); it.sort();
     println!("admitted abilities: {}", ab.join(","));
     println!("admitted items: {}", it.join(","));
+    if let Ok(path) = std::env::var("SPQ_ADMISSION_OUT") {
+        let j = serde_json::json!({"abilities": ab, "items": it});
+        std::fs::write(path, serde_json::to_string_pretty(&j).unwrap() + "\n").unwrap();
+    }
     out
 }
 
@@ -371,7 +386,7 @@ fn main() {
     let cand_tables = p.device_tables();
     let admit_qs = gen_queries(&p, &cand_tables, &admit_teams, n_admit, seed ^ 0x5eed_a001);
     let mut admit_qs = admit_qs;
-    let sweep = gen_sweep(&p, &cand_tables, &admit_teams, seed ^ 0x5eed_b002, 4);
+    let sweep = gen_sweep(&mut p, &mut next_id, &admit_teams, seed ^ 0x5eed_b002, 6);
     println!("admission corpus: {} random + {} entity-sweep queries", admit_qs.len(), sweep.len());
     admit_qs.extend(sweep);
     let adm = admit(&mut p, &admit_qs, 100);
@@ -570,6 +585,31 @@ fn main() {
         twin_ms.push(t.elapsed().as_secs_f64() * 1e3);
     }
     let twin = med(&mut twin_ms);
+    // Divergence bound: the same kernel over one answered record repeated (no divergence), and the kernel's register/stack use.
+    {
+        use cudarc::driver::sys::CUfunction_attribute as A;
+        let g = |a| f.get_attribute(a).unwrap_or(-1);
+        println!("kernel attributes: regs/thread {}, local bytes/thread {}, const {} B, max threads/block {}",
+            g(A::CU_FUNC_ATTRIBUTE_NUM_REGS), g(A::CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES), g(A::CU_FUNC_ATTRIBUTE_CONST_SIZE_BYTES), g(A::CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK));
+        let one = recs.iter().position(|r| { let mut o=[0u32;OUT_WORDS]; answer(&tables.view(), r, &mut o); o[O_CODE]==0 }).unwrap();
+        let uni: Vec<u32> = std::iter::repeat(recs[one]).take(n).flatten().collect();
+        let d_in = stream.clone_htod(&uni).unwrap();
+        let mut d_out = stream.alloc_zeros::<u32>(n * OUT_WORDS).unwrap();
+        let nn = n as u32;
+        let cfg = LaunchConfig { grid_dim: ((nn + 127) / 128, 1, 1), block_dim: (128, 1, 1), shared_mem_bytes: 0 };
+        let mut v = vec![];
+        for _ in 0..9 {
+            stream.synchronize().unwrap();
+            let t = Instant::now();
+            let mut lb = stream.launch_builder(&f);
+            lb.arg(&d_header).arg(&d_sets).arg(&n_sets).arg(&d_moves).arg(&n_moves).arg(&d_chart).arg(&chart_len).arg(&d_in).arg(&mut d_out).arg(&nn);
+            unsafe { lb.launch(cfg).unwrap(); }
+            stream.synchronize().unwrap();
+            v.push(t.elapsed().as_secs_f64() * 1e3);
+        }
+        let u = med(&mut v);
+        println!("divergence: kernel on {n} copies of one answered record {:.2} ms (real mix {:.2} ms, sorted-by-move flag: {sort}) => divergence factor {:.2}x", u, ker, ker / u);
+    }
     let per = |ms: f64| ms * 1e3 / n as f64;
     println!("\nTHROUGHPUT (NON-IDLE machine, GPU shared with the desktop), {n} fresh queries, sorted by move: {sort}:");
     println!("  CPU declared layer, 1 thread         : {:8.1} ms = {:.3} us/query = {:.3} M q/s", cpu, per(cpu), n as f64 / cpu / 1e3);

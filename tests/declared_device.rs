@@ -30,6 +30,15 @@ fn prober() -> Option<Prober> {
 #[test]
 fn the_pure_path_equals_the_cpu_layer_where_it_answers() {
     let Some(mut p) = prober() else { return };
+    // The admission the spq-host run wrote (entities the pure path equals the CPU layer on; see spq/README.md).
+    let adm: Value = serde_json::from_str(
+        &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/declared/spq-admission.json")).unwrap(),
+    )
+    .unwrap();
+    let ids = |k: &str| -> std::collections::HashSet<String> {
+        adm[k].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect()
+    };
+    p.set_device_admission(Some(ninjask::declared::device::Admission { abilities: ids("abilities"), items: ids("items") }));
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/declared/cases.jsonl");
     let (mut damage, mut answered, mut unsupported) = (0, 0, 0);
     let mut codes = std::collections::BTreeMap::new();
@@ -66,5 +75,5 @@ fn the_pure_path_equals_the_cpu_layer_where_it_answers() {
     }
     eprintln!("abstain codes {codes:?}");
     eprintln!("damage cases {damage}, answered by the pure path {answered} (of which unsupported {unsupported})");
-    assert!(damage > 300 && answered > 20, "{damage} {answered}");
+    assert!(damage > 300 && answered > 300, "{damage} {answered}");
 }

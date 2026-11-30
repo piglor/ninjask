@@ -14,7 +14,7 @@
 use crate::moves::damage_pure::{apply_boost, base_damage, modify, modify_damage, Chain, DamageMods};
 
 /// Words of one set row.
-pub const SET_WORDS: usize = 14;
+pub const SET_WORDS: usize = 44;
 /// Words of one move row.
 pub const MOVE_WORDS: usize = 8;
 /// Words of one query record.
@@ -22,7 +22,7 @@ pub const Q_WORDS: usize = 24;
 /// Words of one answer record.
 pub const OUT_WORDS: usize = 48;
 /// Words of the header.
-pub const HEADER_WORDS: usize = 8;
+pub const HEADER_WORDS: usize = 12;
 
 pub type SetRow = [u32; SET_WORDS];
 pub type MoveRow = [u32; MOVE_WORDS];
@@ -41,6 +41,74 @@ pub const S_ITEM_ARG: usize = 11;
 /// handler for one event can tie in the engine's sort, which draws (an `unsupported` answer the pure path does not give).
 pub const S_AB_EV: usize = 12;
 pub const S_IT_EV: usize = 13;
+/// Second flag word: Levitate (a Ground move is immune), Mold Breaker (the attacker ignores the defender's ability),
+/// Adaptability (STAB 2/1), Unnerve (the defender's foes eat no berry).
+pub const S_SF2: usize = 14;
+pub const SF2_LEVITATE: u32 = 1;
+pub const SF2_BREAKER: u32 = 2;
+pub const SF2_ADAPT: u32 = 4;
+pub const SF2_UNNERVE: u32 = 8;
+/// The holder takes no critical hit (Battle Armor, Shell Armor); ignores screens (Infiltrator); ignores the Normal and
+/// Fighting immunities (Scrappy); Merciless (a poisoned target is always crit).
+pub const SF2_CRIT_IMMUNE: u32 = 16;
+pub const SF2_INFILTRATOR: u32 = 32;
+pub const SF2_SCRAPPY: u32 = 64;
+pub const SF2_MERCILESS: u32 = 128;
+/// Klutz: the holder's item has no effect (the builder clears the item's fields).
+pub const SF2_KLUTZ: u32 = 256;
+/// The holder's own step on its attack stat chain (as the attacker): none; a boost for a move type at 1/3 HP or less (the
+/// pinch abilities); a boost for physical moves; a boost for one move type.
+pub const S_ATK_KIND: usize = 15;
+pub const S_ATK_ARG: usize = 16;
+pub const S_ATK_NUM: usize = 17;
+pub const S_ATK_DEN: usize = 18;
+pub const AK_NONE: u32 = 0;
+pub const AK_PINCH: u32 = 1;
+pub const AK_PHYSICAL: u32 = 2;
+pub const AK_TYPE: u32 = 3;
+/// The holder's step on the attacker's stat chain when it is the defender: a move-type bit mask, the ratio.
+pub const S_DATK_MASK: usize = 19;
+pub const S_DATK_NUM: usize = 20;
+pub const S_DATK_DEN: usize = 21;
+/// The holder's step on its Defense chain (as the defender): none; physical moves; physical moves while statused.
+pub const S_DDEF_KIND: usize = 22;
+pub const S_DDEF_NUM: usize = 23;
+pub const S_DDEF_DEN: usize = 24;
+/// The holder's ability step on the base power chain: none; at most 60 base power; a move-flag mask. The priorities order
+/// it against the item's step (equal: abstain).
+pub const S_BP_KIND: usize = 25;
+pub const S_BP_ARG: usize = 26;
+pub const S_BP_NUM: usize = 27;
+pub const S_BP_DEN: usize = 28;
+pub const S_BP_PRIO: usize = 29;
+pub const S_IT_BP_PRIO: usize = 30;
+pub const BK_NONE: u32 = 0;
+pub const BK_LE60: u32 = 1;
+pub const BK_FLAG: u32 = 2;
+/// The holder's ability step on the final damage chain as the defender: none; at full HP; against a super effective hit.
+pub const S_F_KIND: usize = 31;
+pub const S_F_NUM: usize = 32;
+pub const S_F_DEN: usize = 33;
+pub const FK_NONE: u32 = 0;
+pub const FK_FULL_HP: u32 = 1;
+pub const FK_SUPER: u32 = 2;
+/// The holder's item step on the final chain: the attacker's Life Orb (always) or Expert Belt (super effective), the
+/// defender's resist berry (a super effective hit of its type, or any hit for the Normal berry).
+pub const S_IF_KIND: usize = 34;
+pub const S_IF_ARG: usize = 35;
+pub const S_IF_NUM: usize = 36;
+pub const S_IF_DEN: usize = 37;
+pub const IF_NONE: u32 = 0;
+pub const IF_ALWAYS: u32 = 1;
+pub const IF_SUPER: u32 = 2;
+pub const IF_RESIST: u32 = 3;
+/// Bit `c` set: a declared status with code `c` is refused by the holder's ability (the scenario refuses it too).
+pub const S_STATUS_BLOCK: usize = 38;
+/// The type (plus one; 0 none) of an absorbing ability's immunity, and the move flags (`M_FLAGBITS`) an ability makes it immune to.
+pub const S_IMM_TYPE: usize = 39;
+pub const S_IMM_FLAG: usize = 40;
+/// Added to the move's crit stage by the attacker's ability and item (Super Luck, Scope Lens).
+pub const S_CRIT_PLUS: usize = 41;
 /// Set flags: the set is pure (its ability and item have no handler this path does not model), and its ability or item
 /// is one of the mechanics config's `ko_blockers`.
 pub const SF_OK: u32 = 1;
@@ -57,6 +125,8 @@ pub const M_CATEGORY: usize = 2;
 pub const M_POWER: usize = 3;
 pub const M_SPREAD: usize = 4;
 pub const M_CRIT_RATIO: usize = 5;
+/// Bits of the move's flags the modelled abilities read (`device::MOVE_FLAG_BITS`).
+pub const M_FLAGBITS: usize = 6;
 /// Move flags: the move is on the pure path; it ends in `unsupported (query_kind)` whatever the state; it always crits.
 pub const MF_OK: u32 = 1;
 pub const MF_UNSUPPORTED: u32 = 2;
@@ -119,6 +189,7 @@ pub const C_ABSTAIN_FIELD: u32 = 5;
 pub const C_ABSTAIN_STATE: u32 = 6;
 pub const C_ABSTAIN_SCREENS: u32 = 7;
 pub const C_ABSTAIN_TIE: u32 = 8;
+pub const C_ABSTAIN_ORDER: u32 = 9;
 /// Crit kinds.
 pub const CK_NEVER: u32 = 0;
 pub const CK_ALWAYS: u32 = 1;
@@ -133,6 +204,8 @@ pub const H_WATER: usize = 4;
 pub const H_FIRE: usize = 5;
 pub const H_ROCK: usize = 6;
 pub const H_ICE: usize = 7;
+pub const H_NORMAL: usize = 8;
+pub const H_FIGHTING: usize = 9;
 /// "No such type".
 pub const DEV_NO_TYPE: u32 = 255;
 
@@ -172,7 +245,21 @@ fn exponent(t: &Tables, defender_type: u32, attack: u32) -> i32 {
     }
 }
 
-/// One hit's damage base for one stat pair (`damage_base`'s tail): boosts, weather defence, `base_damage`.
+/// A chain of up to two steps `then`d in order (a step is `(numerator, denominator)`; `(0, 0)` is no step).
+#[inline(always)]
+fn chain2(s1: (u32, u32), s2: (u32, u32)) -> Chain {
+    let mut c = Chain::ONE;
+    if s1.1 != 0 {
+        c = c.then(s1.0, s1.1);
+    }
+    if s2.1 != 0 {
+        c = c.then(s2.0, s2.1);
+    }
+    c
+}
+
+/// One hit's damage base for one stat pair (`damage_base`'s tail): boosts, the attack chain, weather and ability defence,
+/// `base_damage`.
 #[inline(always)]
 fn base_for(
     t: &Tables,
@@ -183,16 +270,22 @@ fn base_for(
     bp: u32,
     atk_boost: i32,
     def_boost: i32,
+    atk_chain: Chain,
+    d_status: bool,
 ) -> u32 {
     let atk_stat = if physical { 1 } else { 3 };
     let def_stat = if physical { 2 } else { 4 };
-    let attack = apply_boost(a[S_STATS + atk_stat], atk_boost as i8);
+    let attack = atk_chain.apply(apply_boost(a[S_STATS + atk_stat], atk_boost as i8));
     let mut defense = apply_boost(d[S_STATS + def_stat], def_boost as i8);
-    // `modify_defense`: Sandstorm raises a Rock type's Special Defense, Snow an Ice type's Defense (not chained).
+    // `modify_defense`: Sandstorm raises a Rock type's Special Defense, Snow an Ice type's Defense (not chained) ...
     if weather == W_SAND && !physical && has_type(d, t.header[H_ROCK]) {
         defense = modify(defense, 3, 2);
     } else if weather == W_SNOW && physical && has_type(d, t.header[H_ICE]) {
         defense = modify(defense, 3, 2);
+    }
+    // ... then the defender's chained Defense step (Fur Coat, Marvel Scale).
+    if physical && d[S_DDEF_KIND] != 0 && (d[S_DDEF_KIND] == 1 || d_status) {
+        defense = Chain::ONE.then(d[S_DDEF_NUM], d[S_DDEF_DEN]).apply(defense);
     }
     base_damage(a[S_LEVEL], bp, attack, defense)
 }
@@ -225,6 +318,12 @@ fn inner(t: &Tables, q: &Query, out: &mut Out) -> u32 {
     if q[Q_A_STATUS] > ST_FRZ || q[Q_D_STATUS] > ST_FRZ {
         return C_ABSTAIN_STATE;
     }
+    // A status the holder's ability refuses cannot be declared (the scenario refuses it, an abstention).
+    if (a[S_STATUS_BLOCK] >> q[Q_A_STATUS]) & 1 != 0 && q[Q_A_STATUS] != ST_NONE
+        || (d[S_STATUS_BLOCK] >> q[Q_D_STATUS]) & 1 != 0 && q[Q_D_STATUS] != ST_NONE
+    {
+        return C_ABSTAIN_STATE;
+    }
     // Declared HP: 1 to the maximum.
     let a_hp = q[Q_A_HP];
     if a_hp != HP_NONE && (a_hp == 0 || a_hp > a[S_STATS]) {
@@ -255,22 +354,35 @@ fn inner(t: &Tables, q: &Query, out: &mut Out) -> u32 {
     let physical = mv[M_CATEGORY] == 0;
     out[O_HP] = d_hp;
     out[O_MAXHP] = d[S_STATS];
+    // The attacker's Mold Breaker ignores the defender's ability (its Levitate).
+    let breaker = a[S_SF2] & SF2_BREAKER != 0;
 
-    // Immunity: a Ground move meets the ground (a Flying type is off it), any other type meets the chart.
-    let immune = if move_type == t.header[H_GROUND] {
-        has_type(d, t.header[H_FLYING])
-    } else {
-        chart_code(t, d[S_TYPE0], move_type) == 3 || chart_code(t, d[S_TYPE1], move_type) == 3
-    };
+    // Immunity: a Ground move meets the ground (a Flying type, or Levitate, is off it), any other type meets the chart.
+    let scrappy = a[S_SF2] & SF2_SCRAPPY != 0
+        && (move_type == t.header[H_NORMAL] || move_type == t.header[H_FIGHTING]);
+    let by_ability = !breaker
+        && ((d[S_IMM_TYPE] != 0 && d[S_IMM_TYPE] - 1 == move_type) || (d[S_IMM_FLAG] & mv[M_FLAGBITS]) != 0);
+    let immune = by_ability
+        || if move_type == t.header[H_GROUND] {
+            has_type(d, t.header[H_FLYING]) || (d[S_SF2] & SF2_LEVITATE != 0 && !breaker)
+        } else {
+            !scrappy && (chart_code(t, d[S_TYPE0], move_type) == 3 || chart_code(t, d[S_TYPE1], move_type) == 3)
+        };
 
     if immune {
         out[O_CRIT_KIND] = CK_NEVER;
     } else {
-        let mut ratio = mv[M_CRIT_RATIO];
+        let crit_immune = d[S_SF2] & SF2_CRIT_IMMUNE != 0 && !breaker;
+        let mut ratio = mv[M_CRIT_RATIO] + a[S_CRIT_PLUS];
+        if a[S_SF2] & SF2_MERCILESS != 0 && (q[Q_D_STATUS] == 3 || q[Q_D_STATUS] == 4) {
+            ratio = 5;
+        }
         if ratio > 4 {
             ratio = 4;
         }
-        if mv[M_FLAGS] & MF_WILL_CRIT != 0 {
+        if crit_immune {
+            out[O_CRIT_KIND] = CK_NEVER;
+        } else if mv[M_FLAGS] & MF_WILL_CRIT != 0 {
             out[O_CRIT_KIND] = CK_ALWAYS;
         } else if ratio == 0 {
             out[O_CRIT_KIND] = CK_NEVER;
@@ -279,26 +391,63 @@ fn inner(t: &Tables, q: &Query, out: &mut Out) -> u32 {
             out[O_CRIT_NUM] = CRIT_ODDS[ratio as usize].0;
             out[O_CRIT_DEN] = CRIT_ODDS[ratio as usize].1;
         }
-        // Base power: the item's `BasePower` handler (one chain step), at least 1.
-        let mut bp = mv[M_POWER];
+        let a_hp_now = if a_hp == HP_NONE { a[S_STATS] } else { a_hp };
+        let item_kind = a[S_ITEM_KIND];
+
+        // Base power: the sorted `BasePower` chain, the attacker's ability step and its item's boost, by priority.
+        let bp0 = if mv[M_POWER] < 1 { 1 } else { mv[M_POWER] };
+        let ab_applies = match a[S_BP_KIND] {
+            BK_LE60 => bp0 <= 60,
+            BK_FLAG => mv[M_FLAGBITS] & a[S_BP_ARG] != 0,
+            _ => false,
+        };
+        let it_applies = (item_kind == IK_TYPE && a[S_ITEM_ARG] == move_type)
+            || (item_kind == IK_CATEGORY && a[S_ITEM_ARG] == mv[M_CATEGORY]);
+        let it_step = if item_kind == IK_TYPE { (4915, 4096) } else { (4505, 4096) };
+        let ab_step = (a[S_BP_NUM], a[S_BP_DEN]);
+        let bp_chain = if ab_applies && it_applies {
+            if a[S_BP_PRIO] == a[S_IT_BP_PRIO] {
+                return C_ABSTAIN_ORDER;
+            }
+            // Higher priority first.
+            if (a[S_BP_PRIO] as i32) > (a[S_IT_BP_PRIO] as i32) {
+                chain2(ab_step, it_step)
+            } else {
+                chain2(it_step, ab_step)
+            }
+        } else if ab_applies {
+            chain2(ab_step, (0, 0))
+        } else if it_applies {
+            chain2(it_step, (0, 0))
+        } else {
+            Chain::ONE
+        };
+        let mut bp = bp_chain.apply(bp0);
         if bp < 1 {
             bp = 1;
         }
-        let mut chain = Chain::ONE;
-        if a[S_ITEM_KIND] == IK_TYPE && a[S_ITEM_ARG] == move_type {
-            chain = chain.then(4915, 4096);
-        } else if a[S_ITEM_KIND] == IK_CATEGORY && a[S_ITEM_ARG] == mv[M_CATEGORY] {
-            chain = chain.then(4505, 4096);
-        }
-        bp = chain.apply(bp);
-        if bp < 1 {
-            bp = 1;
-        }
+
+        // The attack chain (code order, no sort): the attacker's own step, then the defender's step against the move's type.
+        let a_step = match a[S_ATK_KIND] {
+            AK_PINCH if a[S_ATK_ARG] == move_type && a_hp_now * 3 <= a[S_STATS] => (a[S_ATK_NUM], a[S_ATK_DEN]),
+            AK_PHYSICAL if physical => (a[S_ATK_NUM], a[S_ATK_DEN]),
+            AK_TYPE if a[S_ATK_ARG] == move_type => (a[S_ATK_NUM], a[S_ATK_DEN]),
+            _ => (0, 0),
+        };
+        // A defender's ability a Mold Breaker attacker ignores gives no step.
+        let d_step = if !breaker && move_type < 32 && (d[S_DATK_MASK] >> move_type) & 1 != 0 {
+            (d[S_DATK_NUM], d[S_DATK_DEN])
+        } else {
+            (0, 0)
+        };
+        let atk_chain = chain2(a_step, d_step);
+        let d_status = q[Q_D_STATUS] != ST_NONE;
+
         // Stages: a critical hit ignores a lowered attack and a raised defence.
         let ab = q[Q_A_BOOSTS + if physical { 0 } else { 2 }] as i32;
         let db = q[Q_D_BOOSTS + if physical { 1 } else { 3 }] as i32;
-        let base = base_for(t, a, d, weather, physical, bp, ab, db);
-        let base_crit = base_for(t, a, d, weather, physical, bp, if ab < 0 { 0 } else { ab }, if db > 0 { 0 } else { db });
+        let base = base_for(t, a, d, weather, physical, bp, ab, db, atk_chain, d_status);
+        let base_crit = base_for(t, a, d, weather, physical, bp, if ab < 0 { 0 } else { ab }, if db > 0 { 0 } else { db }, atk_chain, d_status);
 
         // Type effectiveness (clamped), STAB (never for the typeless type), weather, burn, spread.
         let mut tm = exponent(t, d[S_TYPE0], move_type) + exponent(t, d[S_TYPE1], move_type);
@@ -308,7 +457,7 @@ fn inner(t: &Tables, q: &Query, out: &mut Out) -> u32 {
             tm = -6;
         }
         let stab = if move_type != t.header[H_TYPELESS] && has_type(a, move_type) {
-            Some((3, 2))
+            if a[S_SF2] & SF2_ADAPT != 0 { Some((2, 1)) } else { Some((3, 2)) }
         } else {
             None
         };
@@ -321,12 +470,42 @@ fn inner(t: &Tables, q: &Query, out: &mut Out) -> u32 {
         } else {
             (1, 1)
         };
-        // The defender's side screens: one active Pokemon each side ... two, always, here.
+
+        // The final chain: the steps that apply, at most one (their order is a sort on speeds).
         let s1 = q[Q_SIDE1];
-        let weakens = (s1 & SIDE_REFLECT != 0 && physical)
-            || (s1 & SIDE_LIGHT != 0 && !physical)
-            || (s1 & SIDE_AURORA != 0);
-        let screen_chain = if weakens { Chain::ONE.then(2732, 4096) } else { Chain::ONE };
+        let weakens = a[S_SF2] & SF2_INFILTRATOR == 0
+            && ((s1 & SIDE_REFLECT != 0 && physical) || (s1 & SIDE_LIGHT != 0 && !physical) || (s1 & SIDE_AURORA != 0));
+        let mut steps = 0u32;
+        let mut step = (0u32, 0u32);
+        // The attacker's item.
+        match a[S_IF_KIND] {
+            IF_ALWAYS => { steps += 1; step = (a[S_IF_NUM], a[S_IF_DEN]); }
+            IF_SUPER if tm > 0 => { steps += 1; step = (a[S_IF_NUM], a[S_IF_DEN]); }
+            _ => {}
+        }
+        // The defender's ability (unless the attacker breaks it).
+        if !breaker {
+            match d[S_F_KIND] {
+                FK_FULL_HP if d_hp >= d[S_STATS] => { steps += 1; step = (d[S_F_NUM], d[S_F_DEN]); }
+                FK_SUPER if tm > 0 => { steps += 1; step = (d[S_F_NUM], d[S_F_DEN]); }
+                _ => {}
+            }
+        }
+        // The defender's resist berry, eaten unless the attacker's side has Unnerve.
+        if d[S_IF_KIND] == IF_RESIST
+            && d[S_IF_ARG] == move_type
+            && (tm > 0 || move_type == t.header[H_NORMAL])
+            && a[S_SF2] & SF2_UNNERVE == 0
+        {
+            steps += 1;
+            step = (d[S_IF_NUM], d[S_IF_DEN]);
+        }
+        let no_crit_steps = steps + weakens as u32;
+        if no_crit_steps > 1 || steps > 1 {
+            return C_ABSTAIN_ORDER;
+        }
+        let item_chain = if steps == 1 { chain2(step, (0, 0)) } else { Chain::ONE };
+        let screen_chain = if weakens { Chain::ONE.then(2732, 4096) } else { item_chain };
         let mut mods = DamageMods {
             spread: mv[M_SPREAD] != 0,
             parental_bond: false,
@@ -339,13 +518,13 @@ fn inner(t: &Tables, q: &Query, out: &mut Out) -> u32 {
             final_mod: screen_chain,
             bypass_protect: false,
         };
-        let mut mods_crit = DamageMods { crit: true, final_mod: Chain::ONE, ..mods };
+        let mut mods_crit = DamageMods { crit: true, final_mod: item_chain, ..mods };
         let mut i = 0usize;
         while i < 16 {
             mods.roll = i as u32;
             mods_crit.roll = i as u32;
             out[O_NO_CRIT + i] = modify_damage(base, &mods);
-            out[O_CRIT + i] = modify_damage(base_crit, &mods_crit);
+            out[O_CRIT + i] = if crit_immune { out[O_NO_CRIT + i] } else { modify_damage(base_crit, &mods_crit) };
             i += 1;
         }
     }
