@@ -964,6 +964,8 @@ impl Battle {
                     ending_turn,
                     source: r,
                 });
+                let sc = &mut self.slot_conds[t.0][t.1];
+                sc.future_added = sc.stamp();
                 // The turn count is an 8-bit one since Gen 8: a hit due on
                 // turn 255 or later never comes (`futuremove`'s onStart).
                 if ending_turn >= 254 {

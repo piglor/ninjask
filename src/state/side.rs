@@ -212,6 +212,21 @@ pub(crate) struct SlotConds {
     pub healing_wish_detached: bool,
     /// Future Sight (`futuremove`).
     pub future: Option<FutureState>,
+    /// Revival Blessing's slot condition (its flag lives on the side).
+    pub revival_added: u16,
+    /// When each was added (`stamp`): Showdown keeps a slot's conditions in
+    /// insertion order, which orders their residual handlers.
+    pub wish_added: u16,
+    pub future_added: u16,
+    pub next_added: u16,
+}
+
+impl SlotConds {
+    /// A new stamp: the condition just added goes last.
+    pub fn stamp(&mut self) -> u16 {
+        self.next_added += 1;
+        self.next_added
+    }
 }
 
 /// Future Sight's slot condition: the turn it lands, and its user.

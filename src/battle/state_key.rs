@@ -23,6 +23,9 @@ struct SlotKey {
     healing_wish: Option<usize>,
     healing_wish_detached: bool,
     future: Option<FutureState>,
+    /// Which of Future Sight (0), Wish (1) and Revival Blessing (2) were added
+    /// first: their handlers are collected in that order.
+    order: Vec<u8>,
 }
 impl From<&SlotConds> for SlotKey {
     fn from(s: &SlotConds) -> Self {
@@ -32,8 +35,24 @@ impl From<&SlotConds> for SlotKey {
             healing_wish,
             healing_wish_detached,
             future,
+            revival_added,
+            wish_added,
+            future_added,
+            next_added: _,
         } = s;
+        let mut order: Vec<(u16, u8)> = Vec::with_capacity(3);
+        if future.is_some() {
+            order.push((*future_added, 0));
+        }
+        if wish.is_some() {
+            order.push((*wish_added, 1));
+        }
+        if *revival_added > 0 {
+            order.push((*revival_added, 2));
+        }
+        order.sort();
         Self {
+            order: order.into_iter().map(|(_, k)| k).collect(),
             wish: wish.as_ref().map(|w| {
                 let WishState {
                     hp,

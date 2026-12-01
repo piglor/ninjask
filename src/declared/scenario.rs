@@ -129,6 +129,7 @@ pub(super) fn declare_field(
     if state.trick_room {
         let turns = b.cond_u8("trickroom", "duration", 5);
         b.field.trick_room = turns;
+        b.field.stamp_pseudo(crate::state::PSEUDO_TRICK_ROOM);
     }
     for (index, declared) in state.sides.iter().enumerate() {
         for (get, cond) in SIDE_CONDITIONS {

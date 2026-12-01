@@ -364,11 +364,7 @@ impl Battle {
                     "sideConditionOrder": cond_order.into_iter().map(|(_, id)| id).collect::<Vec<_>>(),
                     "slotConditions": (0..side.n_active)
                         .map(|slot| {
-                            let mut conds = self.project_slot_conditions(s, slot);
-                            if side.revival[slot] {
-                                conds["revivalblessing"] = json!({"duration": 1, "isSlotCondition": true});
-                            }
-                            conds
+                            self.project_slot_conditions(s, slot)
                         })
                         .collect::<Vec<_>>(),
                     "active": active,
@@ -397,6 +393,17 @@ impl Battle {
         }
         self.project_pseudo_weather(&mut pseudo);
         self.project_fairy_lock(&mut pseudo);
+        // In the order they were added, as Showdown's `pseudoWeather` holds them.
+        let stamp = |id: &str| match id {
+            "trickroom" => f.pseudo_added[crate::state::PSEUDO_TRICK_ROOM],
+            "gravity" => f.pseudo_added[crate::state::PSEUDO_GRAVITY],
+            "magicroom" => f.pseudo_added[crate::state::PSEUDO_MAGIC_ROOM],
+            "wonderroom" => f.pseudo_added[crate::state::PSEUDO_WONDER_ROOM],
+            _ => f.pseudo_added[crate::state::PSEUDO_FAIRY_LOCK],
+        };
+        let mut ordered: Vec<(String, Value)> = pseudo.into_iter().collect();
+        ordered.sort_by_key(|(id, _)| stamp(id));
+        let pseudo: Map<String, Value> = ordered.into_iter().collect();
         json!({
             "weather": f.weather.map(|w| json!(w.id())).unwrap_or(Value::Null),
             "weatherState": if f.weather.is_some() { json!({"duration": f.weather_turns}) } else { json!({}) },
