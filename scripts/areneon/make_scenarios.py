@@ -375,6 +375,28 @@ scenarios = [
         "choices": rounds(("move 3, move 1", STALL), ("move 3, move 3", "move 1 1, move 3")),
         "must_not_contain": [HINT + "Psychic Terrain doesn't affect airborne Pokémon."],
     },
+    {
+        "id": "trapped-update-mega",
+        "purpose": "A Mega Gengar's Shadow Tag traps the last active hidden: its request says maybeTrapped, the refused switch tells the player it is trapped, and the UPDATE request carries `trapped` AFTER `canMegaEvo` (the update sets the key on the request object that already holds canMegaEvo; the first request has them the other way round)",
+        "seed": "sodium,21212121212121212121212121212121",
+        "teams": {
+            "p1": team(mon("Kingambit", FILLER), mon("Venusaur", ["Giga Drain", "Protect", "Swords Dance", "Rest"], ability="Overgrow", item="Venusaurite"), *fillers("Snorlax", "Clefable")),
+            "p2": team(mon("Gengar", ["Night Shade", "Protect", "Swords Dance", "Rest"], ability="Cursed Body", item="Gengarite"), mon("Incineroar", FILLER), *fillers("Garchomp", "Umbreon")),
+        },
+        "choices": rounds(("move 3, move 3", "move 1 1 mega, move 3"), ("move 3, switch 3", STALL), ("move 3, move 3", STALL)),
+        "must_contain": ["|-mega|p2a: Gengar|Gengar|Gengarite"],
+    },
+    {
+        "id": "trapped-update-no-mega",
+        "purpose": "The same refused switch without a Mega Evolution to offer: the update request has `trapped` last, which is also where the first request puts it; the control of the scenario above",
+        "seed": "sodium,22222222222222222222222222222222",
+        "teams": {
+            "p1": team(mon("Kingambit", FILLER), mon("Venusaur", ["Giga Drain", "Protect", "Swords Dance", "Rest"], ability="Overgrow"), *fillers("Snorlax", "Clefable")),
+            "p2": team(mon("Gengar", ["Night Shade", "Protect", "Swords Dance", "Rest"], ability="Cursed Body", item="Gengarite"), mon("Incineroar", FILLER), *fillers("Garchomp", "Umbreon")),
+        },
+        "choices": rounds(("move 3, move 3", "move 1 1 mega, move 3"), ("move 3, switch 3", STALL), ("move 3, move 3", STALL)),
+        "must_contain": ["|-mega|p2a: Gengar|Gengar|Gengarite"],
+    },
 ]
 
 

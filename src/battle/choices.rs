@@ -315,13 +315,20 @@ impl Battle {
                     }
                     let can_switch = (self.sides[s].n_active..self.sides[s].mons.len())
                         .any(|i| !self.sides[s].mons[i].fainted);
+                    // The key order is the order Showdown builds the request object in: `getMoveRequestData` puts
+                    // `trapped` / `maybeTrapped` right after `moves`, `maybeDisabled` and `maybeLocked`, and then comes
+                    // `canMegaEvo`. A trap the last active found by a refused switch is different: `chooseSwitch`'s
+                    // update deletes `maybeTrapped` and ASSIGNS `trapped` on the request object that already holds
+                    // `canMegaEvo`, so the key is written last (`late_trapped`, below).
+                    let mut late_trapped = false;
                     if can_switch {
                         let revealed = self.revealed(s, slot, Reveal::Trapped);
                         if m.trapped == Trapped::Yes
-                            || (m.trapped == Trapped::Hidden
-                                && (!self.is_last_active(r) || revealed))
+                            || (m.trapped == Trapped::Hidden && !self.is_last_active(r))
                         {
                             entry["trapped"] = json!(true);
+                        } else if m.trapped == Trapped::Hidden && revealed {
+                            late_trapped = true;
                         } else if m.maybe_trapped && self.is_last_active(r) {
                             entry["maybeTrapped"] = json!(true);
                         }
@@ -342,6 +349,9 @@ impl Battle {
                         && !(updated && all_disabled)
                     {
                         entry["canMegaEvo"] = json!(true);
+                    }
+                    if late_trapped {
+                        entry["trapped"] = json!(true);
                     }
                     active.push(entry);
                 }
