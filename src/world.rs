@@ -745,18 +745,23 @@ impl<'a> Builder<'a> {
         }
         if let Some(since) = f.trick_room {
             b.field.trick_room = self.left(since, dur("trickroom", 5), 5);
+            b.field.stamp_pseudo(crate::state::PSEUDO_TRICK_ROOM);
         }
         if let Some(since) = f.gravity {
             b.field.gravity = self.left(since, dur("gravity", 5), 5);
+            b.field.stamp_pseudo(crate::state::PSEUDO_GRAVITY);
         }
         if let Some(since) = f.magic_room {
             b.field.magic_room = self.left(since, dur("magicroom", 5), 5);
+            b.field.stamp_pseudo(crate::state::PSEUDO_MAGIC_ROOM);
         }
         if let Some(since) = f.wonder_room {
             b.field.wonder_room = self.left(since, dur("wonderroom", 5), 5);
+            b.field.stamp_pseudo(crate::state::PSEUDO_WONDER_ROOM);
         }
         if let Some(since) = f.fairy_lock {
             b.field.fairy_lock = self.left(since, dur("fairylock", 2), 2);
+            b.field.stamp_pseudo(crate::state::PSEUDO_FAIRY_LOCK);
         }
     }
 
@@ -809,6 +814,8 @@ impl<'a> Builder<'a> {
         }
         if let Some(since) = sv.safeguard {
             extras.safeguard = self.left(since, 5, 5);
+            conds.next_added += 1;
+            extras.safeguard_added = conds.next_added;
         }
         // Slot conditions: the Pokémon in the slot stands in for whoever set them.
         for slot in 0..2 {

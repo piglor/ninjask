@@ -441,17 +441,28 @@ impl Battle {
         }
         for (id, state) in f["pseudoWeather"].as_object().into_iter().flatten() {
             match id.as_str() {
-                "trickroom" => b.field.trick_room = state["duration"].as_u64().unwrap_or(0) as u8,
-                "gravity" => b.field.gravity = state["duration"].as_u64().unwrap_or(0) as u8,
+                "trickroom" => {
+                    b.field.trick_room = state["duration"].as_u64().unwrap_or(0) as u8;
+                    b.field.stamp_pseudo(crate::state::PSEUDO_TRICK_ROOM);
+                }
+                "gravity" => {
+                    b.field.gravity = state["duration"].as_u64().unwrap_or(0) as u8;
+                    b.field.stamp_pseudo(crate::state::PSEUDO_GRAVITY);
+                }
                 "wonderroom" => {
                     b.field.wonder_room = state["duration"].as_u64().unwrap_or(0) as u8;
                     b.field.wonder_room_armed = !state["target"].is_null();
+                    b.field.stamp_pseudo(crate::state::PSEUDO_WONDER_ROOM);
                 }
                 "magicroom" => {
                     b.field.magic_room = state["duration"].as_u64().unwrap_or(0) as u8;
                     b.field.magic_room_source = parse_mref(&state["source"]);
+                    b.field.stamp_pseudo(crate::state::PSEUDO_MAGIC_ROOM);
                 }
-                "fairylock" => b.field.fairy_lock = state["duration"].as_u64().unwrap_or(0) as u8,
+                "fairylock" => {
+                    b.field.fairy_lock = state["duration"].as_u64().unwrap_or(0) as u8;
+                    b.field.stamp_pseudo(crate::state::PSEUDO_FAIRY_LOCK);
+                }
                 other => return Err(format!("unsupported field condition {other}")),
             }
         }

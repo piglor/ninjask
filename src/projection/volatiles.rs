@@ -94,7 +94,11 @@ pub(crate) fn import_side_cond(
     state: &Value,
 ) -> bool {
     match id {
-        "safeguard" => a.safeguard = state["duration"].as_u64().unwrap_or(0) as u8,
+        "safeguard" => {
+            a.safeguard = state["duration"].as_u64().unwrap_or(0) as u8;
+            conds.next_added += 1;
+            a.safeguard_added = conds.next_added;
+        }
         "spikes" => {
             a.spikes = state["layers"].as_u64().unwrap_or(1) as u8;
             conds.next_added += 1;

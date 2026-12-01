@@ -348,6 +348,7 @@ impl Battle {
                     (side.conds.toxic_spikes > 0, side.conds.toxic_spikes_added, "toxicspikes"),
                     (a.spikes > 0, a.spikes_added, "spikes"),
                     (a.sticky_web, a.sticky_web_added, "stickyweb"),
+                    (a.safeguard > 0, a.safeguard_added, "safeguard"),
                 ] {
                     if on {
                         cond_order.push((stamp, id.to_string()));

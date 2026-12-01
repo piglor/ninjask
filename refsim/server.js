@@ -275,10 +275,10 @@ function volatileOrder(p) {
 	return Object.keys(p.volatiles).filter(id => ORDERED_VOLATILES.has(id) || id === charging);
 }
 
-/** Side conditions with a handler the engine orders (Safeguard has none). */
+/** Side conditions with a handler the engine orders (Safeguard's residual handler ties the other side's, so its place matters). */
 const ORDERED_SIDE_CONDITIONS = new Set([
 	'tailwind', 'reflect', 'lightscreen', 'auroraveil', 'wideguard', 'quickguard', 'stealthrock', 'toxicspikes',
-	'spikes', 'stickyweb',
+	'spikes', 'stickyweb', 'safeguard',
 ]);
 
 /** Ability state: Cud Chew's berry and Opportunist's boosts (in the order they were first seen) are objects. */

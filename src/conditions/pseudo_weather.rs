@@ -12,6 +12,7 @@ impl Battle {
             self.add("|-fieldend|move: Trick Room");
         } else {
             self.field.trick_room = self.cond_u8("trickroom", "duration", 5);
+            self.field.stamp_pseudo(crate::state::PSEUDO_TRICK_ROOM);
             let who = self.ident(source);
             log_line!(self, "|-fieldstart|move: Trick Room|[of] {who}");
         }
@@ -31,6 +32,7 @@ impl Battle {
             .map(|x| x as u8)
             .unwrap_or(5);
         self.field.magic_room_source = Some(r);
+        self.field.stamp_pseudo(crate::state::PSEUDO_MAGIC_ROOM);
         let ri = self.ident(r);
         log_line!(self, "|-fieldstart|move: Magic Room|[of] {ri}");
         true
@@ -59,6 +61,7 @@ impl Battle {
             .map(|x| x as u8)
             .unwrap_or(5);
         self.field.wonder_room_armed = false;
+        self.field.stamp_pseudo(crate::state::PSEUDO_WONDER_ROOM);
         let ri = self.ident(r);
         log_line!(self, "|-fieldstart|move: Wonder Room|[of] {ri}");
         true
@@ -109,6 +112,7 @@ impl Battle {
             .cond_num("gravity", "duration")
             .map(|x| x as u8)
             .unwrap_or(5);
+        self.field.stamp_pseudo(crate::state::PSEUDO_GRAVITY);
         self.add("|-fieldstart|move: Gravity");
         self.gravity_on_field_start();
         true
@@ -135,6 +139,7 @@ impl Battle {
             .cond_num("fairylock", "duration")
             .map(|x| x as u8)
             .unwrap_or(2);
+        self.field.stamp_pseudo(crate::state::PSEUDO_FAIRY_LOCK);
         self.add("|-fieldactivate|move: Fairy Lock");
         true
     }
