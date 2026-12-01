@@ -407,6 +407,16 @@ scenarios = [
         },
         "choices": rounds(("move 1, move 3", "move 1, move 3"), ("move 3, move 1", STALL), ("move 3, move 3", STALL), ("move 3, move 3", STALL), ("move 3, move 3", STALL)),
         "must_contain": ["|-sideend|p1: p1|Safeguard", "|-sideend|p2: p2|Safeguard", "|-sideend|p1: p1|move: Tailwind"],
+    },    {
+        "id": "residual-slot-condition-order",
+        "purpose": "Showdown collects a slot's conditions in the order they were added (Wish, then Future Sight, on each slot here), and its selection sort moves later handlers by swaps, so where two mirrored Pokémon of equal speed tie depends on the list; the engine always collected Future Sight before Wish",
+        "seed": "sodium,24242424242424242424242424242424",
+        "teams": {
+            "p1": team(mon("Incineroar", ["Wish", "Future Sight", "Protect", "Recover"]), mon("Garchomp", ["Dragon Claw", "Protect", "Recover", "Rest"]), *fillers("Snorlax", "Clefable")),
+            "p2": team(mon("Incineroar", ["Wish", "Future Sight", "Protect", "Recover"]), mon("Garchomp", ["Dragon Claw", "Protect", "Recover", "Rest"]), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 1, move 1 1", "move 1, move 1 1"), ("move 2 1, move 2", "move 2 1, move 2"), ("move 3, move 3", "move 3, move 3")),
+        "must_contain": ["|-start|p1a: Incineroar|move: Future Sight", "|-start|p2a: Incineroar|move: Future Sight"],
     },
 ]
 
