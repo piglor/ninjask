@@ -14,6 +14,19 @@ The entries on the loader, `NINJASK_EXTENSION`, `PROVENANCE.json` schema 2 and t
 
 ### Fixed
 
+- **A Mental Herb, Lum Berry or Persim Berry thrown by Fling at a target the Fling knocks out** (found by Areneon's 200,000-battle
+  campaign, #1533: battle 29882 of the second run, one difference in about 25,000 battles; the berries by review). The herb's thrown
+  effect and Lum's and Persim's `onEat` remove volatiles through `removeVolatile`, which returns at once for a Pokemon with no hit
+  points, so the knocked-out target keeps its Disable, Taunt, Encore or confusion and no `-end` line is printed; the engine cured them
+  and printed the line (`fling_mental_herb`: "no hp check"; the `CureBerry` arm of `run_eat`, which a thrown berry reaches without
+  the hit-point check `eat_item` makes). With no hit points only the Attract line of the herb, which its effect adds itself, is still
+  printed. Scenarios recorded from the pinned Showdown: `fling-mental-herb-ko-disable`, `-taunt`, `-encore`, `-attract`,
+  `fling-lum-ko-confused` and `fling-persim-ko-confused` fail before and pass after. Recorded on a knocked-out target and equal to
+  Showdown already: a thrown White Herb, Sitrus, Leppa, Poison Barb and King's Rock (`fling-white-herb-ko-lowered`, `fling-sitrus-ko`,
+  `fling-leppa-ko`, `fling-poison-barb-ko`, `fling-kings-rock-ko`), Knock Off (`knockoff-ko-target`) and a Flash Fire holder that
+  faints (`flashfire-ko-end`). The audit of every site that clears a volatile and prints `-end` is in the pull request. Not reachable
+  in the format: the Jaboca and Rowap berries and gems, which Showdown lets a knocked-out Pokemon use or eat.
+
 - **The collection order of the Residual handlers** (found by Areneon's 20,000-battle campaign, #1533: battle 50 of the second run, one
   difference in about 16,000 battles). Showdown's `fieldEvent` collects each side's side conditions in insertion order and its
   selection sort (`speedSort`) leaves tied handlers where its swaps put them, which depends on every handler's place in the list;
