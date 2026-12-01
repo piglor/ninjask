@@ -26,6 +26,20 @@ const MAX_SORTED_HANDLERS: usize = 2 + 2 + 2 * 2 * MAX_ACTIVE + 1;
 pub(crate) const SUB_ORDER_ABILITY: u32 = 7;
 pub(crate) const SUB_ORDER_ITEM: u32 = 8;
 
+/// One `TryAddVolatile` handler (see `Battle::try_add_volatile_handlers`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum TavHandler {
+    /// An ability's `onTryAddVolatile` (own), `onAllyTryAddVolatile` (a holder on the target's side,
+    /// the target itself included), `onFoeTryAddVolatile` or `onAnyTryAddVolatile`.
+    Ability(MonRef, Role),
+    /// Misty or Electric Terrain's `onTryAddVolatile`.
+    Terrain,
+    /// Safeguard's `onTryAddVolatile`.
+    Safeguard,
+    /// The target's Focus Punch volatile's `onTryAddVolatile`.
+    FocusPunch,
+}
+
 /// An event handler's sort keys in Showdown's `comparePriority` (no order).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ModHandler {
@@ -909,20 +923,39 @@ impl Battle {
     }
 
     /// `runEvent('TryAddVolatile', t)`: every handler joins the sort before
-    /// any acts (their effects are applied where the engine adds the
-    /// volatile), so equal ones draw: the target's ability, its side's
+    /// any acts, so equal ones draw: the target's ability, its side's
     /// `onAllyTryAddVolatile` (itself included) and the foes'
-    /// `onFoeTryAddVolatile`, every `onAnyTryAddVolatile`, and Misty or
-    /// Electric Terrain.
-    /// Returns the handlers' holders in the sorted order.
-    pub(crate) fn try_add_volatile_sort(&mut self, t: MonRef) -> Small<MonRef> {
+    /// `onFoeTryAddVolatile`, every `onAnyTryAddVolatile`, Misty or Electric
+    /// Terrain, Safeguard and the target's Focus Punch volatile. They are
+    /// ordered as `comparePriority` does (order, priority, Speed, then the
+    /// `resolvePriority` subOrder of the effect type: the terrain 0, a
+    /// condition 2, a side condition 4, an ability 7); a holder's Speed counts,
+    /// a field or side effect has none (0), so in Trick Room, where Speed is
+    /// negative, they act before every ability. Returns them in that order;
+    /// the caller applies each in turn until one stops the volatile.
+    pub(crate) fn try_add_volatile_handlers(&mut self, t: MonRef) -> Small<TavHandler> {
         let event = Event::TryAddVolatile;
-        let mut hs: Small<(ModHandler, Option<MonRef>)> = Small::new();
+        let mut hs: Small<(ModHandler, TavHandler)> = Small::new();
         let handlers = |h: MonRef| &self.dex.ability_handlers[self.mon(h).ability as usize];
+        // The collection order is `findEventHandlers`': the target's own handlers (its volatiles,
+        // here Focus Punch's, then its ability), the allies' and its own `onAlly` and `onAny`,
+        // the foes' `onFoe` and `onAny`, then the side conditions (Safeguard) and the field
+        // (the terrain). The sort that follows is a selection sort whose swaps, and the shuffle of
+        // a tied run, depend on this initial order.
+        if self.mon(t).vol.focus_punch.is_some() {
+            let p = self
+                .dex
+                .condition_priority("focuspunch", event, Role::Own)
+                .unwrap_or(0);
+            hs.push((
+                ModHandler::new(p, self.mon(t).speed, 2),
+                TavHandler::FocusPunch,
+            ));
+        }
         if let Some(p) = handlers(t).priority(event, Role::Own) {
             hs.push((
                 ModHandler::new(p, self.mon(t).speed, SUB_ORDER_ABILITY),
-                Some(t),
+                TavHandler::Ability(t, Role::Own),
             ));
         }
         for s in [t.0, 1 - t.0] {
@@ -935,31 +968,39 @@ impl Battle {
                     if let Some(p) = handlers(h).priority(event, role) {
                         hs.push((
                             ModHandler::new(p, self.mon(h).speed, SUB_ORDER_ABILITY),
-                            Some(h),
+                            TavHandler::Ability(h, role),
                         ));
                     }
                 }
             }
         }
-        if matches!(self.field.terrain, Some(Terrain::Misty | Terrain::Electric)) {
-            hs.push((ModHandler::new(0, 0, 0), None));
-        }
-        // Safeguard (a side condition, subOrder 4) and the target's Focus Punch volatile are in
-        // the list too: the engine applies them where it adds the volatile, but they sort here.
+        // Safeguard (a side condition, subOrder 4), then the terrain (subOrder 0).
         if self.side_extras[t.0].safeguard > 0 {
-            if let Some(p) = self.dex.condition_priority("safeguard", event, Role::Own) {
-                hs.push((ModHandler::new(p, 0, 4), None));
-            }
+            let p = self
+                .dex
+                .condition_priority("safeguard", event, Role::Own)
+                .unwrap_or(0);
+            hs.push((ModHandler::new(p, 0, 4), TavHandler::Safeguard));
         }
-        if self.mon(t).vol.focus_punch.is_some() {
-            if let Some(p) = self.dex.condition_priority("focuspunch", event, Role::Own) {
-                hs.push((ModHandler::new(p, self.mon(t).speed, 2), None));
-            }
+        if matches!(self.field.terrain, Some(Terrain::Misty | Terrain::Electric)) {
+            hs.push((ModHandler::new(0, 0, 0), TavHandler::Terrain));
         }
         if hs.len() > 1 {
             self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.0, &b.0));
         }
-        hs.into_iter().filter_map(|(_, h)| h).collect()
+        hs.into_iter().map(|(_, h)| h).collect()
+    }
+
+    /// The holders of the ability handlers of `try_add_volatile_handlers`, in order
+    /// (callers that only need the sort's draws, and Aroma Veil's holders).
+    pub(crate) fn try_add_volatile_sort(&mut self, t: MonRef) -> Small<MonRef> {
+        self.try_add_volatile_handlers(t)
+            .into_iter()
+            .filter_map(|h| match h {
+                TavHandler::Ability(holder, _) => Some(holder),
+                _ => None,
+            })
+            .collect()
     }
 
     /// `RedirectTarget`: Lightning Rod and Storm Drain draw single-target moves

@@ -754,14 +754,9 @@ impl Battle {
         if self.mon(r).hp == 0 || self.mon(r).vol.confusion > 0 {
             return;
         }
-        self.try_add_volatile_sort(r);
-        if self.ability_blocks_volatile(r, "confusion") {
-            return;
-        }
-        if self.is_grounded(r)
-            && !self.semi_invulnerable(r)
-            && self.field.terrain == Some(Terrain::Misty)
-        {
+        // The handlers (Own Tempo, Misty Terrain; Safeguard needs another Pokémon as the source)
+        // act in their sorted order; none announces anything for lockedmove's own effect.
+        if self.run_try_add_volatile_from(r, "confusion", Some(r), false, false) {
             return;
         }
         let turns = self.rng.random_range(2, 6) as u8;

@@ -492,63 +492,17 @@ impl Battle {
         }
         let ri = self.ident(src);
         let ti = self.ident(t);
-        // runEvent('TryAddVolatile'): the handlers act in their sorted
-        // order, so a faster ally's Sweet Veil blocks before the target's
-        // own Insomnia, and of two Sweet Veil holders the faster one does.
-        let grass = self
-            .dex
-            .type_id("Grass")
-            .is_some_and(|g| self.has_type_of(t, g));
-        let sun = self.effective_weather() == Some(crate::state::Weather::Sun);
-        let holders = self.try_add_volatile_sort(t);
-        // The terrain and Safeguard have no speed (0): ahead of an ability
-        // whose holder's speed is 0 or less (Trick Room negates it).
-        let mut field_done = false;
-        for h in holders {
-            use crate::kinds::AbilityKind as A;
-            if !field_done && self.mon(h).speed <= 0 {
-                field_done = true;
-                if self.yawn_field_blocks(t, src) {
-                    return false;
-                }
-            }
-            let block = match self.ability_kind(h) {
-                A::StatusImmune(Status::Slp) | A::PurifyingSalt if h == t => "immune",
-                A::LeafGuard if h == t && sun => "immune",
-                A::SweetVeil => "block",
-                A::FlowerVeil if grass => "block",
-                _ => continue,
-            };
-            let name = self.ability_name(h);
-            if block == "immune" {
-                log_line!(self, "|-immune|{ti}|[from] ability: {name}");
-            } else {
-                let hi = self.ident(h);
-                log_line!(self, "|-block|{ti}|ability: {name}|[of] {hi}");
-            }
-            return false;
-        }
-        if !field_done && self.yawn_field_blocks(t, src) {
+        // runEvent('TryAddVolatile'): the handlers (abilities, Electric Terrain, Safeguard) act in
+        // their sorted order, so a faster ally's Sweet Veil blocks before the target's own
+        // Insomnia, of two Sweet Veil holders the faster one does, and in Trick Room (negative
+        // Speed) the terrain and Safeguard act before every ability.
+        if self.run_try_add_volatile_from(t, "yawn", Some(src), true, true) {
             return false;
         }
         self.mon_mut(t).vol.yawn = 2;
         self.stamp_volatile(t, ResidualVol::Yawn);
         log_line!(self, "|-start|{ti}|move: Yawn|[of] {ri}");
         true
-    }
-
-    /// Yawn's `TryAddVolatile` handlers that have no speed: Electric Terrain
-    /// (subOrder 0) goes before Safeguard (side condition, 4).
-    fn yawn_field_blocks(&mut self, t: MonRef, src: MonRef) -> bool {
-        if self.field.terrain == Some(Terrain::Electric)
-            && self.is_grounded(t)
-            && !self.semi_invulnerable(t)
-        {
-            let ti = self.ident(t);
-            log_line!(self, "|-activate|{ti}|move: Electric Terrain");
-            return true;
-        }
-        self.safeguard_on_try_add_volatile(t, Some(src), true)
     }
 
     /// Disable from Cursed Body: the attacker's last move, for 4 turns (5,
