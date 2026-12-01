@@ -417,6 +417,104 @@ scenarios = [
         },
         "choices": rounds(("move 1, move 1 1", "move 1, move 1 1"), ("move 2 1, move 2", "move 2 1, move 2"), ("move 3, move 3", "move 3, move 3")),
         "must_contain": ["|-start|p1a: Incineroar|move: Future Sight", "|-start|p2a: Incineroar|move: Future Sight"],
+    },    {
+        "id": "fling-mental-herb-ko-disable",
+        "purpose": "Showdown's removeVolatile does nothing to a Pokemon with no hit points, so a Mental Herb thrown at a target the Fling knocks out leaves its Disable (no -end line); the engine cured it and printed -end",
+        "seed": "sodium,31313131313131313131313131313131",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="Mental Herb"), mon("Snorlax", ["Disable", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 1 1", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|Mental Herb|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "fling-mental-herb-ko-taunt",
+        "purpose": "The same with Taunt",
+        "seed": "sodium,32323232323232323232323232323232",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="Mental Herb"), mon("Snorlax", ["Disable", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 2 1", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|Mental Herb|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "fling-mental-herb-ko-encore",
+        "purpose": "The same with Encore",
+        "seed": "sodium,33333333333333333333333333333333",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="Mental Herb"), mon("Snorlax", ["Disable", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 3 1", "move 1, move 3"), ("move 1 1, move 4", "move 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|Mental Herb|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "fling-white-herb-ko-lowered",
+        "purpose": "A White Herb thrown at a knocked-out target whose stat was lowered",
+        "seed": "sodium,34343434343434343434343434343434",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Cross Chop", "Recover", "Rest"], item="White Herb"), mon("Snorlax", ["Screech", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 1 1", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|White Herb|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "fling-sitrus-ko",
+        "purpose": "A Sitrus Berry thrown at a knocked-out target",
+        "seed": "sodium,35353535353535353535353535353535",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="Sitrus Berry"), mon("Snorlax", ["Disable", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 4", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|Sitrus Berry|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "fling-poison-barb-ko",
+        "purpose": "A Poison Barb thrown at a knocked-out target (a status secondary)",
+        "seed": "sodium,36363636363636363636363636363636",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="Poison Barb"), mon("Snorlax", ["Disable", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 4", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|Poison Barb|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "fling-kings-rock-ko",
+        "purpose": "A King's Rock thrown at a knocked-out target (a volatile secondary)",
+        "seed": "sodium,37373737373737373737373737373737",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="King's Rock"), mon("Snorlax", ["Disable", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 4", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|King\'s Rock|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "knockoff-ko-target",
+        "purpose": "Knock Off takes the item of a target the same hit knocks out (takeItem asks only whether the Pokemon is on the field, not for its hit points): the item line before the faint",
+        "seed": "sodium,38383838383838383838383838383838",
+        "teams": {
+            "p1": team(mon("Machamp", ["Knock Off", "Close Combat", "Recover", "Rest"]), mon("Snorlax", ["Disable", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"], item="Light Ball"), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 4", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p2a: Pikachu|Light Ball|[from] move: Knock Off|[of] p1a: Machamp", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "fling-mental-herb-ko-attract",
+        "purpose": "The Mental Herb thrown at a target the Fling knocks out while it is infatuated: removeVolatile does nothing, but the effect adds its own Attract line",
+        "seed": "sodium,39393939393939393939393939393939",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="Mental Herb") | {"gender": "M"}, mon("Snorlax", ["Attract", "Taunt", "Encore", "Protect"]) | {"gender": "M"}, *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]) | {"gender": "F"}, mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 1 1", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|Mental Herb|[from] move: Fling", "|faint|p2a: Pikachu", "|-end|p2a: Pikachu|move: Attract|[from] item: Mental Herb"],
     },
 ]
 
