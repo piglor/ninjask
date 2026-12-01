@@ -937,6 +937,21 @@ impl Battle {
         let event = Event::TryAddVolatile;
         let mut hs: Small<(ModHandler, TavHandler)> = Small::new();
         let handlers = |h: MonRef| &self.dex.ability_handlers[self.mon(h).ability as usize];
+        // The collection order is `findEventHandlers`': the target's own handlers (its volatiles,
+        // here Focus Punch's, then its ability), the allies' and its own `onAlly` and `onAny`,
+        // the foes' `onFoe` and `onAny`, then the side conditions (Safeguard) and the field
+        // (the terrain). The sort that follows is a selection sort whose swaps, and the shuffle of
+        // a tied run, depend on this initial order.
+        if self.mon(t).vol.focus_punch.is_some() {
+            let p = self
+                .dex
+                .condition_priority("focuspunch", event, Role::Own)
+                .unwrap_or(0);
+            hs.push((
+                ModHandler::new(p, self.mon(t).speed, 2),
+                TavHandler::FocusPunch,
+            ));
+        }
         if let Some(p) = handlers(t).priority(event, Role::Own) {
             hs.push((
                 ModHandler::new(p, self.mon(t).speed, SUB_ORDER_ABILITY),
@@ -959,22 +974,16 @@ impl Battle {
                 }
             }
         }
+        // Safeguard (a side condition, subOrder 4), then the terrain (subOrder 0).
+        if self.side_extras[t.0].safeguard > 0 {
+            let p = self
+                .dex
+                .condition_priority("safeguard", event, Role::Own)
+                .unwrap_or(0);
+            hs.push((ModHandler::new(p, 0, 4), TavHandler::Safeguard));
+        }
         if matches!(self.field.terrain, Some(Terrain::Misty | Terrain::Electric)) {
             hs.push((ModHandler::new(0, 0, 0), TavHandler::Terrain));
-        }
-        // Safeguard (a side condition, subOrder 4) and the target's Focus Punch volatile.
-        if self.side_extras[t.0].safeguard > 0 {
-            if let Some(p) = self.dex.condition_priority("safeguard", event, Role::Own) {
-                hs.push((ModHandler::new(p, 0, 4), TavHandler::Safeguard));
-            }
-        }
-        if self.mon(t).vol.focus_punch.is_some() {
-            if let Some(p) = self.dex.condition_priority("focuspunch", event, Role::Own) {
-                hs.push((
-                    ModHandler::new(p, self.mon(t).speed, 2),
-                    TavHandler::FocusPunch,
-                ));
-            }
         }
         if hs.len() > 1 {
             self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.0, &b.0));

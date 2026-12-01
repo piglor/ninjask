@@ -77,26 +77,26 @@ impl Battle {
     }
 
     /// `runEvent('TryAddVolatile')` for a volatile not yet present: the handlers act in
-    /// their sorted order (`try_add_volatile_handlers`, which is `comparePriority`'s: a
-    /// holder's Speed first, then the effect type's subOrder) and the first that stops the
-    /// volatile wins; each prints what Showdown's handler prints. `from_move`: the volatile
-    /// is a move's own effect (a Move without secondaries), which announces most blocks.
-    /// Own Tempo's `onHit` line comes after, whoever stopped the confusion. True when
-    /// blocked (null).
+    /// their sorted order (`try_add_volatile_handlers`: `comparePriority`'s, a holder's Speed
+    /// first, then the effect type's subOrder) and the first that stops the volatile wins; each
+    /// prints what Showdown's handler prints. `from_move`: the effect is a Move (Aroma Veil
+    /// announces its block). Own Tempo's `onHit` line comes after, whoever stopped the confusion
+    /// (see `run_try_add_volatile_from`). True when blocked (null).
     pub(crate) fn run_try_add_volatile(&mut self, t: MonRef, v: &str, from_move: bool) -> bool {
         self.run_try_add_volatile_from(t, v, None, from_move, false)
     }
 
-    /// `run_try_add_volatile` with the source Pokémon (default: the move's user) and `plain`:
-    /// the effect is a Move without secondaries (a status move's own volatile), which Misty
-    /// Terrain and Safeguard announce and after which Own Tempo's `onHit` prints.
+    /// `run_try_add_volatile` with the source Pokémon (default: the move's user) and
+    /// `plain_move`: the effect is a Move without secondaries (the status move's own volatile:
+    /// Flatter, Swagger, Yawn), which Misty Terrain and Safeguard announce (`effect.effectType === 'Move' && !effect.secondaries`) and after which
+    /// Own Tempo's `onHit` prints its `-immune` line (the move's `volatileStatus` is confusion).
     pub(crate) fn run_try_add_volatile_from(
         &mut self,
         t: MonRef,
         v: &str,
         src: Option<MonRef>,
         from_move: bool,
-        plain: bool,
+        plain_move: bool,
     ) -> bool {
         let mut blocked = false;
         for h in self.try_add_volatile_handlers(t) {
@@ -104,10 +104,10 @@ impl Battle {
                 TavHandler::Ability(holder, role) => {
                     self.tav_ability_blocks(t, holder, role, v, from_move)
                 }
-                TavHandler::Terrain => self.tav_terrain_blocks(t, v, plain),
+                TavHandler::Terrain => self.tav_terrain_blocks(t, v, plain_move),
                 TavHandler::Safeguard => {
                     matches!(v, "confusion" | "yawn")
-                        && self.safeguard_on_try_add_volatile(t, src, plain)
+                        && self.safeguard_on_try_add_volatile(t, src, plain_move)
                 }
                 TavHandler::FocusPunch => v == "flinch",
             };
@@ -117,7 +117,7 @@ impl Battle {
         }
         // Own Tempo's `onHit`: the move's own confusion prints this once it has hit,
         // whatever stopped the volatile (Safeguard, the terrain or the ability itself).
-        if v == "confusion" && plain && self.ability_id(t) == "owntempo" {
+        if v == "confusion" && plain_move && self.ability_id(t) == "owntempo" {
             let ti = self.ident(t);
             log_line!(self, "|-immune|{ti}|confusion|[from] ability: Own Tempo");
             return true;
@@ -186,17 +186,17 @@ impl Battle {
         }
     }
 
-    /// Misty Terrain's `onTryAddVolatile` (confusion; announced for a move without
-    /// secondaries) and Electric Terrain's (Yawn, always announced), for a grounded target
-    /// that is not semi-invulnerable.
-    fn tav_terrain_blocks(&mut self, t: MonRef, v: &str, from_move: bool) -> bool {
+    /// Misty Terrain's `onTryAddVolatile` (confusion; announced when the effect is a Move
+    /// without secondaries, `plain_move`) and Electric Terrain's (Yawn, always announced), for a
+    /// grounded target that is not semi-invulnerable.
+    fn tav_terrain_blocks(&mut self, t: MonRef, v: &str, plain_move: bool) -> bool {
         if !self.is_grounded(t) || self.semi_invulnerable(t) {
             return false;
         }
         let ti = self.ident(t);
         match (self.field.terrain, v) {
             (Some(Terrain::Misty), "confusion") => {
-                if from_move {
+                if plain_move {
                     log_line!(self, "|-activate|{ti}|move: Misty Terrain");
                 }
                 true
@@ -207,14 +207,6 @@ impl Battle {
             }
             _ => false,
         }
-    }
-
-    /// `TryAddVolatile` ability handlers: Inner Focus (flinch), Own Tempo (confusion).
-    pub(crate) fn ability_blocks_volatile(&self, t: MonRef, v: &str) -> bool {
-        matches!(
-            (self.ability_id(t), v),
-            ("innerfocus", "flinch") | ("owntempo", "confusion")
-        )
     }
 
     /// `runEvent('SetStatus', t, src)`'s handlers in Showdown's order:
