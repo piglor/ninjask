@@ -26,9 +26,17 @@ The entries on the loader, `NINJASK_EXTENSION`, `PROVENANCE.json` schema 2 and t
   oracle's `sideConditionOrder` now lists Safeguard. Scenario `residual-side-condition-order`, recorded from the pinned Showdown,
   fails before (`p1 line 92: showdown '|-sideend|p1: p1|Safeguard' engine '|-sideend|p2: p2|Safeguard'`) and passes after. The
   fingerprint stays `91fb64fa6e58900a` (the committed teams never put two tied conditions in this arrangement); 1,000 + 1,000
-  `check_reference.py` games match. Audited and not changed: slot conditions (Future Sight, Wish, Revival Blessing) are collected in
-  a fixed order where Showdown uses insertion order; their (order, subOrder) pairs differ, and a difference needs two such
-  conditions on one slot tied with another slot's at equal speed.
+  `check_reference.py` games match. Slot conditions are handled by the next entry.
+
+- **The collection order of a slot's conditions, and the order the projection exports and imports them** (follow-up of the entry
+  above, reviewer's finding). Showdown walks `side.slotConditions[position]` in insertion order; the engine collected Future Sight,
+  Wish and Revival Blessing in that fixed order. They never tie each other, but their places in the list change the swaps of the
+  selection sort and so where other tied handlers (two equal-speed Pokemon's Wish heals, mirrored Reflects) end. Each now carries
+  an insertion stamp (`wish_added`, `future_added`, `revival_added`), the world importer orders them by the turn each began, the
+  projection importer by the object's key order, and the projection exports slot conditions and `pseudoWeather` in stamp order
+  (Revival Blessing is exported with the slot's other conditions). Trick Room of a declared scenario is stamped too. Scenario
+  `residual-slot-condition-order` (Wish then Future Sight on each of two equal-speed mirrored slots) fails before the change
+  (Wish heals in the other order) and passes after; fingerprint unchanged.
 
 - **The key order of an update request that reveals a hidden trap** (found by Areneon's 20,000-battle campaign, #1533: 4 of 5,784
   battles). After a refused switch of the last active Pokemon that a hidden trap holds, Showdown's `updateRequestForPokemon` deletes
