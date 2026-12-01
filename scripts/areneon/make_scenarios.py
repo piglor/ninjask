@@ -397,6 +397,17 @@ scenarios = [
         "choices": rounds(("move 3, move 3", "move 1 1 mega, move 3"), ("move 3, switch 3", STALL), ("move 3, move 3", STALL)),
         "must_contain": ["|-mega|p2a: Gengar|Gengar|Gengarite"],
     },
+    {
+        "id": "residual-side-condition-order",
+        "purpose": "Showdown collects a side's side conditions for the Residual event in the order they were added (Safeguard, then Tailwind on p1), and its selection sort moves later handlers by swaps, so which of two tied Safeguards ends first depends on that collection order; the engine kept Safeguard apart from the other side conditions and collected it last",
+        "seed": "sodium,23232323232323232323232323232323",
+        "teams": {
+            "p1": team(mon("Snorlax", ["Safeguard", "Protect", "Recover", "Rest"]), mon("Corviknight", ["Tailwind", "Protect", "Recover", "Rest"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Incineroar", ["Safeguard", "Protect", "Recover", "Rest"], item="Leftovers"), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 1, move 3", "move 1, move 3"), ("move 3, move 1", STALL), ("move 3, move 3", STALL), ("move 3, move 3", STALL), ("move 3, move 3", STALL)),
+        "must_contain": ["|-sideend|p1: p1|Safeguard", "|-sideend|p2: p2|Safeguard", "|-sideend|p1: p1|move: Tailwind"],
+    },
 ]
 
 
