@@ -516,6 +516,39 @@ scenarios = [
         "choices": rounds(("move 2 1, move 1 1", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
         "must_contain": ["|-enditem|p1a: Machamp|Mental Herb|[from] move: Fling", "|faint|p2a: Pikachu", "|-end|p2a: Pikachu|move: Attract|[from] item: Mental Herb"],
     },
+    {
+        "id": "fling-lum-ko-confused",
+        "purpose": "A Lum Berry thrown at a confused target the Fling knocks out: Lum's onEat removes the confusion through removeVolatile, which does nothing at 0 HP, so no -end line",
+        "seed": "sodium,41414141414141414141414141414141",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="Lum Berry"), mon("Snorlax", ["Confuse Ray", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 1 1", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|Lum Berry|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "fling-persim-ko-confused",
+        "purpose": "The same with a Persim Berry",
+        "seed": "sodium,42424242424242424242424242424242",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="Persim Berry"), mon("Snorlax", ["Confuse Ray", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 1 1", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|Persim Berry|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
+    {
+        "id": "fling-leppa-ko",
+        "purpose": "A Leppa Berry thrown at a knocked-out target",
+        "seed": "sodium,43434343434343434343434343434343",
+        "teams": {
+            "p1": team(mon("Machamp", ["Fling", "Close Combat", "Recover", "Rest"], item="Leppa Berry"), mon("Snorlax", ["Confuse Ray", "Taunt", "Encore", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Pikachu", ["Endure", "Thunderbolt", "Recover", "Rest"]), mon("Incineroar", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 2 1, move 4", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
+        "must_contain": ["|-enditem|p1a: Machamp|Leppa Berry|[from] move: Fling", "|faint|p2a: Pikachu"],
+    },
 ]
 
 
