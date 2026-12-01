@@ -528,10 +528,17 @@ impl Battle {
                 .enumerate()
                 .take(2)
             {
+                // The object's key order is Showdown's insertion order.
                 for id in conds.as_object().into_iter().flatten().map(|(k, _)| k) {
+                    let sc = &mut b.slot_conds[s][i];
                     match id.as_str() {
-                        "revivalblessing" => side.revival[i] = true,
-                        "healingwish" | "wish" | "futuremove" => {}
+                        "revivalblessing" => {
+                            side.revival[i] = true;
+                            sc.revival_added = sc.stamp();
+                        }
+                        "wish" => sc.wish_added = sc.stamp(),
+                        "futuremove" => sc.future_added = sc.stamp(),
+                        "healingwish" => {}
                         _ => return Err(format!("unsupported slot condition {id}")),
                     }
                 }

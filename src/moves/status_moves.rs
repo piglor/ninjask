@@ -199,6 +199,8 @@ impl Battle {
                 MoveKind::RevivalBlessing => {
                     let slot = self.mon(r).position;
                     self.sides[r.0].revival[slot] = true;
+                    let sc = &mut self.slot_conds[r.0][slot];
+                    sc.revival_added = sc.stamp();
                     if self.mon(r).hp > 0 {
                         let m = self.mon_mut(r);
                         m.switch_flag = true;
@@ -651,6 +653,8 @@ impl Battle {
                 };
                 let starting_turn = wish.starting_turn;
                 self.slot_conds[t.0][t.1].wish = Some(wish);
+                let sc = &mut self.slot_conds[t.0][t.1];
+                sc.wish_added = sc.stamp();
                 // `Wish`'s onStart: with the 8-bit turn count (Gen 8+) a Wish
                 // made on the 256th turn counts as made on the 255th and
                 // never comes.

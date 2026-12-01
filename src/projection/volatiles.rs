@@ -214,31 +214,46 @@ impl Battle {
             return Value::Object(out);
         };
         let slot_id = |pos: usize| format!("{}{}", self.sides[s].id(), ["a", "b", "c"][pos]);
+        // In the order they were added, as Showdown's `slotConditions` holds them.
+        let mut entries: Vec<(u16, &str, Value)> = Vec::new();
         // Only Wish (and Leech Seed) keep `sourceSlot` in the projection.
         if let Some(user) = c.healing_wish {
             let mut hw = json!({"sourceSlot": slot_id(user), "isSlotCondition": true});
             if c.healing_wish_detached {
                 hw["detached"] = json!(true);
             }
-            out.insert("healingwish".into(), hw);
+            entries.push((0, "healingwish", hw));
         }
         if let Some(f) = &c.future {
-            out.insert(
-                "futuremove".into(),
+            entries.push((
+                c.future_added,
+                "futuremove",
                 json!({
                     "isSlotCondition": true, "move": "futuresight", "targetSlot": slot_id(slot), "endingTurn": f.ending_turn,
                     "source": crate::projection::mref_id(f.source),
                 }),
-            );
+            ));
         }
         if let Some(w) = &c.wish {
-            out.insert(
-                "wish".into(),
+            entries.push((
+                c.wish_added,
+                "wish",
                 json!({
                     "sourceSlot": slot_id(w.source_slot), "isSlotCondition": true, "hp": w.hp, "startingTurn": w.starting_turn,
                     "wisher": w.wisher,
                 }),
-            );
+            ));
+        }
+        if self.sides[s].revival.get(slot).copied().unwrap_or(false) {
+            entries.push((
+                c.revival_added,
+                "revivalblessing",
+                json!({"duration": 1, "isSlotCondition": true}),
+            ));
+        }
+        entries.sort_by_key(|e| e.0);
+        for (_, id, v) in entries {
+            out.insert(id.into(), v);
         }
         Value::Object(out)
     }

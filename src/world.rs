@@ -743,25 +743,31 @@ impl<'a> Builder<'a> {
             b.field.terrain = Some(t);
             b.field.terrain_turns = self.left(since, full, 8);
         }
+        // Stamped in the order they began (the declared state has no more).
+        let mut began: Vec<(u32, usize)> = Vec::with_capacity(5);
         if let Some(since) = f.trick_room {
             b.field.trick_room = self.left(since, dur("trickroom", 5), 5);
-            b.field.stamp_pseudo(crate::state::PSEUDO_TRICK_ROOM);
+            began.push((since, crate::state::PSEUDO_TRICK_ROOM));
         }
         if let Some(since) = f.gravity {
             b.field.gravity = self.left(since, dur("gravity", 5), 5);
-            b.field.stamp_pseudo(crate::state::PSEUDO_GRAVITY);
+            began.push((since, crate::state::PSEUDO_GRAVITY));
         }
         if let Some(since) = f.magic_room {
             b.field.magic_room = self.left(since, dur("magicroom", 5), 5);
-            b.field.stamp_pseudo(crate::state::PSEUDO_MAGIC_ROOM);
+            began.push((since, crate::state::PSEUDO_MAGIC_ROOM));
         }
         if let Some(since) = f.wonder_room {
             b.field.wonder_room = self.left(since, dur("wonderroom", 5), 5);
-            b.field.stamp_pseudo(crate::state::PSEUDO_WONDER_ROOM);
+            began.push((since, crate::state::PSEUDO_WONDER_ROOM));
         }
         if let Some(since) = f.fairy_lock {
             b.field.fairy_lock = self.left(since, dur("fairylock", 2), 2);
-            b.field.stamp_pseudo(crate::state::PSEUDO_FAIRY_LOCK);
+            began.push((since, crate::state::PSEUDO_FAIRY_LOCK));
+        }
+        began.sort();
+        for (_, i) in began {
+            b.field.stamp_pseudo(i);
         }
     }
 
@@ -835,6 +841,7 @@ impl<'a> Builder<'a> {
                     source_slot: slot,
                     wisher: name,
                 });
+                c.wish_added = turn as u16;
             }
             if v.healing_wish {
                 c.healing_wish = Some(slot);
@@ -850,7 +857,10 @@ impl<'a> Builder<'a> {
                     ending_turn: turn.saturating_sub(1) + 2,
                     source,
                 });
+                c.future_added = turn as u16;
             }
+            // Ordered by the turn each began (the declared state has no more).
+            c.next_added = c.wish_added.max(c.future_added);
         }
     }
 }

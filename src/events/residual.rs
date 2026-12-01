@@ -417,21 +417,31 @@ impl Battle {
             Some(ItemKind::WhiteHerb) => Some((HandlerKind::WhiteHerb(r), 29, 8)),
             _ => None,
         };
-        // The slot conditions of the Pokémon's slot: Future Sight, Wish.
+        // The slot conditions of the Pokémon's slot: Future Sight, Wish,
+        // Revival Blessing, in the order they were added (Showdown walks
+        // `side.slotConditions[position]` in insertion order).
         let slot = &self.slot_conds[r.0][r.1];
-        let future = slot
-            .future
-            .is_some()
-            .then_some((HandlerKind::FutureMove(r), 3, 3));
-        let wish = slot.wish.is_some().then_some((HandlerKind::Wish(r), 4, 3));
-        let revival = self.sides[r.0]
-            .revival
-            .get(r.1)
-            .copied()
-            .unwrap_or(false)
-            .then_some((HandlerKind::RevivalBlessing(r), NO_ORDER, 3));
-        for (kind, order, sub_order) in [ability, item, future, wish, revival].into_iter().flatten()
-        {
+        let mut slot_handlers: Vec<(u16, HandlerKind, u64, u32)> = Vec::with_capacity(3);
+        if slot.future.is_some() {
+            slot_handlers.push((slot.future_added, HandlerKind::FutureMove(r), 3, 3));
+        }
+        if slot.wish.is_some() {
+            slot_handlers.push((slot.wish_added, HandlerKind::Wish(r), 4, 3));
+        }
+        if self.sides[r.0].revival.get(r.1).copied().unwrap_or(false) {
+            slot_handlers.push((
+                slot.revival_added,
+                HandlerKind::RevivalBlessing(r),
+                NO_ORDER,
+                3,
+            ));
+        }
+        slot_handlers.sort_by_key(|h| h.0);
+        for (kind, order, sub_order) in [ability, item].into_iter().flatten().chain(
+            slot_handlers
+                .into_iter()
+                .map(|(_, kind, order, sub_order)| (kind, order, sub_order)),
+        ) {
             handlers.push(Handler {
                 kind,
                 order,
