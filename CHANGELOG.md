@@ -14,6 +14,22 @@ The entries on the loader, `NINJASK_EXTENSION`, `PROVENANCE.json` schema 2 and t
 
 ### Fixed
 
+- **The collection order of the Residual handlers** (found by Areneon's 20,000-battle campaign, #1533: battle 50 of the second run, one
+  difference in about 16,000 battles). Showdown's `fieldEvent` collects each side's side conditions in insertion order and its
+  selection sort (`speedSort`) leaves tied handlers where its swaps put them, which depends on every handler's place in the list;
+  the engine kept Safeguard apart from the other side conditions and collected it last, so with Safeguard before Tailwind on one
+  side and a lower-order handler after the other side's Safeguard, the two tied Safeguards ended in the other order (`|-sideend|p2`
+  before `|-sideend|p1` in Showdown). Safeguard now carries the same insertion stamp as the other side conditions (also across
+  Court Change, a projection import and the world import) and the side's handlers are collected in that order; the pseudo-weathers
+  (Trick Room, Gravity, Magic Room, Wonder Room, Fairy Lock) are stamped and collected in insertion order as well (their
+  (order, subOrder) pairs do not tie, so no recorded scenario shows it; it is the same list Showdown builds). The reference
+  oracle's `sideConditionOrder` now lists Safeguard. Scenario `residual-side-condition-order`, recorded from the pinned Showdown,
+  fails before (`p1 line 92: showdown '|-sideend|p1: p1|Safeguard' engine '|-sideend|p2: p2|Safeguard'`) and passes after. The
+  fingerprint stays `91fb64fa6e58900a` (the committed teams never put two tied conditions in this arrangement); 1,000 + 1,000
+  `check_reference.py` games match. Audited and not changed: slot conditions (Future Sight, Wish, Revival Blessing) are collected in
+  a fixed order where Showdown uses insertion order; their (order, subOrder) pairs differ, and a difference needs two such
+  conditions on one slot tied with another slot's at equal speed.
+
 - **The key order of an update request that reveals a hidden trap** (found by Areneon's 20,000-battle campaign, #1533: 4 of 5,784
   battles). After a refused switch of the last active Pokemon that a hidden trap holds, Showdown's `updateRequestForPokemon` deletes
   `maybeTrapped` and ASSIGNS `trapped` on the request object that already holds `canMegaEvo`, so the update request ends

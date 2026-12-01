@@ -468,42 +468,72 @@ impl Battle {
         // Checked against `fieldEvent` and `findPokemonEventHandlers`
         // (status, volatiles, ability, item, species, slot conditions):
         // Showdown takes pseudo-weather and side conditions in insertion
-        // order, where this pushes them in a fixed order (Trick Room,
-        // Gravity, Magic Room, Wonder Room, Fairy Lock; Safeguard after the
-        // other side conditions). Their orders and subOrders differ, so no
-        // two of them tie within a side and the sort's draws are the same.
-        if self.field.trick_room > 0 {
-            handlers.push(Handler {
-                kind: HandlerKind::TrickRoom,
-                order: order(self, "trickroom", "onFieldResidualOrder", 27),
-                speed: 0,
-                sub_order: self.cond_u32("trickroom", "onFieldResidualSubOrder", 1),
-            });
-        }
-        // Gravity (27, 2), Magic Room (27, 6), Wonder Room (27, 5), and Fairy
-        // Lock (a duration only; a pseudo-weather's state has no target, so
-        // subOrder 2).
+        // order, and its selection sort leaves tied handlers where the swaps
+        // put them, which depends on every handler's place in the list: both
+        // are stamped when added and collected in that order.
+        use crate::state::{
+            PSEUDO_FAIRY_LOCK, PSEUDO_GRAVITY, PSEUDO_MAGIC_ROOM, PSEUDO_TRICK_ROOM,
+            PSEUDO_WONDER_ROOM,
+        };
+        // Trick Room (27, 1), Gravity (27, 2), Magic Room (27, 6), Wonder
+        // Room (27, 5), and Fairy Lock (a duration only; a pseudo-weather's
+        // state has no target, so subOrder 2).
+        let trick_order = order(self, "trickroom", "onFieldResidualOrder", 27);
+        let trick_sub = self.cond_u32("trickroom", "onFieldResidualSubOrder", 1);
         let pseudo_weather = [
-            (self.field.gravity > 0, HandlerKind::Gravity, 27, 2),
-            (self.field.magic_room > 0, HandlerKind::MagicRoom, 27, 6),
-            (self.field.wonder_room > 0, HandlerKind::WonderRoom, 27, 5),
+            (
+                self.field.trick_room > 0,
+                PSEUDO_TRICK_ROOM,
+                HandlerKind::TrickRoom,
+                trick_order,
+                trick_sub,
+            ),
+            (
+                self.field.gravity > 0,
+                PSEUDO_GRAVITY,
+                HandlerKind::Gravity,
+                27,
+                2,
+            ),
+            (
+                self.field.magic_room > 0,
+                PSEUDO_MAGIC_ROOM,
+                HandlerKind::MagicRoom,
+                27,
+                6,
+            ),
+            (
+                self.field.wonder_room > 0,
+                PSEUDO_WONDER_ROOM,
+                HandlerKind::WonderRoom,
+                27,
+                5,
+            ),
             (
                 self.field.fairy_lock > 0,
+                PSEUDO_FAIRY_LOCK,
                 HandlerKind::FairyLock,
                 NO_ORDER,
                 2,
             ),
         ];
-        for (on, kind, order, sub_order) in pseudo_weather {
-            if on {
-                handlers.push(Handler {
-                    kind,
-                    order,
-                    speed: 0,
-                    sub_order,
-                });
-            }
-        }
+        let mut field_handlers: Vec<(u16, Handler)> = pseudo_weather
+            .into_iter()
+            .filter(|p| p.0)
+            .map(|(_, i, kind, order, sub_order)| {
+                (
+                    self.field.pseudo_added[i],
+                    Handler {
+                        kind,
+                        order,
+                        speed: 0,
+                        sub_order,
+                    },
+                )
+            })
+            .collect();
+        field_handlers.sort_by_key(|&(added, _)| added);
+        handlers.extend(field_handlers.into_iter().map(|(_, h)| h));
         if let Some(w) = self.field.weather {
             handlers.push(Handler {
                 kind: HandlerKind::Weather,
@@ -521,31 +551,44 @@ impl Battle {
             });
         }
         for s in 0..2 {
+            // The side's conditions in the order they were added, Safeguard
+            // (kept apart from the others) among them: Showdown walks
+            // `side.sideConditions` in insertion order, and where the sort's
+            // swaps leave tied handlers depends on that order.
+            let mut side_handlers: Vec<(u16, Handler)> = Vec::with_capacity(8);
             for c in self.sides[s].conds.in_order() {
-                handlers.push(Handler {
-                    kind: HandlerKind::SideCondition(s, c),
-                    order: if c.is_guard() {
-                        NO_ORDER
-                    } else {
-                        order(self, c.id(), "onSideResidualOrder", 26)
+                side_handlers.push((
+                    self.sides[s].conds.added[c as usize],
+                    Handler {
+                        kind: HandlerKind::SideCondition(s, c),
+                        order: if c.is_guard() {
+                            NO_ORDER
+                        } else {
+                            order(self, c.id(), "onSideResidualOrder", 26)
+                        },
+                        speed: 0,
+                        sub_order: self.cond_u32(
+                            c.id(),
+                            "onSideResidualSubOrder",
+                            c.residual_sub_order(),
+                        ),
                     },
-                    speed: 0,
-                    sub_order: self.cond_u32(
-                        c.id(),
-                        "onSideResidualSubOrder",
-                        c.residual_sub_order(),
-                    ),
-                });
+                ));
             }
             // Safeguard (onSideResidualOrder 26, subOrder 3).
             if self.side_extras[s].safeguard > 0 {
-                handlers.push(Handler {
-                    kind: HandlerKind::Safeguard(s),
-                    order: 26,
-                    speed: 0,
-                    sub_order: 3,
-                });
+                side_handlers.push((
+                    self.side_extras[s].safeguard_added,
+                    Handler {
+                        kind: HandlerKind::Safeguard(s),
+                        order: 26,
+                        speed: 0,
+                        sub_order: 3,
+                    },
+                ));
             }
+            side_handlers.sort_by_key(|&(added, _)| added);
+            handlers.extend(side_handlers.into_iter().map(|(_, h)| h));
             // side.active: whoever is in the slot, fainted or revived and
             // not yet sent back in (Revival Blessing) included.
             for sl in 0..self.sides[s].n_active.min(self.sides[s].mons.len()) {

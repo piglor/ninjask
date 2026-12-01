@@ -226,6 +226,10 @@ pub(crate) struct FutureState {
 pub(crate) struct SideExtras {
     /// Safeguard: turns left, 0 = none.
     pub safeguard: u8,
+    /// When Safeguard was added (the side's `conds.next_added`): Showdown keeps
+    /// it among the side's conditions in insertion order, which orders their
+    /// residual handlers (and so how the selection sort's swaps place ties).
+    pub safeguard_added: u16,
     /// Spikes layers (0-3) and Sticky Web.
     pub spikes: u8,
     pub sticky_web: bool,

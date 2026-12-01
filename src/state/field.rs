@@ -115,4 +115,22 @@ pub struct Field {
     pub wonder_room_armed: bool,
     /// Fairy Lock (a pseudo-weather): turns left, 0 = none.
     pub fairy_lock: u8,
+    /// When each pseudo-weather was added (indexed by `PSEUDO_*`): Showdown
+    /// keeps them in insertion order, which orders their residual handlers.
+    pub pseudo_added: [u16; 5],
+    pub next_added: u16,
+}
+
+pub const PSEUDO_TRICK_ROOM: usize = 0;
+pub const PSEUDO_GRAVITY: usize = 1;
+pub const PSEUDO_MAGIC_ROOM: usize = 2;
+pub const PSEUDO_WONDER_ROOM: usize = 3;
+pub const PSEUDO_FAIRY_LOCK: usize = 4;
+
+impl Field {
+    /// Record that pseudo-weather `i` was just added: it goes last.
+    pub fn stamp_pseudo(&mut self, i: usize) {
+        self.next_added += 1;
+        self.pseudo_added[i] = self.next_added;
+    }
 }

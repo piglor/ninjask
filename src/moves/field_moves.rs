@@ -76,6 +76,9 @@ impl Battle {
             .cond_num("safeguard", "duration")
             .map(|x| x as u8)
             .unwrap_or(5);
+        let c = &mut self.sides[s].conds;
+        c.next_added += 1;
+        self.side_extras[s].safeguard_added = c.next_added;
         let si = self.side_ident(s);
         log_line!(self, "|-sidestart|{si}|Safeguard");
         true
@@ -197,9 +200,8 @@ impl Battle {
             if a.sticky_web {
                 v.push((Swapped::StickyWeb, a.sticky_web_added));
             }
-            // Safeguard has no stamp: no handler of it ever ties another.
             if a.safeguard > 0 {
-                v.push((Swapped::Safeguard, 0));
+                v.push((Swapped::Safeguard, a.safeguard_added));
             }
             v.sort_by_key(|&(_, added)| added);
             v
@@ -236,7 +238,7 @@ impl Battle {
                     Swapped::StealthRock => c.stealth_rock_added = n,
                     Swapped::Spikes => a.spikes_added = n,
                     Swapped::StickyWeb => a.sticky_web_added = n,
-                    Swapped::Safeguard => {}
+                    Swapped::Safeguard => a.safeguard_added = n,
                 }
             }
         }
