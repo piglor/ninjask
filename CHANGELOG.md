@@ -14,6 +14,19 @@ The entries on the loader, `NINJASK_EXTENSION`, `PROVENANCE.json` schema 2 and t
 
 ### Fixed
 
+- **A Mental Herb thrown by Fling at a target the Fling knocks out** (found by Areneon's 200,000-battle campaign, #1533: battle 29882 of
+  the second run, one difference in about 25,000 battles). The herb's thrown effect removes volatiles through `removeVolatile`,
+  which returns at once for a Pokemon with no hit points, so the knocked-out target keeps its Disable, Taunt or Encore and no `-end`
+  line is printed; the engine cured them and printed the line (`fling_mental_herb`: "no hp check"). With no hit points only the
+  Attract line, which the effect adds itself, is still printed. Scenarios recorded from the pinned Showdown: `fling-mental-herb-ko-
+  disable`, `-taunt`, `-encore` and `-attract` fail before and pass after. Audit of the class against `sim/pokemon.ts` (every method
+  with an early hit-point or fainted guard; see the pull request for the list): the engine's equivalents of `heal`, `setStatus`,
+  `cureStatus`, `eatItem`, `useItem`, `setAbility`, `addVolatile` (the volatile and the status-volatile paths) and `boost` already
+  guard on hit points; `takeItem` (Knock Off), a thrown White Herb, a thrown berry, a thrown status orb or barb and a thrown King's Rock
+  were recorded on a knocked-out target and equal Showdown (`knockoff-ko-target`, `fling-white-herb-ko-lowered`, `fling-sitrus-ko`,
+  `fling-poison-barb-ko`, `fling-kings-rock-ko`). Not reachable in the format: the Jaboca and Rowap berries and gems, which Showdown
+  lets a knocked-out Pokemon use or eat.
+
 - **The collection order of the Residual handlers** (found by Areneon's 20,000-battle campaign, #1533: battle 50 of the second run, one
   difference in about 16,000 battles). Showdown's `fieldEvent` collects each side's side conditions in insertion order and its
   selection sort (`speedSort`) leaves tied handlers where its swaps put them, which depends on every handler's place in the list;

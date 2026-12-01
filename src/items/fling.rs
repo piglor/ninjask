@@ -108,10 +108,19 @@ impl Battle {
         }
     }
 
-    /// Mental Herb's thrown effect: no `-enditem`, no hp check.
+    /// Mental Herb's thrown effect: no `-enditem`. It removes the volatiles through
+    /// `removeVolatile`, which does nothing to a Pokémon with no hit points (a target
+    /// the Fling itself knocked out keeps them): only the Attract line, which the
+    /// effect adds itself, is still printed.
     pub(crate) fn fling_mental_herb(&mut self, t: MonRef) {
         let ti = self.ident(t);
         let v = self.mon(t).vol;
+        if self.mon(t).hp == 0 {
+            if v.attract.is_some() {
+                log_line!(self, "|-end|{ti}|move: Attract|[from] item: Mental Herb");
+            }
+            return;
+        }
         if v.attract.is_none()
             && v.taunt == 0
             && v.encore.is_none()
