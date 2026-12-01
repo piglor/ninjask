@@ -73,3 +73,25 @@ def test_a_queued_switch_follows_its_pokemon_when_another_switch_moves_it():
     hint = log.index("|-hint|A switch failed because the Pok\u00e9mon trying to switch in is already in.")
     assert not any(line.startswith("|switch|p1b: Golisopod") for line in log[hint:])
     assert [l for l in log[hint - 6 : hint] if l.startswith("|switch|p1a: Clefable")], "Clefable came in at slot A first"
+
+
+def _update_request(channel):
+    """The last `|request|` line of a channel that is an update (a refused choice gave something away)."""
+    return next(line for line in reversed(channel) if line.startswith("|request|") and '"update":true' in line)
+
+
+def test_a_trap_found_by_a_refused_switch_comes_after_canmegaevo_in_the_update_request():
+    """Showdown builds the request with `trapped` before `canMegaEvo` only when the trap shows from the start (a hidden
+    trap of an earlier active); when the refused switch of the last active finds it (`updateRequestForPokemon` deletes
+    `maybeTrapped` and sets `trapped`), the key is added to the request object that already holds `canMegaEvo`, so it is
+    written last. The channel is byte-equal to Showdown's only with that key order; the request hash is blind to it."""
+    row, _ = next(c for c in CASES if c[0]["id"] == "trapped-update-mega")
+    batch = ninjask.Batch(dex(), 1, names=("p1", "p2"), channels=True)
+    batch.reset(0, row["packed"]["p1"], row["packed"]["p2"], row["seed"])
+    for c in row["choices"]:
+        batch.choose([(0, ("p1", "p2").index(c["player"]), c["choice"])])
+    for channel in (batch.channel(0, "p1"), row["channels"]["p1"]):
+        update = _update_request(channel)
+        assert '"canMegaEvo":true,"trapped":true}' in update
+        assert '"trapped":true,"canMegaEvo":true' not in update
+    assert _update_request(batch.channel(0, "p1")) == _update_request(row["channels"]["p1"])

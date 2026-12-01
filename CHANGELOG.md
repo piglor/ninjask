@@ -12,6 +12,20 @@ prints (twelve of the seventeen places a Reg M-C battle can reach), so `examples
 
 The entries on the loader, `NINJASK_EXTENSION`, `PROVENANCE.json` schema 2 and the Revival Blessing fix are N0's hardening after the review of the pin sync (PR #3), merged into this branch.
 
+### Fixed
+
+- **The key order of an update request that reveals a hidden trap** (found by Areneon's 20,000-battle campaign, #1533: 4 of 5,784
+  battles). After a refused switch of the last active Pokemon that a hidden trap holds, Showdown's `updateRequestForPokemon` deletes
+  `maybeTrapped` and ASSIGNS `trapped` on the request object that already holds `canMegaEvo`, so the update request ends
+  `"canMegaEvo":true,"trapped":true`; the engine wrote `"trapped":true,"canMegaEvo":true`. Same JSON, same `request_hash`, other
+  channel bytes. `trapped` is now written last in that case only (every other request, and every first request, keeps the order
+  `getMoveRequestData` builds). Two scenarios recorded from the pinned Showdown (`trapped-update-mega` and its control
+  `trapped-update-no-mega`, `scripts/areneon/make_scenarios.py`) and an explicit key-order test cover it; the fingerprint stays
+  `91fb64fa6e58900a`. Audit of the other keys a Showdown update can touch (`sim/side.ts`): `updateDisabledRequest` only deletes
+  `maybeLocked` / `maybeDisabled` and sets `disabled` (order unchanged) and sets `canMegaEvo`, `canMegaEvoX/Y`, `canUltraBurst`,
+  `canDynamax` to `false` in place; the engine omits `canMegaEvo` in that case (every move disabled by a refused choice) where
+  Showdown's `JSON.stringify` prints `"canMegaEvo":false`: **not verified by a recording** (no scenario reached it), so not changed here.
+
 ### Added
 
 - **Showdown seeds in `Batch`**: `reset` and `reset_many` take a `"sodium,<hex>"`
