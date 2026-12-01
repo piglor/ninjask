@@ -549,6 +549,17 @@ scenarios = [
         "choices": rounds(("move 2 1, move 4", "move 1, move 3"), ("move 1 1, move 4", "move 2 1, move 3")),
         "must_contain": ["|-enditem|p1a: Machamp|Leppa Berry|[from] move: Fling", "|faint|p2a: Pikachu"],
     },
+    {
+        "id": "flashfire-ko-end",
+        "purpose": "A Pokemon holding the Flash Fire boost is knocked out: Flash Fire's onEnd removes the volatile through removeVolatile, which does nothing at 0 HP, so the faint prints no -end line",
+        "seed": "sodium,45454545454545454545454545454545",
+        "teams": {
+            "p1": team(mon("Incineroar", ["Flamethrower", "Protect", "Recover", "Rest"]), mon("Machamp", ["Close Combat", "Knock Off", "Recover", "Rest"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Arcanine", ["Endure", "Flare Blitz", "Recover", "Rest"], ability="Flash Fire"), mon("Umbreon", FILLER), *fillers("Dragonite", "Snorlax")),
+        },
+        "choices": rounds(("move 1 1, move 1 1", "move 1, move 3"), ("move 2, move 1 1", "move 2 1, move 3")),
+        "must_contain": ["|faint|p2a: Arcanine"],
+    },
 ]
 
 

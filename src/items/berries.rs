@@ -89,7 +89,10 @@ impl Battle {
                 if c.cures(self.mon(r).status) {
                     self.cure_status(r);
                 }
-                if c.cures_confusion() && self.mon(r).vol.confusion > 0 {
+                // Lum's and Persim's onEat remove the confusion through `removeVolatile`, which does
+                // nothing to a Pokémon with no hit points (a Fling's berry can be eaten by a target it
+                // knocked out: `eat_item` itself asks for hit points, the thrown berry does not).
+                if c.cures_confusion() && self.mon(r).hp > 0 && self.mon(r).vol.confusion > 0 {
                     self.mon_mut(r).vol.confusion = 0;
                     let ri = self.ident(r);
                     log_line!(self, "|-end|{ri}|confusion");
