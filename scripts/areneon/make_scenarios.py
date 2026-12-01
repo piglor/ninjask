@@ -560,6 +560,94 @@ scenarios = [
         "choices": rounds(("move 1 1, move 1 1", "move 1, move 3"), ("move 2, move 1 1", "move 2 1, move 3")),
         "must_contain": ["|faint|p2a: Arcanine"],
     },
+    {
+        "id": "tav-flatter-owntempo-safeguard-trickroom",
+        "purpose": "Flatter into Own Tempo under Safeguard in Trick Room: the handlers sort by speed (the ability's is negative, Safeguard's none), so Safeguard blocks first and its Move line prints, then Own Tempo's onHit immune line",
+        "seed": "sodium,51515151515151515151515151515151",
+        "teams": {
+            "p1": team(mon("Slowbro", ["Safeguard", "Protect", "Recover", "Rest"], ability="Own Tempo"), mon("Incineroar", ["Trick Room", "Misty Terrain", "Electric Terrain", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Sableye", ["Protect", "Flatter", "Yawn", "Thunder Wave"]), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 1, move 1", "move 1, move 3"), ("move 3, move 4", "move 2 1, move 3")),
+        "must_contain": ["|move|p2a: Sableye|Flatter|p1a: Slowbro"],
+    },
+    {
+        "id": "tav-swagger-owntempo-safeguard-trickroom",
+        "purpose": "The same with Swagger",
+        "seed": "sodium,52525252525252525252525252525252",
+        "teams": {
+            "p1": team(mon("Slowbro", ["Safeguard", "Protect", "Recover", "Rest"], ability="Own Tempo"), mon("Incineroar", ["Trick Room", "Misty Terrain", "Electric Terrain", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Sableye", ["Protect", "Swagger", "Yawn", "Thunder Wave"]), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 1, move 1", "move 1, move 3"), ("move 3, move 4", "move 2 1, move 3")),
+        "must_contain": ["|move|p2a: Sableye|Swagger|p1a: Slowbro"],
+    },
+    {
+        "id": "tav-flatter-owntempo-safeguard-normal",
+        "purpose": "The same without Trick Room: the ability (positive speed) goes first and no Safeguard line prints (control)",
+        "seed": "sodium,53535353535353535353535353535353",
+        "teams": {
+            "p1": team(mon("Slowbro", ["Safeguard", "Protect", "Recover", "Rest"], ability="Own Tempo"), mon("Incineroar", ["Trick Room", "Misty Terrain", "Electric Terrain", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Sableye", ["Protect", "Flatter", "Yawn", "Thunder Wave"]), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 1, move 4", "move 1, move 3"), ("move 3, move 4", "move 2 1, move 3")),
+        "must_contain": ["|move|p2a: Sableye|Flatter|p1a: Slowbro"],
+    },
+    {
+        "id": "tav-flatter-owntempo-misty-trickroom",
+        "purpose": "Flatter into Own Tempo under Misty Terrain in Trick Room: the terrain blocks first (and prints), then Own Tempo's immune line",
+        "seed": "sodium,54545454545454545454545454545454",
+        "teams": {
+            "p1": team(mon("Slowbro", ["Safeguard", "Protect", "Recover", "Rest"], ability="Own Tempo"), mon("Incineroar", ["Trick Room", "Misty Terrain", "Electric Terrain", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Sableye", ["Protect", "Flatter", "Yawn", "Thunder Wave"]), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 3, move 1", "move 1, move 3"), ("move 3, move 2", "move 1, move 3"), ("move 3, move 4", "move 2 1, move 3")),
+        "must_contain": ["|move|p2a: Sableye|Flatter|p1a: Slowbro"],
+    },
+    {
+        "id": "tav-yawn-insomnia-safeguard-trickroom",
+        "purpose": "Yawn into Insomnia under Safeguard in Trick Room",
+        "seed": "sodium,55555555555555555555555555555555",
+        "teams": {
+            "p1": team(mon("Slowbro", ["Safeguard", "Protect", "Recover", "Rest"], ability="Insomnia"), mon("Incineroar", ["Trick Room", "Misty Terrain", "Electric Terrain", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Sableye", ["Protect", "Flatter", "Yawn", "Thunder Wave"]), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 1, move 1", "move 1, move 3"), ("move 3, move 4", "move 3 1, move 3")),
+        "must_contain": ["|move|p2a: Sableye|Yawn|p1a: Slowbro"],
+    },
+    {
+        "id": "tav-yawn-vitalspirit-electric-trickroom",
+        "purpose": "Yawn into Vital Spirit under Electric Terrain in Trick Room",
+        "seed": "sodium,56565656565656565656565656565656",
+        "teams": {
+            "p1": team(mon("Slowbro", ["Safeguard", "Protect", "Recover", "Rest"], ability="Vital Spirit"), mon("Incineroar", ["Trick Room", "Misty Terrain", "Electric Terrain", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Sableye", ["Protect", "Flatter", "Yawn", "Thunder Wave"]), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 3, move 1", "move 1, move 3"), ("move 3, move 3", "move 1, move 3"), ("move 3, move 4", "move 3 1, move 3")),
+        "must_contain": ["|move|p2a: Sableye|Yawn|p1a: Slowbro"],
+    },
+    {
+        "id": "tav-thunderwave-limber-safeguard-trickroom",
+        "purpose": "Thunder Wave into Limber under Safeguard in Trick Room (the SetStatus order)",
+        "seed": "sodium,57575757575757575757575757575757",
+        "teams": {
+            "p1": team(mon("Slowbro", ["Safeguard", "Protect", "Recover", "Rest"], ability="Limber"), mon("Incineroar", ["Trick Room", "Misty Terrain", "Electric Terrain", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Sableye", ["Protect", "Flatter", "Yawn", "Thunder Wave"]), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 1, move 1", "move 1, move 3"), ("move 3, move 4", "move 4 1, move 3")),
+        "must_contain": ["|move|p2a: Sableye|Thunder Wave|p1a: Slowbro"],
+    },
+    {
+        "id": "tav-thunderwave-limber-misty-trickroom",
+        "purpose": "Thunder Wave into Limber under Misty Terrain in Trick Room",
+        "seed": "sodium,58585858585858585858585858585858",
+        "teams": {
+            "p1": team(mon("Slowbro", ["Safeguard", "Protect", "Recover", "Rest"], ability="Limber"), mon("Incineroar", ["Trick Room", "Misty Terrain", "Electric Terrain", "Protect"]), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Sableye", ["Protect", "Flatter", "Yawn", "Thunder Wave"]), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 3, move 1", "move 1, move 3"), ("move 3, move 2", "move 1, move 3"), ("move 3, move 4", "move 4 1, move 3")),
+        "must_contain": ["|move|p2a: Sableye|Thunder Wave|p1a: Slowbro"],
+    },
 ]
 
 
