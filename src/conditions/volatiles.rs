@@ -55,16 +55,12 @@ impl Battle {
             "torment" => vol.torment,
             _ => false,
         };
-        if !present && self.run_try_add_volatile(t, v, true) {
+        // Every `TryAddVolatile` handler (abilities, terrain, Safeguard, Focus Punch) acts in
+        // Showdown's sorted order; `status_move`: a move without secondaries adds it.
+        if !present && self.run_try_add_volatile_from(t, v, None, true, status_move) {
             return None;
         }
         let ti = self.ident(t);
-        if self.ability_blocks_volatile(t, v) {
-            if v == "confusion" && status_move {
-                log_line!(self, "|-immune|{ti}|confusion|[from] ability: Own Tempo");
-            }
-            return None;
-        }
         match v {
             "imprison" => {
                 if self.mon(t).vol.imprison {
@@ -77,10 +73,7 @@ impl Battle {
             }
             "flinch" => {
                 let had = self.mon(t).vol.flinch;
-                // Focus Punch's volatile refuses it (TryAddVolatile).
-                if self.focus_punch_on_try_add_volatile(t) {
-                    return None;
-                }
+                // Focus Punch's volatile refuses it (TryAddVolatile, run above).
                 self.mon_mut(t).vol.flinch = true;
                 if !had {
                     self.stamp_volatile(t, ResidualVol::Flinch);
@@ -102,19 +95,6 @@ impl Battle {
             "confusion" => {
                 if self.mon(t).vol.confusion > 0 {
                     return Some(false);
-                }
-                if self.is_grounded(t)
-                    && !self.semi_invulnerable(t)
-                    && self.field.terrain == Some(Terrain::Misty)
-                {
-                    if status_move {
-                        let ti = self.ident(t);
-                        log_line!(self, "|-activate|{ti}|move: Misty Terrain");
-                    }
-                    return None;
-                }
-                if self.safeguard_on_try_add_volatile(t, None, status_move) {
-                    return None;
                 }
                 let turns = self
                     .rng
