@@ -107,6 +107,9 @@ pub struct Battle {
     /// How many random draws the sorts inside read-only calculations made since the layer last cleared it. A calculation
     /// restores the generator, so the draws would otherwise be invisible.
     pub(crate) calc_draws: u32,
+    /// A `move_outcome` run is reading the move step (`crate::declared`): the step stops at its accuracy step and records what
+    /// it had drawn. Always `None` in play.
+    pub(crate) probe_run: Option<Box<ProbeRun>>,
     /// When set, every damaging hit's predicted distribution and actual
     /// damage are recorded (`crate::calc::DamageSample`), to test the
     /// calculation against played outcomes. Off in play.
@@ -120,6 +123,25 @@ pub struct Battle {
     pub(crate) side_extras: [crate::state::SideExtras; 2],
     pub(crate) active_move: crate::state::ActiveMove,
     pub(crate) turn_state: crate::state::TurnState,
+}
+
+/// What a `move_outcome` run (the declared-state layer) has read of the move step: the chances drawn before its accuracy step and,
+/// per target, the chances drawn by that target's accuracy check and whether it hit.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ProbeRun {
+    pub(crate) reached: Option<ProbeReached>,
+}
+
+/// One target's accuracy window: the target, the chances drawn and whether it was hit.
+pub(crate) type ProbeWindow = (MonRef, Vec<(u32, u32)>, bool);
+
+/// The move step at its accuracy step.
+#[derive(Clone, Debug)]
+pub(crate) struct ProbeReached {
+    /// Every chance drawn before the accuracy step, as `(numerator, denominator)`.
+    pub(crate) pre: Vec<(u32, u32)>,
+    /// Per target: the chances its accuracy check drew and whether the target was hit.
+    pub(crate) windows: Vec<ProbeWindow>,
 }
 
 /// A team prepared for battle: its Pokémon as built from the sets, before
@@ -383,6 +405,7 @@ impl Battle {
             probe: false,
             probe_sorts: false,
             calc_draws: 0,
+            probe_run: None,
             damage_samples: None,
         };
         b.add(format!(
@@ -470,6 +493,7 @@ impl Battle {
             probe: false,
             probe_sorts: false,
             calc_draws: 0,
+            probe_run: None,
             damage_samples: None,
         }
     }

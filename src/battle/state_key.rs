@@ -147,6 +147,7 @@ impl From<&Battle> for BattleStateKey {
             // The declared-state layer's calculation switches (never on in play).
             probe_sorts: _,
             calc_draws: _,
+            probe_run: _,
         } = b;
         Self {
             dex: DexIdentity(dex.clone()),
