@@ -33,7 +33,7 @@ pub(super) enum Stop {
     Draw(u32),
     Abstain(Abstain),
     /// The run ended with this answer (a `move_outcome`'s `unsupported`).
-    Done(Outcome),
+    Done(Box<Outcome>),
 }
 
 impl From<Abstain> for Stop {
@@ -78,7 +78,7 @@ impl Prober {
                 position: Some(position),
             },
             Err(Stop::Abstain(abstain)) => abstain.into(),
-            Err(Stop::Done(outcome)) => outcome,
+            Err(Stop::Done(outcome)) => *outcome,
         }
     }
 

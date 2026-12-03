@@ -10,7 +10,7 @@
 //!
 //! Anything the layer does not model is an abstention (see the gates below) and the caller routes the query to the reference.
 
-use crate::battle::{Battle, MonRef};
+use crate::battle::MonRef;
 use crate::dex::types::*;
 use crate::rng::Script;
 use crate::state::{Action, ActionKind};
@@ -126,7 +126,7 @@ impl Prober {
                 position: Some(position),
             },
             Err(Stop::Abstain(abstain)) => abstain.into(),
-            Err(Stop::Done(outcome)) => outcome,
+            Err(Stop::Done(outcome)) => *outcome,
         }
     }
 
@@ -216,7 +216,7 @@ impl Prober {
                 continue;
             }
             match compare(item, me) {
-                0 => return Err(Stop::Done(random_effect(item.index))),
+                0 => return Err(Stop::Done(Box::new(random_effect(item.index)))),
                 d if d > 0 => queued.push(item),
                 _ => {}
             }
@@ -304,7 +304,7 @@ impl Prober {
         }
         // A draw that is no chance (a self-hit's damage roll) is harmless on a path that is blocked, `random_effect` on one that passes.
         if event.random > 0 {
-            return Err(Stop::Done(random_effect(asked)));
+            return Err(Stop::Done(Box::new(random_effect(asked))));
         }
 
         // The move step, to its accuracy step.
@@ -315,7 +315,7 @@ impl Prober {
         let step = b.rng.take_script().unwrap_or_default();
         let run = b.probe_run.take().unwrap_or_default();
         if step.others() > 0 {
-            return Err(Stop::Done(random_effect(asked)));
+            return Err(Stop::Done(Box::new(random_effect(asked))));
         }
         let Some(reached) = run.reached else {
             return Ok(Leaf {

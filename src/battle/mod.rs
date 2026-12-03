@@ -132,13 +132,16 @@ pub(crate) struct ProbeRun {
     pub(crate) reached: Option<ProbeReached>,
 }
 
+/// One target's accuracy window: the target, the chances drawn and whether it was hit.
+pub(crate) type ProbeWindow = (MonRef, Vec<(u32, u32)>, bool);
+
 /// The move step at its accuracy step.
 #[derive(Clone, Debug)]
 pub(crate) struct ProbeReached {
     /// Every chance drawn before the accuracy step, as `(numerator, denominator)`.
     pub(crate) pre: Vec<(u32, u32)>,
     /// Per target: the chances its accuracy check drew and whether the target was hit.
-    pub(crate) windows: Vec<(MonRef, Vec<(u32, u32)>, bool)>,
+    pub(crate) windows: Vec<ProbeWindow>,
 }
 
 /// A team prepared for battle: its Pokémon as built from the sets, before
