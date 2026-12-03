@@ -27,3 +27,5 @@ build/
 dist/
 *.egg-info/
 *.whl
+spf/target/
+.tmp-spf/
