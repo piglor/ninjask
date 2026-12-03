@@ -53,12 +53,18 @@ fn answer(p: &mut Prober, case: &Case) -> Value {
 #[test]
 fn every_answered_case_equals_the_probe() {
     let Some(json) = common::format_export("gen9championsvgc2026regmc") else {
+        // Skipped only where the export is legitimately absent; CI sets NINJASK_REQUIRE_EXPORT and then a missing export fails.
+        assert!(
+            std::env::var_os("NINJASK_REQUIRE_EXPORT").is_none(),
+            "NINJASK_REQUIRE_EXPORT is set but there is no format export"
+        );
         return;
     };
     let mut p = Prober::new(Arc::new(
         Dex::from_json(&json).expect("the format export loads"),
     ));
     let cases = cases();
+    assert_eq!(cases.len(), 551, "the fixture changed size");
     assert!(cases.len() > 400, "{} cases", cases.len());
     let (mut equal, mut abstained) = (0usize, 0usize);
     let mut wrong: Vec<String> = Vec::new();
@@ -110,5 +116,7 @@ fn every_answered_case_equals_the_probe() {
             .collect::<Vec<_>>()
             .join("\n")
     );
-    assert!(equal > 0, "the layer answered nothing: {by_entity:?}");
+    // Exact counts: answering less or abstaining more is a regression (or a deliberate fixture change that edits these).
+    assert_eq!(equal, 420, "answered and equal: {by_entity:?}");
+    assert_eq!(abstained, 131, "abstained: {by_entity:?}");
 }

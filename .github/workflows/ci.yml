@@ -79,6 +79,8 @@ jobs:
           cargo clippy --release --locked --all-targets --features python-module -- -D warnings
 
       - name: Rust tests
+        env:
+          NINJASK_REQUIRE_EXPORT: "1"
         run: cargo test --release --locked
 
       - name: Provenance (the pin, the export tool, every exported format and the Showdown sources)
