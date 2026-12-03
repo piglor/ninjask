@@ -5,7 +5,7 @@ use super::damage;
 use super::hit::TryHit;
 use crate::battle::log::LogEntry;
 use crate::battle::Small;
-use crate::battle::{ActiveList, Battle, MonRef};
+use crate::battle::{ActiveList, Battle, MonRef, ProbeReached};
 use crate::dex::events::{Event, Role};
 use crate::dex::types::*;
 use crate::dex::Move;
@@ -277,11 +277,30 @@ impl Battle {
         self.check_win();
     }
 
+    /// How many chances the scripted source (a `move_outcome` run) has recorded; 0 with none.
+    fn script_chances_len(&self) -> usize {
+        self.rng.script().map_or(0, |s| s.chances.len())
+    }
+
+    /// The chances the scripted source recorded from the `start`th on, as `(numerator, denominator)`.
+    fn script_chances_since(&self, start: usize) -> Vec<(u32, u32)> {
+        self.rng.script().map_or_else(Vec::new, |s| {
+            s.chances[start.min(s.chances.len())..]
+                .iter()
+                .map(|&(n, d, _)| (n, d))
+                .collect()
+        })
+    }
+
     /// `BeforeMove` handlers in priority order: recharge (11), sleep/freeze
     /// (10), flinch (8), Throat Chop (6), Taunt (5), confusion (3), Attract
     /// (2), paralysis (1), Choice lock. `Err` holds the move result when the move doesn't
     /// happen: `Some(false)` a failure, `None` (recharging) not one.
-    fn before_move(&mut self, r: MonRef, move_id: Option<MoveId>) -> Result<(), Option<bool>> {
+    pub(crate) fn before_move(
+        &mut self,
+        r: MonRef,
+        move_id: Option<MoveId>,
+    ) -> Result<(), Option<bool>> {
         let ident = self.ident(r);
         // `runEvent('BeforeMove')` sorts every handler before any runs, once: ties draw first,
         // highest priority first (Chilly Reception and Glaive Rush 100, Throat Chop and Heal Block
@@ -1455,9 +1474,19 @@ impl Battle {
             live = next;
         }
         // 4. Accuracy.
+        // A `move_outcome` run stops here (Areneon's probe replaces the engine's accuracy step by a read of its draws) when
+        // a target is left to ask.
+        let probing = self.probe_run.is_some() && !live.is_empty();
+        let pre = if probing {
+            self.script_chances_since(0)
+        } else {
+            Vec::new()
+        };
+        let mut windows = Vec::new();
         let mut next = ActiveList::new();
         for &t in &live {
             self.active_move.active_target = Some(t);
+            let window = self.script_chances_len();
             // A one-hit KO can't hit a higher level or (Sheer Cold) an Ice
             // type, unless the target is semi-invulnerable (No Guard reaches
             // it), where Showdown skips the check.
@@ -1467,6 +1496,9 @@ impl Battle {
                     let ti = self.ident(t);
                     log_line!(self, "|-immune|{ti}|[ohko]");
                     failed = true;
+                    if probing {
+                        windows.push((t, self.script_chances_since(window), false));
+                    }
                     continue;
                 }
             }
@@ -1475,8 +1507,14 @@ impl Battle {
                 self.event_sort(Event::ModifyAccuracy, t, Some(r), &[]);
             }
             if always_hits || self.accuracy_hits(r, t, mv) {
+                if probing {
+                    windows.push((t, self.script_chances_since(window), true));
+                }
                 next.push(t);
             } else {
+                if probing {
+                    windows.push((t, self.script_chances_since(window), false));
+                }
                 if smart {
                     smart = false;
                 } else {
@@ -1488,6 +1526,12 @@ impl Battle {
                 }
                 failed = true;
             }
+        }
+        if probing {
+            if let Some(run) = self.probe_run.as_deref_mut() {
+                run.reached = Some(ProbeReached { pre, windows });
+            }
+            return None;
         }
         live = next;
         smart &= !failed;

@@ -25,6 +25,50 @@ pub struct Rng {
     /// The draw log and forced draws (see [`Draws`]); off, it costs one
     /// check per draw.
     draws: Option<Box<Draws>>,
+    /// A scripted source (see [`Script`]); off in play.
+    script: Option<Box<Script>>,
+}
+
+/// A scripted source of draws, for the declared-state layer's `move_outcome` (Areneon's recording random source): every
+/// `chance` answers `answers[i]` (`true` past the script) and is recorded as the pair it was asked with; any other call is
+/// counted (`random`, `exotic`, `fractional`) and answered with its first value, never drawn. It never advances the
+/// generator, so a run under a script leaves the battle's generator where it was.
+#[derive(Clone, Debug, Default)]
+pub struct Script {
+    /// The answers of the chances, in call order; a chance past the list answers `true`.
+    pub answers: Vec<bool>,
+    /// Every chance asked: `(numerator, denominator, answer)`.
+    pub chances: Vec<(u32, u32, bool)>,
+    /// Calls of `random` (a damage roll, a range): answered 0.
+    pub random: u32,
+    /// Calls of `sample` and `shuffle`.
+    pub exotic: u32,
+    /// Chances whose numerator was not a whole number.
+    pub fractional: u32,
+}
+
+impl Script {
+    pub fn new(answers: Vec<bool>) -> Script {
+        Script {
+            answers,
+            ..Script::default()
+        }
+    }
+
+    /// Draws that are not whole-number chances.
+    pub fn others(&self) -> u32 {
+        self.random + self.exotic + self.fractional
+    }
+
+    fn chance(&mut self, num: u32, den: u32) -> bool {
+        let answer = self
+            .answers
+            .get(self.chances.len())
+            .copied()
+            .unwrap_or(true);
+        self.chances.push((num, den, answer));
+        answer
+    }
 }
 
 /// One call on the generator, as Showdown's battle makes it: the four
@@ -439,6 +483,7 @@ impl Rng {
             gen: Gen::Xoshiro(state),
             trace: None,
             draws: None,
+            script: None,
         }
     }
 
@@ -460,6 +505,7 @@ impl Rng {
             gen: Gen::Sodium(key),
             trace: None,
             draws: None,
+            script: None,
         })
     }
 
@@ -514,6 +560,10 @@ impl Rng {
     #[track_caller]
     pub fn random(&mut self, n: u32) -> u32 {
         assert!(n > 0);
+        if let Some(s) = self.script.as_deref_mut() {
+            s.random += 1;
+            return 0;
+        }
         if let Gen::Precise(state) = &mut self.gen {
             return state.choose(DecisionKind::Integer(n), n).0;
         }
@@ -548,6 +598,21 @@ impl Rng {
         };
         draws.made.push((call, outcome.clone()));
         outcome
+    }
+
+    /// Put a script in place of the generator's draws (see [`Script`]).
+    pub fn set_script(&mut self, script: Script) {
+        self.script = Some(Box::new(script));
+    }
+
+    /// Take the script away, with what it recorded.
+    pub fn take_script(&mut self) -> Option<Script> {
+        self.script.take().map(|s| *s)
+    }
+
+    /// The script, if one is in place.
+    pub fn script(&self) -> Option<&Script> {
+        self.script.as_deref()
     }
 
     /// Start logging every call ([`Rng::take_draws`]).
@@ -601,6 +666,7 @@ impl Rng {
             gen: Gen::Precise(state),
             trace: None,
             draws: None,
+            script: None,
         }
     }
 
@@ -614,6 +680,10 @@ impl Rng {
     /// Uniform integer in `[lo, hi)`, like Showdown's `random(lo, hi)`.
     #[track_caller]
     pub fn random_range(&mut self, lo: u32, hi: u32) -> u32 {
+        if let Some(s) = self.script.as_deref_mut() {
+            s.random += 1;
+            return 0;
+        }
         if self.draws.is_none() || matches!(self.gen, Gen::Precise(_)) {
             return lo + self.random(hi - lo);
         }
@@ -633,6 +703,9 @@ impl Rng {
     #[track_caller]
     pub fn chance(&mut self, num: u32, den: u32) -> bool {
         assert!(den > 0);
+        if let Some(s) = self.script.as_deref_mut() {
+            return s.chance(num, den);
+        }
         if let Gen::Precise(state) = &mut self.gen {
             let count = (u64::from(num.min(den)) * DRAW_COUNT).div_ceil(u64::from(den));
             let alternatives = if count == 0 || count == DRAW_COUNT {
@@ -657,6 +730,13 @@ impl Rng {
     #[track_caller]
     pub fn chance_f(&mut self, num: f64, den: u32) -> bool {
         assert!(den > 0);
+        if let Some(s) = self.script.as_deref_mut() {
+            if num.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&num) {
+                return s.chance(num as u32, den);
+            }
+            s.fractional += 1;
+            return true;
+        }
         if self.draws.is_none() || matches!(self.gen, Gen::Precise(_)) {
             return (self.random(den) as f64) < num;
         }
@@ -671,6 +751,10 @@ impl Rng {
 
     #[track_caller]
     pub fn sample<T: Copy>(&mut self, items: &[T]) -> T {
+        if let Some(s) = self.script.as_deref_mut() {
+            s.exotic += 1;
+            return items[0];
+        }
         if self.draws.is_none() || matches!(self.gen, Gen::Precise(_)) {
             return items[self.random(items.len() as u32) as usize];
         }
@@ -684,6 +768,10 @@ impl Rng {
     /// Fisher–Yates shuffle of `items[start..end]`, like Showdown's `shuffle`.
     #[track_caller]
     pub fn shuffle<T>(&mut self, items: &mut [T], start: usize, end: usize) {
+        if let Some(s) = self.script.as_deref_mut() {
+            s.exotic += 1;
+            return;
+        }
         if self.draws.is_none() || matches!(self.gen, Gen::Precise(_)) {
             let mut start = start;
             while start < end - 1 {

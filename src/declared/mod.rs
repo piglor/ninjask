@@ -1,8 +1,8 @@
 //! The declared-state layer: the engine behind Areneon's mechanics probe interface.
 //!
 //! Areneon asks "what does this attacker's move do to this defender in this declared state"
-//! (`damage`), "in what order do these declared actions go" (`speed_order`) and "what are this
-//! set's stats" (`stats`), for declared sets and an absolute declared state, never a live
+//! (`damage`), "in what order do these declared actions go" (`speed_order`), "does this move work, and
+//! with what chance" (`move_outcome`) and "what are this set's stats" (`stats`), for declared sets and an absolute declared state, never a live
 //! battle. Pokémon Showdown answers by building a scenario battle and reading its own values
 //! (the *probe*, about 1 to 2 ms a query); this module answers the same questions from this
 //! engine's calculators ([`crate::calc`], about 10 us a query), through a scenario battle of
@@ -31,6 +31,8 @@
 
 mod classify;
 mod damage;
+mod history;
+mod move_outcome;
 mod outcome;
 #[cfg(feature = "python")]
 pub(crate) mod python;
@@ -41,7 +43,9 @@ mod stats;
 pub mod wire;
 
 pub use outcome::{Abstain, ActionOut, Answer, CritChance, Ko, Outcome, Reason, StatsOut};
-pub use spec::{Action, Combatant, FieldState, Query, SetSpec, SideState, Stages};
+pub use spec::{
+    Action, Combatant, FieldState, History, Query, SetSpec, SideState, Stages, TargetRef,
+};
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -184,6 +188,14 @@ impl Prober {
                 actions,
                 state,
             } => self.speed_order(sides, actions, state),
+            Query::MoveOutcome {
+                sides,
+                actions,
+                asked,
+                target,
+                state,
+                history,
+            } => self.move_outcome(sides, actions, *asked, *target, state, history.as_ref()),
         };
         match &out {
             Outcome::Computed { .. } => self.counts.answered += 1,

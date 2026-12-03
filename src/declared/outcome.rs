@@ -82,6 +82,13 @@ pub enum Answer {
         actions: Vec<ActionOut>,
         groups: Vec<Vec<usize>>,
     },
+    /// Whether the asked move works now and with what chance: `precondition` is `passes`, `fails` or `chance`, the chances are
+    /// parts per million (the contract's `MoveOutcomeAnswer`).
+    MoveOutcome {
+        precondition: &'static str,
+        precondition_ppm: u32,
+        hit_ppm: u32,
+    },
 }
 
 /// A decision not to answer, with the entity that decides it and a fixed reason.

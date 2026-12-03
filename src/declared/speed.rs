@@ -10,9 +10,10 @@
 use crate::battle::{Battle, MonRef};
 use crate::dex::types::*;
 
+use super::history::apply_history;
 use super::outcome::{Abstain, ActionOut, Answer, Outcome, Reason};
 use super::scenario::{declare_field, declare_status, evolve, restore_stages_and_item, Teams};
-use super::spec::{Action, Combatant, FieldState};
+use super::spec::{Action, Combatant, FieldState, History};
 use super::Prober;
 
 const SWITCH_ORDER: u32 = 103;
@@ -28,9 +29,11 @@ fn draws(b: &Battle) -> usize {
 }
 
 /// A run's early end: the answer to give, or an abstention.
-enum Stop {
+pub(super) enum Stop {
     Draw(u32),
     Abstain(Abstain),
+    /// The run ended with this answer (a `move_outcome`'s `unsupported`).
+    Done(Outcome),
 }
 
 impl From<Abstain> for Stop {
@@ -39,18 +42,26 @@ impl From<Abstain> for Stop {
     }
 }
 
-struct Resolved {
-    index: usize,
-    r: MonRef,
+pub(super) struct Resolved {
+    pub(super) index: usize,
+    pub(super) r: MonRef,
     /// A move id, or `None` for a switch.
-    move_id: Option<MoveId>,
+    pub(super) move_id: Option<MoveId>,
     /// The fractional priority the queue computed when the action was resolved (before any Evolution), in tenths.
-    frac: i32,
+    pub(super) frac: i32,
     /// The speed of the Evolution action (before the Evolution), when the action Mega Evolves.
-    mega_speed: Option<i32>,
+    pub(super) mega_speed: Option<i32>,
     /// The own action's priority and speed, read after the Evolutions.
-    priority: i32,
-    speed: i32,
+    pub(super) priority: i32,
+    pub(super) speed: i32,
+}
+
+/// The scenario battle with the declared state (and history) applied, the actions resolved and every Evolution run: what
+/// `speed_order` and `move_outcome` both start from.
+pub(super) struct Declared {
+    pub(super) b: Battle,
+    pub(super) resolved: Vec<Resolved>,
+    pub(super) mega_groups: Vec<Vec<usize>>,
 }
 
 impl Prober {
@@ -67,6 +78,7 @@ impl Prober {
                 position: Some(position),
             },
             Err(Stop::Abstain(abstain)) => abstain.into(),
+            Err(Stop::Done(outcome)) => outcome,
         }
     }
 
@@ -76,6 +88,23 @@ impl Prober {
         actions: &[Action],
         state: &FieldState,
     ) -> Result<Outcome, Stop> {
+        let Declared {
+            resolved,
+            mega_groups,
+            ..
+        } = self.declare_actions(sides, actions, state, None)?;
+        Ok(self.speed_answer(actions, resolved, mega_groups))
+    }
+
+    /// The scenario battle of `sides` with the declared state, the optional declared history and the actions resolved, as the
+    /// reference declares them (`declare`, `declareHistory`, `resolveActions`, `evolve` and the action speeds).
+    pub(super) fn declare_actions(
+        &mut self,
+        sides: &[Vec<Combatant>; 2],
+        actions: &[Action],
+        state: &FieldState,
+        history: Option<&History>,
+    ) -> Result<Declared, Stop> {
         // The two teams as the reference declares them: a side with one Pokémon starts a copy of it, fainted at once.
         let mut teams: Teams = [Vec::new(), Vec::new()];
         let mut key = vec![1u32];
@@ -185,6 +214,16 @@ impl Prober {
                 restore_stages_and_item(&mut b, (s, i), c, items[s][i]);
             }
         }
+        // The declared history, then the stages and items once more (a declared fact can start an effect that changes them).
+        if let Some(history) = history {
+            apply_history(&self.dex, &mut b, history)?;
+            check_draw!();
+            for (s, cs) in sides.iter().enumerate() {
+                for (i, c) in cs.iter().enumerate() {
+                    restore_stages_and_item(&mut b, (s, i), c, items[s][i]);
+                }
+            }
+        }
 
         // The engine's queue entries for the declared actions.
         let mut resolved: Vec<Resolved> = Vec::with_capacity(actions.len());
@@ -290,7 +329,20 @@ impl Prober {
             }
             item.priority /= 10;
         }
+        Ok(Declared {
+            b,
+            resolved,
+            mega_groups,
+        })
+    }
 
+    /// The answer of a `speed_order` query: the declared actions' groups.
+    fn speed_answer(
+        &self,
+        actions: &[Action],
+        resolved: Vec<Resolved>,
+        mega_groups: Vec<Vec<usize>>,
+    ) -> Outcome {
         let order_of = |x: &Resolved| {
             if x.move_id.is_some() {
                 MOVE_ORDER
@@ -327,13 +379,13 @@ impl Prober {
         let mut groups = switch_groups;
         groups.extend(mega_groups);
         groups.extend(move_groups);
-        Ok(Outcome::Computed {
+        Outcome::Computed {
             answer: Answer::SpeedOrder {
                 order_basis: "turn_start",
                 actions: out,
                 groups,
             },
-        })
+        }
     }
 }
 
