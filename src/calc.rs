@@ -422,6 +422,8 @@ impl Battle {
         let crit_chance = self.crit_chance(r, t, mv);
         let mut rolls = HitRolls::default();
         let base = self.damage_base(r, t, mv, kind, move_type, type_changed, false);
+        #[cfg(feature = "spf-capture")]
+        let base_in = crate::moves::damage::capture::LAST_BASE.with(|c| c.get());
         let mut mods = self.damage_mods(r, t, mv, kind, move_type, false, spread, 0);
         // A critical hit changes the base damage only when it drops a stage
         // (a lowered attack, a raised defense), and the modifiers only
@@ -430,6 +432,12 @@ impl Battle {
             self.damage_base(r, t, mv, kind, move_type, type_changed, true)
         } else {
             base
+        };
+        #[cfg(feature = "spf-capture")]
+        let base_crit_in = if base_crit == base {
+            base_in
+        } else {
+            crate::moves::damage::capture::LAST_BASE.with(|c| c.get())
         };
         let screens = {
             let c = &self.sides[t.0].conds;
@@ -443,6 +451,13 @@ impl Battle {
         for roll in 0..16 {
             mods.roll = roll as u32;
             mods_crit.roll = roll as u32;
+            #[cfg(feature = "spf-capture")]
+            if roll == 0 {
+                crate::moves::damage::capture::RECORDS.with(|v| {
+                    v.borrow_mut().push((base_in, mods));
+                    v.borrow_mut().push((base_crit_in, mods_crit));
+                });
+            }
             rolls.normal[roll] = modify_damage(base, &mods);
             rolls.crit[roll] = modify_damage(base_crit, &mods_crit);
         }

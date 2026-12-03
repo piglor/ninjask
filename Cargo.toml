@@ -37,6 +37,8 @@ python = ["dep:pyo3"]
 # Research switches that trade parity for speed (src/approx.rs); never on
 # in a release.
 approx = []
+# Spike SP-F: record the inputs of the damage formula (never on in a release).
+spf-capture = []
 # The `ninjask._core` extension module itself (pyproject.toml), built for
 # the stable ABI so one wheel serves CPython 3.12 and every later version.
 python-module = ["python", "pyo3/abi3-py312"]

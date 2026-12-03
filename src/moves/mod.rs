@@ -5,6 +5,7 @@
 mod after_hit;
 mod called;
 pub mod damage;
+pub mod damage_pure;
 mod field_moves;
 mod hit;
 mod multihit;
