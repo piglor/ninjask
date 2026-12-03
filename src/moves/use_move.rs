@@ -1440,7 +1440,8 @@ impl Battle {
         }
         // 3. Move-specific immunities: Grass types to powder moves; Dark types
         //    to foes' Prankster-boosted moves.
-        let prankster = self.prankster_boosted(r, mv);
+        // A `move_outcome` run asks the move step as Areneon's probe does (a fresh active move, never Prankster-boosted).
+        let prankster = self.probe_run.is_none() && self.prankster_boosted(r, mv);
         if mv.has(MoveFlag::Powder) || prankster || self.has_try_immunity(mv) {
             let mut next = ActiveList::new();
             for &t in &live {
