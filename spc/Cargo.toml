@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["core", "kernel", "host"]
+[profile.release]
+opt-level = 3
+debug = false
+panic = "abort"
+lto = true
+codegen-units = 1
