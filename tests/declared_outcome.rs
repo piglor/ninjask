@@ -17,6 +17,7 @@ struct Case {
     id: String,
     sets: Vec<SetSpec>,
     query: Query,
+    raw: Value,
     expected: Value,
 }
 
@@ -34,6 +35,7 @@ fn cases() -> Vec<Case> {
                 id: v["id"].as_str().unwrap().to_string(),
                 sets: serde_json::from_value(v["sets"].clone()).expect("the sets"),
                 query: serde_json::from_value(v["query"].clone()).expect("the query"),
+                raw: v["query"].clone(),
                 expected: v["expected"].clone(),
             }
         })
@@ -73,8 +75,7 @@ fn every_answered_case_equals_the_probe() {
         // The probe refuses (it throws): the layer must not answer.
         assert_ne!(case.expected["kind"], "abstain", "{}: {got}", case.id);
         if got != case.expected {
-            let q = &case.query;
-            let desc = serde_json::to_value(q).unwrap();
+            let desc = &case.raw;
             let asked = desc["asked"].as_u64().unwrap_or(0) as usize;
             let mv = desc["actions"][asked]["move"].clone();
             let short = |v: &Value| {
