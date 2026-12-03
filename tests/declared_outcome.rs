@@ -59,6 +59,7 @@ fn every_answered_case_equals_the_probe() {
     let cases = cases();
     assert!(cases.len() > 400, "{} cases", cases.len());
     let (mut equal, mut abstained) = (0usize, 0usize);
+    let mut wrong: Vec<String> = Vec::new();
     let mut by_entity: std::collections::BTreeMap<String, usize> = Default::default();
     for case in &cases {
         let got = answer(&mut p, case);
@@ -71,9 +72,42 @@ fn every_answered_case_equals_the_probe() {
         }
         // The probe refuses (it throws): the layer must not answer.
         assert_ne!(case.expected["kind"], "abstain", "{}: {got}", case.id);
-        assert_eq!(got, case.expected, "{}", case.id);
+        if got != case.expected {
+            let q = &case.query;
+            let desc = serde_json::to_value(q).unwrap();
+            let asked = desc["asked"].as_u64().unwrap_or(0) as usize;
+            let mv = desc["actions"][asked]["move"].clone();
+            let short = |v: &Value| {
+                let a = &v["answer"];
+                format!(
+                    "{} {} {} {}",
+                    v["kind"], a["precondition"], a["precondition_ppm"], a["hit_ppm"]
+                )
+            };
+            wrong.push(format!(
+                "{} move={} native=[{}] probe=[{}] hist={}",
+                case.id,
+                mv,
+                short(&got),
+                short(&case.expected),
+                desc["history"] != Value::Null
+            ));
+            continue;
+        }
         equal += 1;
     }
     eprintln!("answered {equal}, abstained {abstained}: {by_entity:?}");
+    assert!(
+        wrong.is_empty(),
+        "{} differences of {}:\n{}",
+        wrong.len(),
+        equal + wrong.len(),
+        wrong
+            .iter()
+            .take(60)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
     assert!(equal > 0, "the layer answered nothing: {by_entity:?}");
 }
