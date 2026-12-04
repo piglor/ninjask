@@ -222,7 +222,7 @@ impl Battle {
             }
         }
         let sure = self.accuracy_sure(r, mv) || self.accuracy_event(r, t, mv);
-        let hit = match self.accuracy_value(r, t, mv, base, sure) {
+        let hit = match self.accuracy_value(r, t, mv, base, sure, true) {
             None => true,
             Some(a) => self.rng.chance(a, 100),
         };
@@ -236,7 +236,8 @@ impl Battle {
     pub fn move_accuracy(&self, r: MonRef, t: MonRef, mv: &Move) -> Option<u32> {
         let base = self.accuracy_base(r, t, mv);
         let sure = self.accuracy_sure(r, mv) || self.accuracy_event_sure(r, t, mv);
-        self.accuracy_value(r, t, mv, base, sure)
+        // Read-only: no hit's drawn order of equal handlers is read (collection order).
+        self.accuracy_value(r, t, mv, base, sure, false)
     }
 
     /// The move's accuracy before stages and modifiers.
@@ -292,6 +293,7 @@ impl Battle {
         mv: &Move,
         base: Accuracy,
         sure: bool,
+        drawn: bool,
     ) -> Option<u32> {
         if sure {
             return None;
@@ -304,7 +306,7 @@ impl Battle {
                 if !self.ignores_evasion(r, mv) {
                     boost = (boost - self.evasion_stage(r, t) as i32).clamp(-6, 6);
                 }
-                let mut a = self.item_accuracy(r, t, mv, a0);
+                let mut a = self.item_accuracy(r, t, mv, a0, drawn);
                 if boost > 0 {
                     a = a * (3 + boost as u32) / 3;
                 } else if boost < 0 {

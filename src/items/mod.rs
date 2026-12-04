@@ -311,8 +311,15 @@ impl Battle {
     }
 
     /// `ModifyAccuracy` (target) and `SourceModifyAccuracy` (user) item handlers.
-    pub(crate) fn item_accuracy(&self, src: MonRef, tgt: MonRef, mv: &Move, accuracy: u32) -> u32 {
-        self.accuracy_chain(src, tgt, mv).apply(accuracy)
+    pub(crate) fn item_accuracy(
+        &self,
+        src: MonRef,
+        tgt: MonRef,
+        mv: &Move,
+        accuracy: u32,
+        drawn: bool,
+    ) -> u32 {
+        self.accuracy_chain_in(src, tgt, mv, drawn).apply(accuracy)
     }
 
     /// The `ModifyAccuracy` modifiers, chained in `runEvent`'s order: `comparePriority`
@@ -324,6 +331,12 @@ impl Battle {
     /// (`event_sort` ran just before, and `speed_sort_by` shuffled the tie), as Showdown's
     /// shuffled list is applied.
     pub(crate) fn accuracy_chain(&self, src: MonRef, tgt: MonRef, mv: &Move) -> Chain {
+        self.accuracy_chain_in(src, tgt, mv, true)
+    }
+
+    /// `accuracy_chain`; `drawn` false leaves out the order of the last sort (a read-only
+    /// calculation: collection order for handlers that tie).
+    fn accuracy_chain_in(&self, src: MonRef, tgt: MonRef, mv: &Move, drawn: bool) -> Chain {
         use crate::abilities::{handler_tag, SUB_ORDER_ABILITY, SUB_ORDER_ITEM};
         let mut hs: arrayvec::ArrayVec<(ModHandler, u32, u32), 8> = arrayvec::ArrayVec::new();
         let (src_speed, tgt_speed) = (self.mon(src).speed, self.mon(tgt).speed);
@@ -384,7 +397,7 @@ impl Battle {
         // their collection order.
         // A read-only calculation (`probe`) never reads a draw: its answer cannot depend on history.
         let drawn = |t: u16| {
-            if self.probe {
+            if self.probe || !drawn {
                 None
             } else {
                 self.accuracy_order.iter().position(|&x| x == t)
