@@ -320,10 +320,11 @@ impl Battle {
     /// event's sort (`event_sort`, which draws the ties) puts them. Each handler's priority is
     /// Showdown's: Gravity 0; the user's Compound Eyes and Hustle, the target's Sand Veil, Snow
     /// Cloak and Tangled Feet -1; the target's Bright Powder and the user's Wide Lens and Zoom
-    /// Lens -2. Handlers that tie in all three keep the order they are collected in (the
-    /// chained product differs only by a rounding, and the tie's draw is made by `event_sort`).
+    /// Lens -2. Handlers that tie in all three apply in the order the event's sort drew
+    /// (`event_sort` ran just before, and `speed_sort_by` shuffled the tie), as Showdown's
+    /// shuffled list is applied.
     pub(crate) fn accuracy_chain(&self, src: MonRef, tgt: MonRef, mv: &Move) -> Chain {
-        use crate::abilities::{SUB_ORDER_ABILITY, SUB_ORDER_ITEM};
+        use crate::abilities::{handler_tag, SUB_ORDER_ABILITY, SUB_ORDER_ITEM};
         let mut hs: arrayvec::ArrayVec<(ModHandler, u32, u32), 8> = arrayvec::ArrayVec::new();
         let (src_speed, tgt_speed) = (self.mon(src).speed, self.mon(tgt).speed);
         if let Some((n, d)) = self.gravity_on_modify_accuracy() {
@@ -331,13 +332,18 @@ impl Battle {
             hs.push((ModHandler::new(0, 0, 5), n, d));
         }
         if let Some((n, d)) = self.ability_accuracy_mod(src, mv) {
-            hs.push((ModHandler::new(-1, src_speed, SUB_ORDER_ABILITY), n, d));
+            hs.push((
+                ModHandler::new(-1, src_speed, SUB_ORDER_ABILITY).tagged(handler_tag(src, false)),
+                n,
+                d,
+            ));
         }
         // Snow Cloak, Sand Veil (onModifyAccuracy, priority -1): x0.8 in their weather.
         if let crate::kinds::AbilityKind::WeatherEvasion(w) = self.ability_kind(tgt) {
             if self.effective_weather() == Some(w) {
                 hs.push((
-                    ModHandler::new(-1, tgt_speed, SUB_ORDER_ABILITY),
+                    ModHandler::new(-1, tgt_speed, SUB_ORDER_ABILITY)
+                        .tagged(handler_tag(tgt, false)),
                     3277,
                     4096,
                 ));
@@ -348,27 +354,45 @@ impl Battle {
             && self.mon(tgt).vol.confusion > 0
         {
             hs.push((
-                ModHandler::new(-1, tgt_speed, SUB_ORDER_ABILITY),
+                ModHandler::new(-1, tgt_speed, SUB_ORDER_ABILITY).tagged(handler_tag(tgt, false)),
                 2048,
                 4096,
             ));
         }
         if self.item_kind(tgt) == Some(ItemKind::BrightPowder) {
-            hs.push((ModHandler::new(-2, tgt_speed, SUB_ORDER_ITEM), 3686, 4096));
+            hs.push((
+                ModHandler::new(-2, tgt_speed, SUB_ORDER_ITEM).tagged(handler_tag(tgt, true)),
+                3686,
+                4096,
+            ));
         }
         match self.item_kind(src) {
-            Some(ItemKind::WideLens) => {
-                hs.push((ModHandler::new(-2, src_speed, SUB_ORDER_ITEM), 4505, 4096))
-            }
-            Some(ItemKind::ZoomLens) if !self.has_queued_move(tgt) => {
-                hs.push((ModHandler::new(-2, src_speed, SUB_ORDER_ITEM), 4915, 4096))
-            }
+            Some(ItemKind::WideLens) => hs.push((
+                ModHandler::new(-2, src_speed, SUB_ORDER_ITEM).tagged(handler_tag(src, true)),
+                4505,
+                4096,
+            )),
+            Some(ItemKind::ZoomLens) if !self.has_queued_move(tgt) => hs.push((
+                ModHandler::new(-2, src_speed, SUB_ORDER_ITEM).tagged(handler_tag(src, true)),
+                4915,
+                4096,
+            )),
             _ => {}
         }
-        // A stable insertion sort: equal handlers keep their collection order.
+        // A stable insertion sort by `comparePriority`; handlers equal in all three keys take the
+        // order the event's sort drew for them (`accuracy_order`), or, with no sort before,
+        // their collection order.
+        let drawn = |t: u16| self.accuracy_order.iter().position(|&x| x == t);
+        let cmp = |a: &ModHandler, b: &ModHandler| match compare_mod(a, b) {
+            0 => match (drawn(a.tag), drawn(b.tag)) {
+                (Some(x), Some(y)) => x as i64 - y as i64,
+                _ => 0,
+            },
+            d => d,
+        };
         for i in 1..hs.len() {
             let mut k = i;
-            while k > 0 && compare_mod(&hs[k - 1].0, &hs[k].0) > 0 {
+            while k > 0 && cmp(&hs[k - 1].0, &hs[k].0) > 0 {
                 hs.swap(k - 1, k);
                 k -= 1;
             }

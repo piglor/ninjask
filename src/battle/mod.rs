@@ -123,6 +123,9 @@ pub struct Battle {
     pub(crate) side_extras: [crate::state::SideExtras; 2],
     pub(crate) active_move: crate::state::ActiveMove,
     pub(crate) turn_state: crate::state::TurnState,
+    /// The tags (`abilities::handler_tag`) of the handlers of the last ModifyAccuracy sort, in
+    /// the order it left them (ties drawn): the order `accuracy_chain` applies them in.
+    pub(crate) accuracy_order: Vec<u16>,
 }
 
 /// What a `move_outcome` run (the declared-state layer) has read of the move step: the chances drawn before its accuracy step and,
@@ -401,6 +404,7 @@ impl Battle {
             side_extras: Default::default(),
             active_move: Default::default(),
             turn_state: Default::default(),
+            accuracy_order: Vec::new(),
             relocated: None,
             probe: false,
             probe_sorts: false,
@@ -489,6 +493,7 @@ impl Battle {
             side_extras: Default::default(),
             active_move: Default::default(),
             turn_state: Default::default(),
+            accuracy_order: Vec::new(),
             relocated: None,
             probe: false,
             probe_sorts: false,
