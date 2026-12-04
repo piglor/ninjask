@@ -222,10 +222,13 @@ impl Battle {
             }
         }
         let sure = self.accuracy_sure(r, mv) || self.accuracy_event(r, t, mv);
-        match self.accuracy_value(r, t, mv, base, sure) {
+        let hit = match self.accuracy_value(r, t, mv, base, sure) {
             None => true,
             Some(a) => self.rng.chance(a, 100),
-        }
+        };
+        // The order the ModifyAccuracy sort drew was for this hit only.
+        self.accuracy_order.clear();
+        hit
     }
 
     /// The chance in percent that `r`'s move hits `t` (`None`: it can't

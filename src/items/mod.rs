@@ -382,7 +382,14 @@ impl Battle {
         // A stable insertion sort by `comparePriority`; handlers equal in all three keys take the
         // order the event's sort drew for them (`accuracy_order`), or, with no sort before,
         // their collection order.
-        let drawn = |t: u16| self.accuracy_order.iter().position(|&x| x == t);
+        // A read-only calculation (`probe`) never reads a draw: its answer cannot depend on history.
+        let drawn = |t: u16| {
+            if self.probe {
+                None
+            } else {
+                self.accuracy_order.iter().position(|&x| x == t)
+            }
+        };
         let cmp = |a: &ModHandler, b: &ModHandler| match compare_mod(a, b) {
             0 => match (drawn(a.tag), drawn(b.tag)) {
                 (Some(x), Some(y)) => x as i64 - y as i64,
