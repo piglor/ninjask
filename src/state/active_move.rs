@@ -95,10 +95,13 @@ pub struct TurnState {
     /// ignores them (`!effect.flags['futuremove']`), Moxie doesn't.
     pub future_move_kills: Vec<MonRef>,
     /// Pokémon whose queued Round was moved up by another Round
-    /// (`action.sourceEffect`); cleared each turn.
-    pub round_actions: Vec<MonRef>,
+    /// (`action.sourceEffect`), with that Round's `ignoreAbility`; cleared each turn.
+    pub round_actions: Vec<(MonRef, bool)>,
     /// The next move used is such a Round (consumed by `use_move`).
     pub round_source: bool,
+    /// The Round that moved it up ignores abilities (Mold Breaker): `useMove` copies
+    /// `sourceEffect.ignoreAbility` onto the move (consumed by `use_move`).
+    pub round_ignore: bool,
     /// Each queued move's `originalTarget` (resolveAction's `getAtLoc`), by
     /// the user's side and name: the target's side and name, if one stood there.
     pub original_targets: Vec<(SideName, Option<SideName>)>,

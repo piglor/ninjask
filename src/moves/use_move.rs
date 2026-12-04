@@ -717,6 +717,12 @@ impl Battle {
         } else {
             target
         };
+        // `useMove`: a move run for a sourceEffect copies its `ignoreAbility` (a Round moved up
+        // by a Mold Breaker's Round), before ModifyType and ModifyMove, so the mover's own
+        // ModifyMove can still set it. The breaker is the mover, as `activePokemon` is.
+        if std::mem::take(&mut self.turn_state.round_ignore) && !locked {
+            self.ability_breaker = Some(r);
+        }
         // ModifyType, then ModifyMove: a Choice item locks the move in; frozen
         // users thaw when using a move that thaws the user (`frz.onModifyMove`).
         let (move_type, type_changed) = self.move_type(r, mv, kind);
