@@ -731,3 +731,93 @@ pub(crate) fn switch_in_priority_of_item(kind: ItemKind) -> Option<i32> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod accuracy_order_tests {
+    use crate::abilities::handler_tag;
+    use crate::battle::Battle;
+    use crate::dex::Dex;
+    use std::sync::Arc;
+
+    const FORMAT: &str = "gen9championsvgc2026regmc";
+
+    /// The format export, found where `tests/common` looks; `None` (the test is skipped) where
+    /// it is legitimately absent, an error under `NINJASK_REQUIRE_EXPORT` (CI).
+    fn dex() -> Option<Arc<Dex>> {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut dirs = Vec::new();
+        if let Ok(d) = std::env::var("NINJASK_DATA") {
+            dirs.push(std::path::PathBuf::from(d));
+        }
+        dirs.push(root.join("data/derived"));
+        for d in dirs {
+            if let Ok(text) =
+                std::fs::read_to_string(d.join("format").join(format!("{FORMAT}.json")))
+            {
+                return Some(Arc::new(Dex::from_json(&text).expect("the export loads")));
+            }
+        }
+        assert!(
+            std::env::var_os("NINJASK_REQUIRE_EXPORT").is_none(),
+            "NINJASK_REQUIRE_EXPORT is set but there is no format export"
+        );
+        eprintln!("skipped: no format export {FORMAT}.json");
+        None
+    }
+
+    /// A Compound Eyes Wide Lens Vivillon against a Vivillon of the same Speed with Bright
+    /// Powder: Poison Powder's Wide Lens and Bright Powder handlers tie (priority -2, Speed,
+    /// subOrder). Returns the battle with both leads out.
+    fn tie() -> Option<Battle> {
+        let dex = dex()?;
+        let rest = "Clefable||Leftovers|Pickup|Protect,Recover,Rest,SwordsDance|Hardy||F|||50|]\
+                    Snorlax||Leftovers|Pickup|Protect,Recover,Rest,SwordsDance|Hardy||F|||50|]\
+                    Umbreon||Leftovers|Pickup|Protect,Recover,Rest,SwordsDance|Hardy||F|||50|";
+        let user = format!(
+            "Vivillon||WideLens|CompoundEyes|PoisonPowder,Protect,Recover,Rest|Hardy||F|||50|]{rest}"
+        );
+        let foe = format!(
+            "Vivillon||BrightPowder|Pickup|Protect,Recover,Rest,SwordsDance|Hardy||F|||50|]{rest}"
+        );
+        let mut b = Battle::new(dex, [&user, &foe], ["a", "b"], 1).expect("the teams parse");
+        b.choose_team(0, vec![0, 1, 2, 3]);
+        b.choose_team(1, vec![0, 1, 2, 3]);
+        Some(b)
+    }
+
+    #[test]
+    fn a_read_only_accuracy_ignores_an_order_a_hit_left() {
+        let Some(mut b) = tie() else { return };
+        let (src, tgt) = (b.active(0, 0).unwrap(), b.active(1, 0).unwrap());
+        assert_eq!(b.mon(src).speed, b.mon(tgt).speed, "the holders tie");
+        let dex = b.dex.clone();
+        let mv = dex.mv(dex.move_id("PoisonPowder").unwrap());
+        // Collection order puts the target's Bright Powder before the user's Wide Lens: the
+        // chain rounds to 5270 and 75 becomes 96.
+        assert_eq!(b.accuracy_chain(src, tgt, mv).0, 5270);
+        assert_eq!(b.move_accuracy(src, tgt, mv), Some(96));
+        // An earlier hit's sort drew Wide Lens first: that hit's chain is 5271 (97)...
+        b.accuracy_order = vec![
+            handler_tag(src, false),
+            handler_tag(src, true),
+            handler_tag(tgt, true),
+        ];
+        assert_eq!(b.accuracy_chain(src, tgt, mv).0, 5271);
+        // ...but the read-only calculation never reads it, probe or not.
+        assert_eq!(b.move_accuracy(src, tgt, mv), Some(96));
+        b.probe = true;
+        assert_eq!(b.accuracy_chain(src, tgt, mv).0, 5270);
+        assert_eq!(b.move_accuracy(src, tgt, mv), Some(96));
+    }
+
+    #[test]
+    fn the_order_a_hit_drew_is_cleared_when_its_accuracy_is_settled() {
+        let Some(mut b) = tie() else { return };
+        let (src, tgt) = (b.active(0, 0).unwrap(), b.active(1, 0).unwrap());
+        let dex = b.dex.clone();
+        let mv = dex.mv(dex.move_id("PoisonPowder").unwrap());
+        b.accuracy_order = vec![handler_tag(src, true), handler_tag(tgt, true)];
+        b.accuracy_hits(src, tgt, mv);
+        assert!(b.accuracy_order.is_empty());
+    }
+}
