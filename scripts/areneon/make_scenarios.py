@@ -741,6 +741,28 @@ scenarios = [
         "choices": rounds(("move 1 1, move 3", STALL)),
         "must_contain": ["|move|p1a: Vivillon|Poison Powder|p2a: Vivillon"],
     },
+    {
+        "id": "round-moldbreaker-source",
+        "purpose": "The first Round user has Mold Breaker: its Round moves the partner's queued Round up with prioritizeAction(action, move), and useMove copies the source move's ignoreAbility, so the partner's Round (Refrigerate: Ice) ignores the target's Thick Fat",
+        "seed": "sodium,81818181818181818181818181818181",
+        "teams": {
+            "p1": team(mon("Excadrill", ["Round", "Protect", "Recover", "Rest"], ability="Mold Breaker"), mon("Aurorus", ["Round", "Protect", "Recover", "Rest"], ability="Refrigerate"), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Snorlax", FILLER, ability="Thick Fat"), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 1 1, move 1 1", STALL)),
+        "must_contain": ["|move|p1a: Excadrill|Round|p2a: Snorlax", "|move|p1b: Aurorus|Round|p2a: Snorlax|[from] move: Round", "|-damage|p2a: Snorlax|139/239"],
+    },
+    {
+        "id": "round-no-breaker-source",
+        "purpose": "The control: the first Round user has no ability that ignores abilities, so the partner's Ice Round meets Thick Fat",
+        "seed": "sodium,82828282828282828282828282828282",
+        "teams": {
+            "p1": team(mon("Excadrill", ["Round", "Protect", "Recover", "Rest"], ability="Pickup"), mon("Aurorus", ["Round", "Protect", "Recover", "Rest"], ability="Refrigerate"), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Snorlax", FILLER, ability="Thick Fat"), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 1 1, move 1 1", STALL)),
+        "must_contain": ["|move|p1a: Excadrill|Round|p2a: Snorlax", "|move|p1b: Aurorus|Round|p2a: Snorlax|[from] move: Round", "|-damage|p2a: Snorlax|186/239"],
+    },
 ]
 
 
