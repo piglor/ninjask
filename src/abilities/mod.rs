@@ -46,6 +46,9 @@ pub(crate) struct ModHandler {
     pub priority: i32,
     pub speed: i32,
     pub sub_order: u32,
+    /// Who the handler belongs to (`handler_tag`; 0: nobody in particular), so a sort's drawn
+    /// order of equal handlers can be read back.
+    pub tag: u16,
 }
 
 impl ModHandler {
@@ -54,8 +57,19 @@ impl ModHandler {
             priority,
             speed,
             sub_order,
+            tag: 0,
         }
     }
+
+    pub fn tagged(mut self, tag: u16) -> ModHandler {
+        self.tag = tag;
+        self
+    }
+}
+
+/// A tag for the ability (`item` false) or the item of `h`, never 0.
+pub(crate) fn handler_tag(h: crate::battle::MonRef, item: bool) -> u16 {
+    1 + (h.0 as u16 * 16 + h.1 as u16) * 2 + item as u16
 }
 
 /// `comparePriority` without orders: priority desc, speed desc, subOrder asc.
@@ -742,6 +756,10 @@ impl Battle {
         source: Option<MonRef>,
         extra: &[ModHandler],
     ) {
+        // `accuracy_chain` reads the order the last ModifyAccuracy sort drew.
+        if event == Event::ModifyAccuracy {
+            self.accuracy_order.clear();
+        }
         // Only the sort's draws matter, and a read-only calculation makes none (unless the declared-state layer asks to see them).
         if self.probe && !self.probe_sorts {
             return;
@@ -817,6 +835,9 @@ impl Battle {
         if hs.len() > 1 {
             self.speed_sort_by(&mut hs, compare_mod);
         }
+        if event == Event::ModifyAccuracy {
+            self.accuracy_order.extend(hs.iter().map(|h| h.tag));
+        }
     }
 
     /// The handlers of the dex's conditions that are in force and have one for `event`, for the
@@ -890,11 +911,11 @@ impl Battle {
     ) {
         let m = self.mon(h);
         if let Some(p) = self.dex.ability_handlers[m.ability as usize].priority(event, role) {
-            hs.push(ModHandler::new(p, m.speed, SUB_ORDER_ABILITY));
+            hs.push(ModHandler::new(p, m.speed, SUB_ORDER_ABILITY).tagged(handler_tag(h, false)));
         }
         if let Some(item) = m.item {
             if let Some(p) = self.dex.item_handlers[item as usize].priority(event, role) {
-                hs.push(ModHandler::new(p, m.speed, SUB_ORDER_ITEM));
+                hs.push(ModHandler::new(p, m.speed, SUB_ORDER_ITEM).tagged(handler_tag(h, true)));
             }
         }
     }
@@ -914,10 +935,12 @@ impl Battle {
         let item = m.item.map(|i| &self.dex.item_handlers[i as usize]);
         for role in [role, Role::Any] {
             if let Some(p) = ability.priority(event, role) {
-                hs.push(ModHandler::new(p, m.speed, SUB_ORDER_ABILITY));
+                hs.push(
+                    ModHandler::new(p, m.speed, SUB_ORDER_ABILITY).tagged(handler_tag(h, false)),
+                );
             }
             if let Some(p) = item.and_then(|item| item.priority(event, role)) {
-                hs.push(ModHandler::new(p, m.speed, SUB_ORDER_ITEM));
+                hs.push(ModHandler::new(p, m.speed, SUB_ORDER_ITEM).tagged(handler_tag(h, true)));
             }
         }
     }

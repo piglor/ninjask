@@ -222,10 +222,13 @@ impl Battle {
             }
         }
         let sure = self.accuracy_sure(r, mv) || self.accuracy_event(r, t, mv);
-        match self.accuracy_value(r, t, mv, base, sure) {
+        let hit = match self.accuracy_value(r, t, mv, base, sure, true) {
             None => true,
             Some(a) => self.rng.chance(a, 100),
-        }
+        };
+        // The order the ModifyAccuracy sort drew was for this hit only.
+        self.accuracy_order.clear();
+        hit
     }
 
     /// The chance in percent that `r`'s move hits `t` (`None`: it can't
@@ -233,7 +236,8 @@ impl Battle {
     pub fn move_accuracy(&self, r: MonRef, t: MonRef, mv: &Move) -> Option<u32> {
         let base = self.accuracy_base(r, t, mv);
         let sure = self.accuracy_sure(r, mv) || self.accuracy_event_sure(r, t, mv);
-        self.accuracy_value(r, t, mv, base, sure)
+        // Read-only: no hit's drawn order of equal handlers is read (collection order).
+        self.accuracy_value(r, t, mv, base, sure, false)
     }
 
     /// The move's accuracy before stages and modifiers.
@@ -289,6 +293,7 @@ impl Battle {
         mv: &Move,
         base: Accuracy,
         sure: bool,
+        drawn: bool,
     ) -> Option<u32> {
         if sure {
             return None;
@@ -301,7 +306,7 @@ impl Battle {
                 if !self.ignores_evasion(r, mv) {
                     boost = (boost - self.evasion_stage(r, t) as i32).clamp(-6, 6);
                 }
-                let mut a = self.item_accuracy(r, t, mv, a0);
+                let mut a = self.item_accuracy(r, t, mv, a0, drawn);
                 if boost > 0 {
                     a = a * (3 + boost as u32) / 3;
                 } else if boost < 0 {
@@ -356,13 +361,17 @@ impl Battle {
         let volatile = self.mon(t).vol.glaive_rush
             || (self.mon(t).vol.minimize && mv.has(MoveFlag::Minimize))
             || self.lock_on_source_invulnerability(r, t);
-        let no_guard = |h: MonRef| {
-            self.active(h.0, h.1) == Some(h)
-                && h.1 < self.sides[h.0].n_active
-                && self.mon(h).hp > 0
-                && self.has_ability(h, crate::kinds::AbilityKind::NoGuard)
-        };
-        volatile || no_guard(r) || no_guard(t)
+        volatile || self.living_no_guard(r) || self.living_no_guard(t)
+    }
+
+    /// Whether `h` brings No Guard's `onAnyAccuracy` and `onAnyInvulnerability` to an event:
+    /// `findEventHandlers` collects `onAny` handlers only from Pokémon on the field with hit
+    /// points left (a Self-Destruct user has fainted before its hit).
+    pub(crate) fn living_no_guard(&self, h: MonRef) -> bool {
+        self.active(h.0, h.1) == Some(h)
+            && h.1 < self.sides[h.0].n_active
+            && self.mon(h).hp > 0
+            && self.has_ability(h, crate::kinds::AbilityKind::NoGuard)
     }
 
     /// Showdown's `StallMove` event: the stall volatile's success roll.

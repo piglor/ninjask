@@ -54,6 +54,13 @@ impl Battle {
         Some(self.dex.item_kind[item as usize])
     }
 
+    /// `ignoringItem()` as `runEvent` rechecks it for an item handler it collected: the holder
+    /// revived off the field, Magic Room and Klutz. Unlike `item_kind`, it does not ask whether
+    /// an item is still held.
+    pub(crate) fn item_ignored_now(&self, r: MonRef) -> bool {
+        self.mon(r).revived || self.ignoring_item(r)
+    }
+
     fn item_name(&self, r: MonRef) -> String {
         self.mon(r)
             .item
@@ -304,40 +311,115 @@ impl Battle {
     }
 
     /// `ModifyAccuracy` (target) and `SourceModifyAccuracy` (user) item handlers.
-    pub(crate) fn item_accuracy(&self, src: MonRef, tgt: MonRef, mv: &Move, accuracy: u32) -> u32 {
-        self.accuracy_chain(src, tgt, mv).apply(accuracy)
+    pub(crate) fn item_accuracy(
+        &self,
+        src: MonRef,
+        tgt: MonRef,
+        mv: &Move,
+        accuracy: u32,
+        drawn: bool,
+    ) -> u32 {
+        self.accuracy_chain_in(src, tgt, mv, drawn).apply(accuracy)
     }
 
-    /// The `ModifyAccuracy` modifiers, chained.
+    /// The `ModifyAccuracy` modifiers, chained in `runEvent`'s order: `comparePriority`
+    /// (priority descending, then the holder's Speed descending, then subOrder), the way the
+    /// event's sort (`event_sort`, which draws the ties) puts them. Each handler's priority is
+    /// Showdown's: Gravity 0; the user's Compound Eyes and Hustle, the target's Sand Veil, Snow
+    /// Cloak and Tangled Feet -1; the target's Bright Powder and the user's Wide Lens and Zoom
+    /// Lens -2. Handlers that tie in all three apply in the order the event's sort drew
+    /// (`event_sort` ran just before, and `speed_sort_by` shuffled the tie), as Showdown's
+    /// shuffled list is applied.
     pub(crate) fn accuracy_chain(&self, src: MonRef, tgt: MonRef, mv: &Move) -> Chain {
-        let mut chain = Chain::ONE;
+        self.accuracy_chain_in(src, tgt, mv, true)
+    }
+
+    /// `accuracy_chain`; `drawn` false leaves out the order of the last sort (a read-only
+    /// calculation: collection order for handlers that tie).
+    fn accuracy_chain_in(&self, src: MonRef, tgt: MonRef, mv: &Move, drawn: bool) -> Chain {
+        use crate::abilities::{handler_tag, SUB_ORDER_ABILITY, SUB_ORDER_ITEM};
+        let mut hs: arrayvec::ArrayVec<(ModHandler, u32, u32), 8> = arrayvec::ArrayVec::new();
+        let (src_speed, tgt_speed) = (self.mon(src).speed, self.mon(tgt).speed);
         if let Some((n, d)) = self.gravity_on_modify_accuracy() {
-            chain = chain.then(n, d);
+            // A condition: no Speed, subOrder 5.
+            hs.push((ModHandler::new(0, 0, 5), n, d));
         }
         if let Some((n, d)) = self.ability_accuracy_mod(src, mv) {
-            chain = chain.then(n, d);
+            hs.push((
+                ModHandler::new(-1, src_speed, SUB_ORDER_ABILITY).tagged(handler_tag(src, false)),
+                n,
+                d,
+            ));
         }
         // Snow Cloak, Sand Veil (onModifyAccuracy, priority -1): x0.8 in their weather.
         if let crate::kinds::AbilityKind::WeatherEvasion(w) = self.ability_kind(tgt) {
             if self.effective_weather() == Some(w) {
-                chain = chain.then(3277, 4096);
+                hs.push((
+                    ModHandler::new(-1, tgt_speed, SUB_ORDER_ABILITY)
+                        .tagged(handler_tag(tgt, false)),
+                    3277,
+                    4096,
+                ));
             }
         }
         // Tangled Feet (onModifyAccuracy, priority -1): x0.5 against a confused holder.
         if self.has_ability(tgt, crate::kinds::AbilityKind::TangledFeet)
             && self.mon(tgt).vol.confusion > 0
         {
-            chain = chain.then(2048, 4096);
+            hs.push((
+                ModHandler::new(-1, tgt_speed, SUB_ORDER_ABILITY).tagged(handler_tag(tgt, false)),
+                2048,
+                4096,
+            ));
         }
         if self.item_kind(tgt) == Some(ItemKind::BrightPowder) {
-            chain = chain.then(3686, 4096);
+            hs.push((
+                ModHandler::new(-2, tgt_speed, SUB_ORDER_ITEM).tagged(handler_tag(tgt, true)),
+                3686,
+                4096,
+            ));
         }
         match self.item_kind(src) {
-            Some(ItemKind::WideLens) => chain = chain.then(4505, 4096),
-            Some(ItemKind::ZoomLens) if !self.has_queued_move(tgt) => {
-                chain = chain.then(4915, 4096)
-            }
+            Some(ItemKind::WideLens) => hs.push((
+                ModHandler::new(-2, src_speed, SUB_ORDER_ITEM).tagged(handler_tag(src, true)),
+                4505,
+                4096,
+            )),
+            Some(ItemKind::ZoomLens) if !self.has_queued_move(tgt) => hs.push((
+                ModHandler::new(-2, src_speed, SUB_ORDER_ITEM).tagged(handler_tag(src, true)),
+                4915,
+                4096,
+            )),
             _ => {}
+        }
+        // A stable insertion sort by `comparePriority`; handlers equal in all three keys take the
+        // order the event's sort drew for them (`accuracy_order`), or, with no sort before,
+        // their collection order.
+        // A read-only calculation (`probe`) never reads a draw: its answer cannot depend on history.
+        let drawn = |t: u16| {
+            if self.probe || !drawn {
+                None
+            } else {
+                self.accuracy_order.iter().position(|&x| x == t)
+            }
+        };
+        let cmp = |a: &ModHandler, b: &ModHandler| match compare_mod(a, b) {
+            0 => match (drawn(a.tag), drawn(b.tag)) {
+                (Some(x), Some(y)) => x as i64 - y as i64,
+                _ => 0,
+            },
+            d => d,
+        };
+        for i in 1..hs.len() {
+            let mut k = i;
+            while k > 0 && cmp(&hs[k - 1].0, &hs[k].0) > 0 {
+                hs.swap(k - 1, k);
+                k -= 1;
+            }
+        }
+        let mut chain = Chain::ONE;
+        for &(_, n, d) in hs.iter() {
+            chain = chain.then(n, d);
         }
         chain
     }
@@ -479,12 +561,12 @@ impl Battle {
                 H::Sniper if crit && self.has_ability(src, AbilityKind::Sniper) => {
                     chain = chain.then(3, 2)
                 }
-                H::LifeOrb if self.item_kind(src) == Some(ItemKind::LifeOrb) => {
-                    chain = chain.then(5324, 4096)
-                }
-                H::ExpertBelt
-                    if type_mod > 0 && self.item_kind(src) == Some(ItemKind::ExpertBelt) =>
-                {
+                // The tag was set from the item held when the handlers were collected; like
+                // `runEvent`, only `ignoringItem()` is asked again here (not whether the
+                // holder still has the item: an earlier handler may have passed it on, a
+                // Symbiosis after the target's berry was eaten).
+                H::LifeOrb if !self.item_ignored_now(src) => chain = chain.then(5324, 4096),
+                H::ExpertBelt if type_mod > 0 && !self.item_ignored_now(src) => {
                     chain = chain.then(4915, 4096)
                 }
                 H::FriendGuard(r)
@@ -660,5 +742,95 @@ pub(crate) fn switch_in_priority_of_item(kind: ItemKind) -> Option<i32> {
         ItemKind::Seed(_) => Some(-1),
         ItemKind::AirBalloon | ItemKind::Metronome => Some(0),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod accuracy_order_tests {
+    use crate::abilities::handler_tag;
+    use crate::battle::Battle;
+    use crate::dex::Dex;
+    use std::sync::Arc;
+
+    const FORMAT: &str = "gen9championsvgc2026regmc";
+
+    /// The format export, found where `tests/common` looks; `None` (the test is skipped) where
+    /// it is legitimately absent, an error under `NINJASK_REQUIRE_EXPORT` (CI).
+    fn dex() -> Option<Arc<Dex>> {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut dirs = Vec::new();
+        if let Ok(d) = std::env::var("NINJASK_DATA") {
+            dirs.push(std::path::PathBuf::from(d));
+        }
+        dirs.push(root.join("data/derived"));
+        for d in dirs {
+            if let Ok(text) =
+                std::fs::read_to_string(d.join("format").join(format!("{FORMAT}.json")))
+            {
+                return Some(Arc::new(Dex::from_json(&text).expect("the export loads")));
+            }
+        }
+        assert!(
+            std::env::var_os("NINJASK_REQUIRE_EXPORT").is_none(),
+            "NINJASK_REQUIRE_EXPORT is set but there is no format export"
+        );
+        eprintln!("skipped: no format export {FORMAT}.json");
+        None
+    }
+
+    /// A Compound Eyes Wide Lens Vivillon against a Vivillon of the same Speed with Bright
+    /// Powder: Poison Powder's Wide Lens and Bright Powder handlers tie (priority -2, Speed,
+    /// subOrder). Returns the battle with both leads out.
+    fn tie() -> Option<Battle> {
+        let dex = dex()?;
+        let rest = "Clefable||Leftovers|Pickup|Protect,Recover,Rest,SwordsDance|Hardy||F|||50|]\
+                    Snorlax||Leftovers|Pickup|Protect,Recover,Rest,SwordsDance|Hardy||F|||50|]\
+                    Umbreon||Leftovers|Pickup|Protect,Recover,Rest,SwordsDance|Hardy||F|||50|";
+        let user = format!(
+            "Vivillon||WideLens|CompoundEyes|PoisonPowder,Protect,Recover,Rest|Hardy||F|||50|]{rest}"
+        );
+        let foe = format!(
+            "Vivillon||BrightPowder|Pickup|Protect,Recover,Rest,SwordsDance|Hardy||F|||50|]{rest}"
+        );
+        let mut b = Battle::new(dex, [&user, &foe], ["a", "b"], 1).expect("the teams parse");
+        b.choose_team(0, vec![0, 1, 2, 3]);
+        b.choose_team(1, vec![0, 1, 2, 3]);
+        Some(b)
+    }
+
+    #[test]
+    fn a_read_only_accuracy_ignores_an_order_a_hit_left() {
+        let Some(mut b) = tie() else { return };
+        let (src, tgt) = (b.active(0, 0).unwrap(), b.active(1, 0).unwrap());
+        assert_eq!(b.mon(src).speed, b.mon(tgt).speed, "the holders tie");
+        let dex = b.dex.clone();
+        let mv = dex.mv(dex.move_id("PoisonPowder").unwrap());
+        // Collection order puts the target's Bright Powder before the user's Wide Lens: the
+        // chain rounds to 5270 and 75 becomes 96.
+        assert_eq!(b.accuracy_chain(src, tgt, mv).0, 5270);
+        assert_eq!(b.move_accuracy(src, tgt, mv), Some(96));
+        // An earlier hit's sort drew Wide Lens first: that hit's chain is 5271 (97)...
+        b.accuracy_order = vec![
+            handler_tag(src, false),
+            handler_tag(src, true),
+            handler_tag(tgt, true),
+        ];
+        assert_eq!(b.accuracy_chain(src, tgt, mv).0, 5271);
+        // ...but the read-only calculation never reads it, probe or not.
+        assert_eq!(b.move_accuracy(src, tgt, mv), Some(96));
+        b.probe = true;
+        assert_eq!(b.accuracy_chain(src, tgt, mv).0, 5270);
+        assert_eq!(b.move_accuracy(src, tgt, mv), Some(96));
+    }
+
+    #[test]
+    fn the_order_a_hit_drew_is_cleared_when_its_accuracy_is_settled() {
+        let Some(mut b) = tie() else { return };
+        let (src, tgt) = (b.active(0, 0).unwrap(), b.active(1, 0).unwrap());
+        let dex = b.dex.clone();
+        let mv = dex.mv(dex.move_id("PoisonPowder").unwrap());
+        b.accuracy_order = vec![handler_tag(src, true), handler_tag(tgt, true)];
+        b.accuracy_hits(src, tgt, mv);
+        assert!(b.accuracy_order.is_empty());
     }
 }

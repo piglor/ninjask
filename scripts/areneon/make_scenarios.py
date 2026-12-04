@@ -675,6 +675,72 @@ scenarios = [
         "choices": rounds(("move 1 1, move 3", "move 1 1, move 3")),
         "must_contain": ["|move|p2a: Incineroar|Fake Out|p1a: Machamp", "|cant|p1a: Machamp|Focus Punch|Focus Punch"],
     },
+    {
+        "id": "expertbelt-symbiosis-chople",
+        "purpose": "Brick Break at a faster ally holding a Chople Berry (so the berry's handler runs before the user's Expert Belt): the berry is eaten during the damage event and Symbiosis passes the user's Expert Belt to the ally mid-event; Showdown collected the Expert Belt handler up front (it rechecks only ignoringItem), so its x4915/4096 still applies to this hit",
+        "seed": "sodium,71717171717171717171717171717171",
+        "teams": {
+            "p1": team(mon("Crabominable", FILLER, item="Chople Berry", spe=252), mon("Oranguru", ["Brick Break", "Protect", "Recover", "Rest"], ability="Symbiosis", item="Expert Belt"), *fillers("Snorlax", "Clefable")),
+            "p2": team(*fillers("Kingambit", "Incineroar", "Umbreon", "Garchomp")),
+        },
+        "choices": rounds(("move 3, move 1 -1", STALL)),
+        "must_contain": ["|move|p1b: Oranguru|Brick Break|p1a: Crabominable", "|-enditem|p1a: Crabominable|Chople Berry|[eat]"],
+    },
+    {
+        "id": "noguard-selfdestruct-dig",
+        "purpose": "Self-Destruct by a No Guard user at a target in the semi-invulnerable turn of Dig: the user faints before the hit, so its onAnyInvulnerability handler is no longer collected (only living Pokemon's are) and the move misses",
+        "seed": "sodium,72727272727272727272727272727272",
+        "teams": {
+            "p1": team(mon("Golurk", ["Self-Destruct", "Protect", "Recover", "Rest"], ability="No Guard", spe=252), mon("Clefable", FILLER), *fillers("Snorlax", "Umbreon")),
+            "p2": team(mon("Snorlax", ["Dig", "Protect", "Recover", "Rest"]), mon("Kingambit", FILLER), *fillers("Incineroar", "Garchomp")),
+        },
+        "choices": rounds(("move 3, move 3", "move 1 1, move 3"), ("move 1, move 3", "move 1, move 3"), ("switch 3, pass", None)),
+        "must_contain": ["|move|p1a: Golurk|Self-Destruct|p2b: Kingambit|[spread] p1b,p2b", "|-miss|p1a: Golurk|p2a: Snorlax", "|faint|p1a: Golurk"],
+    },
+    {
+        "id": "accuracy-order-wide-lens-bright-powder",
+        "purpose": "Poison Powder (75) from a Compound Eyes Wide Lens holder at a Bright Powder holder that is slower: ModifyAccuracy handlers sort by priority, then Speed, so Compound Eyes (-1), Wide Lens (-2, faster) then Bright Powder (-2): the chain rounds to 5271 and the roll is randomChance(97, 100)",
+        "seed": "sodium,73737373737373737373737373737373",
+        "teams": {
+            "p1": team(mon("Vivillon", ["Poison Powder", "Protect", "Recover", "Rest"], ability="Compound Eyes", item="Wide Lens"), mon("Clefable", FILLER), *fillers("Snorlax", "Umbreon")),
+            "p2": team(mon("Skarmory", FILLER, item="Bright Powder"), mon("Kingambit", FILLER), *fillers("Incineroar", "Garchomp")),
+        },
+        "choices": rounds(("move 1 1, move 3", STALL)),
+        "must_contain": ["|move|p1a: Vivillon|Poison Powder|p2a: Skarmory", "|-immune|p2a: Skarmory"],
+    },
+    {
+        "id": "accuracy-order-bright-powder-first",
+        "purpose": "The same with the Bright Powder holder faster: Bright Powder then Wide Lens (the control, the order the fixed chain had): the roll is randomChance(96, 100)",
+        "seed": "sodium,74747474747474747474747474747474",
+        "teams": {
+            "p1": team(mon("Vivillon", ["Poison Powder", "Protect", "Recover", "Rest"], ability="Compound Eyes", item="Wide Lens"), mon("Clefable", FILLER), *fillers("Snorlax", "Umbreon")),
+            "p2": team(mon("Skarmory", FILLER, item="Bright Powder", spe=252), mon("Kingambit", FILLER), *fillers("Incineroar", "Garchomp")),
+        },
+        "choices": rounds(("move 1 1, move 3", STALL)),
+        "must_contain": ["|move|p1a: Vivillon|Poison Powder|p2a: Skarmory", "|-immune|p2a: Skarmory"],
+    },
+    {
+        "id": "accuracy-tie-wide-lens-first",
+        "purpose": "Poison Powder from a Compound Eyes Wide Lens Vivillon at an equal-Speed Vivillon with Bright Powder: Wide Lens and Bright Powder tie (priority -2, Speed, subOrder), the sort's shuffle of the tie decides which applies first and the chain applies them in the drawn order: Wide Lens first, randomChance(97, 100)",
+        "seed": "sodium,a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6",
+        "teams": {
+            "p1": team(mon("Vivillon", ["Poison Powder", "Protect", "Recover", "Rest"], ability="Compound Eyes", item="Wide Lens"), mon("Clefable", FILLER), *fillers("Snorlax", "Umbreon")),
+            "p2": team(mon("Vivillon", FILLER, item="Bright Powder"), mon("Kingambit", FILLER), *fillers("Incineroar", "Garchomp")),
+        },
+        "choices": rounds(("move 1 1, move 3", STALL)),
+        "must_contain": ["|move|p1a: Vivillon|Poison Powder|p2a: Vivillon"],
+    },
+    {
+        "id": "accuracy-tie-bright-powder-first",
+        "purpose": "Poison Powder from a Compound Eyes Wide Lens Vivillon at an equal-Speed Vivillon with Bright Powder: Wide Lens and Bright Powder tie (priority -2, Speed, subOrder), the sort's shuffle of the tie decides which applies first and the chain applies them in the drawn order: Bright Powder first, randomChance(96, 100)",
+        "seed": "sodium,a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+        "teams": {
+            "p1": team(mon("Vivillon", ["Poison Powder", "Protect", "Recover", "Rest"], ability="Compound Eyes", item="Wide Lens"), mon("Clefable", FILLER), *fillers("Snorlax", "Umbreon")),
+            "p2": team(mon("Vivillon", FILLER, item="Bright Powder"), mon("Kingambit", FILLER), *fillers("Incineroar", "Garchomp")),
+        },
+        "choices": rounds(("move 1 1, move 3", STALL)),
+        "must_contain": ["|move|p1a: Vivillon|Poison Powder|p2a: Vivillon"],
+    },
 ]
 
 

@@ -81,11 +81,10 @@ impl Battle {
     /// be hit, unless the user or the target has No Guard (its handler goes
     /// first and returns 0).
     pub(crate) fn invulnerable(&self, r: MonRef, t: MonRef, move_id: &str) -> bool {
-        use crate::kinds::AbilityKind;
         self.semi_invulnerable(t)
             && !self.charging_move_lets_through(t, move_id)
-            && !self.has_ability(r, AbilityKind::NoGuard)
-            && !self.has_ability(t, AbilityKind::NoGuard)
+            && !self.living_no_guard(r)
+            && !self.living_no_guard(t)
             && !self.lock_on_source_invulnerability(r, t)
     }
 
