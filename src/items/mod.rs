@@ -54,6 +54,13 @@ impl Battle {
         Some(self.dex.item_kind[item as usize])
     }
 
+    /// `ignoringItem()` as `runEvent` rechecks it for an item handler it collected: the holder
+    /// revived off the field, Magic Room and Klutz. Unlike `item_kind`, it does not ask whether
+    /// an item is still held.
+    pub(crate) fn item_ignored_now(&self, r: MonRef) -> bool {
+        self.mon(r).revived || self.ignoring_item(r)
+    }
+
     fn item_name(&self, r: MonRef) -> String {
         self.mon(r)
             .item
@@ -308,36 +315,67 @@ impl Battle {
         self.accuracy_chain(src, tgt, mv).apply(accuracy)
     }
 
-    /// The `ModifyAccuracy` modifiers, chained.
+    /// The `ModifyAccuracy` modifiers, chained in `runEvent`'s order: `comparePriority`
+    /// (priority descending, then the holder's Speed descending, then subOrder), the way the
+    /// event's sort (`event_sort`, which draws the ties) puts them. Each handler's priority is
+    /// Showdown's: Gravity 0; the user's Compound Eyes and Hustle, the target's Sand Veil, Snow
+    /// Cloak and Tangled Feet -1; the target's Bright Powder and the user's Wide Lens and Zoom
+    /// Lens -2. Handlers that tie in all three keep the order they are collected in (the
+    /// chained product differs only by a rounding, and the tie's draw is made by `event_sort`).
     pub(crate) fn accuracy_chain(&self, src: MonRef, tgt: MonRef, mv: &Move) -> Chain {
-        let mut chain = Chain::ONE;
+        use crate::abilities::{SUB_ORDER_ABILITY, SUB_ORDER_ITEM};
+        let mut hs: arrayvec::ArrayVec<(ModHandler, u32, u32), 8> = arrayvec::ArrayVec::new();
+        let (src_speed, tgt_speed) = (self.mon(src).speed, self.mon(tgt).speed);
         if let Some((n, d)) = self.gravity_on_modify_accuracy() {
-            chain = chain.then(n, d);
+            // A condition: no Speed, subOrder 5.
+            hs.push((ModHandler::new(0, 0, 5), n, d));
         }
         if let Some((n, d)) = self.ability_accuracy_mod(src, mv) {
-            chain = chain.then(n, d);
+            hs.push((ModHandler::new(-1, src_speed, SUB_ORDER_ABILITY), n, d));
         }
         // Snow Cloak, Sand Veil (onModifyAccuracy, priority -1): x0.8 in their weather.
         if let crate::kinds::AbilityKind::WeatherEvasion(w) = self.ability_kind(tgt) {
             if self.effective_weather() == Some(w) {
-                chain = chain.then(3277, 4096);
+                hs.push((
+                    ModHandler::new(-1, tgt_speed, SUB_ORDER_ABILITY),
+                    3277,
+                    4096,
+                ));
             }
         }
         // Tangled Feet (onModifyAccuracy, priority -1): x0.5 against a confused holder.
         if self.has_ability(tgt, crate::kinds::AbilityKind::TangledFeet)
             && self.mon(tgt).vol.confusion > 0
         {
-            chain = chain.then(2048, 4096);
+            hs.push((
+                ModHandler::new(-1, tgt_speed, SUB_ORDER_ABILITY),
+                2048,
+                4096,
+            ));
         }
         if self.item_kind(tgt) == Some(ItemKind::BrightPowder) {
-            chain = chain.then(3686, 4096);
+            hs.push((ModHandler::new(-2, tgt_speed, SUB_ORDER_ITEM), 3686, 4096));
         }
         match self.item_kind(src) {
-            Some(ItemKind::WideLens) => chain = chain.then(4505, 4096),
+            Some(ItemKind::WideLens) => {
+                hs.push((ModHandler::new(-2, src_speed, SUB_ORDER_ITEM), 4505, 4096))
+            }
             Some(ItemKind::ZoomLens) if !self.has_queued_move(tgt) => {
-                chain = chain.then(4915, 4096)
+                hs.push((ModHandler::new(-2, src_speed, SUB_ORDER_ITEM), 4915, 4096))
             }
             _ => {}
+        }
+        // A stable insertion sort: equal handlers keep their collection order.
+        for i in 1..hs.len() {
+            let mut k = i;
+            while k > 0 && compare_mod(&hs[k - 1].0, &hs[k].0) > 0 {
+                hs.swap(k - 1, k);
+                k -= 1;
+            }
+        }
+        let mut chain = Chain::ONE;
+        for &(_, n, d) in hs.iter() {
+            chain = chain.then(n, d);
         }
         chain
     }
@@ -479,12 +517,12 @@ impl Battle {
                 H::Sniper if crit && self.has_ability(src, AbilityKind::Sniper) => {
                     chain = chain.then(3, 2)
                 }
-                H::LifeOrb if self.item_kind(src) == Some(ItemKind::LifeOrb) => {
-                    chain = chain.then(5324, 4096)
-                }
-                H::ExpertBelt
-                    if type_mod > 0 && self.item_kind(src) == Some(ItemKind::ExpertBelt) =>
-                {
+                // The tag was set from the item held when the handlers were collected; like
+                // `runEvent`, only `ignoringItem()` is asked again here (not whether the
+                // holder still has the item: an earlier handler may have passed it on, a
+                // Symbiosis after the target's berry was eaten).
+                H::LifeOrb if !self.item_ignored_now(src) => chain = chain.then(5324, 4096),
+                H::ExpertBelt if type_mod > 0 && !self.item_ignored_now(src) => {
                     chain = chain.then(4915, 4096)
                 }
                 H::FriendGuard(r)

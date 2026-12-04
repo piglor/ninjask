@@ -356,13 +356,17 @@ impl Battle {
         let volatile = self.mon(t).vol.glaive_rush
             || (self.mon(t).vol.minimize && mv.has(MoveFlag::Minimize))
             || self.lock_on_source_invulnerability(r, t);
-        let no_guard = |h: MonRef| {
-            self.active(h.0, h.1) == Some(h)
-                && h.1 < self.sides[h.0].n_active
-                && self.mon(h).hp > 0
-                && self.has_ability(h, crate::kinds::AbilityKind::NoGuard)
-        };
-        volatile || no_guard(r) || no_guard(t)
+        volatile || self.living_no_guard(r) || self.living_no_guard(t)
+    }
+
+    /// Whether `h` brings No Guard's `onAnyAccuracy` and `onAnyInvulnerability` to an event:
+    /// `findEventHandlers` collects `onAny` handlers only from Pokémon on the field with hit
+    /// points left (a Self-Destruct user has fainted before its hit).
+    pub(crate) fn living_no_guard(&self, h: MonRef) -> bool {
+        self.active(h.0, h.1) == Some(h)
+            && h.1 < self.sides[h.0].n_active
+            && self.mon(h).hp > 0
+            && self.has_ability(h, crate::kinds::AbilityKind::NoGuard)
     }
 
     /// Showdown's `StallMove` event: the stall volatile's success roll.
