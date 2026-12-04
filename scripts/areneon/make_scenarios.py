@@ -719,6 +719,28 @@ scenarios = [
         "choices": rounds(("move 1 1, move 3", STALL)),
         "must_contain": ["|move|p1a: Vivillon|Poison Powder|p2a: Skarmory", "|-immune|p2a: Skarmory"],
     },
+    {
+        "id": "accuracy-tie-wide-lens-first",
+        "purpose": "Poison Powder from a Compound Eyes Wide Lens Vivillon at an equal-Speed Vivillon with Bright Powder: Wide Lens and Bright Powder tie (priority -2, Speed, subOrder), the sort's shuffle of the tie decides which applies first and the chain applies them in the drawn order: Wide Lens first, randomChance(97, 100)",
+        "seed": "sodium,a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6",
+        "teams": {
+            "p1": team(mon("Vivillon", ["Poison Powder", "Protect", "Recover", "Rest"], ability="Compound Eyes", item="Wide Lens"), mon("Clefable", FILLER), *fillers("Snorlax", "Umbreon")),
+            "p2": team(mon("Vivillon", FILLER, item="Bright Powder"), mon("Kingambit", FILLER), *fillers("Incineroar", "Garchomp")),
+        },
+        "choices": rounds(("move 1 1, move 3", STALL)),
+        "must_contain": ["|move|p1a: Vivillon|Poison Powder|p2a: Vivillon"],
+    },
+    {
+        "id": "accuracy-tie-bright-powder-first",
+        "purpose": "Poison Powder from a Compound Eyes Wide Lens Vivillon at an equal-Speed Vivillon with Bright Powder: Wide Lens and Bright Powder tie (priority -2, Speed, subOrder), the sort's shuffle of the tie decides which applies first and the chain applies them in the drawn order: Bright Powder first, randomChance(96, 100)",
+        "seed": "sodium,a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+        "teams": {
+            "p1": team(mon("Vivillon", ["Poison Powder", "Protect", "Recover", "Rest"], ability="Compound Eyes", item="Wide Lens"), mon("Clefable", FILLER), *fillers("Snorlax", "Umbreon")),
+            "p2": team(mon("Vivillon", FILLER, item="Bright Powder"), mon("Kingambit", FILLER), *fillers("Incineroar", "Garchomp")),
+        },
+        "choices": rounds(("move 1 1, move 3", STALL)),
+        "must_contain": ["|move|p1a: Vivillon|Poison Powder|p2a: Vivillon"],
+    },
 ]
 
 
