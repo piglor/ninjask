@@ -1069,7 +1069,10 @@ impl Battle {
         if let Some(mut a) = at.and_then(|i| self.queue.remove(i)) {
             a.order = 3;
             if let ActionKind::Move { side, mon, .. } = a.kind {
-                self.turn_state.round_actions.push((side, mon));
+                // The action's sourceEffect is this Round: the moved-up one inherits its
+                // `ignoreAbility` (set by this user's Mold Breaker, or inherited in turn).
+                let ignore = self.ability_breaker.is_some();
+                self.turn_state.round_actions.push(((side, mon), ignore));
             }
             self.queue.push_front(a);
         }

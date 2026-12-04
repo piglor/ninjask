@@ -855,19 +855,27 @@ impl Battle {
             } => {
                 let r = (side, mon);
                 // A Round that another Round moved up carries its sourceEffect.
-                if let Some(i) = self.turn_state.round_actions.iter().position(|&x| x == r) {
-                    self.turn_state.round_actions.remove(i);
+                if let Some(i) = self
+                    .turn_state
+                    .round_actions
+                    .iter()
+                    .position(|&(x, _)| x == r)
+                {
+                    let (_, ignore) = self.turn_state.round_actions.remove(i);
                     self.turn_state.round_source = true;
+                    self.turn_state.round_ignore = ignore;
                 }
                 let m = self.mon(r);
                 if !m.is_active || m.fainted || m.revived || m.position != mon {
                     self.turn_state.round_source = false;
+                    self.turn_state.round_ignore = false;
                     // The Pokémon left the field or fainted: Showdown's runAction
                     // returns at once, without the end-of-action steps.
                     return false;
                 }
                 self.run_move(r, slot, target, id, self_target);
                 self.turn_state.round_source = false;
+                self.turn_state.round_ignore = false;
             }
             ActionKind::Switch {
                 side,
