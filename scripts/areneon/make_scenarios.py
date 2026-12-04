@@ -677,10 +677,10 @@ scenarios = [
     },
     {
         "id": "expertbelt-symbiosis-chople",
-        "purpose": "Brick Break at an ally holding a Chople Berry: the berry is eaten during the damage event and Symbiosis passes the user's Expert Belt to the ally mid-event; Showdown collected the Expert Belt handler up front (it rechecks only ignoringItem), so its x4915/4096 still applies to this hit",
+        "purpose": "Brick Break at a faster ally holding a Chople Berry (so the berry's handler runs before the user's Expert Belt): the berry is eaten during the damage event and Symbiosis passes the user's Expert Belt to the ally mid-event; Showdown collected the Expert Belt handler up front (it rechecks only ignoringItem), so its x4915/4096 still applies to this hit",
         "seed": "sodium,71717171717171717171717171717171",
         "teams": {
-            "p1": team(mon("Crabominable", FILLER, item="Chople Berry"), mon("Oranguru", ["Brick Break", "Protect", "Recover", "Rest"], ability="Symbiosis", item="Expert Belt"), *fillers("Snorlax", "Clefable")),
+            "p1": team(mon("Crabominable", FILLER, item="Chople Berry", spe=252), mon("Oranguru", ["Brick Break", "Protect", "Recover", "Rest"], ability="Symbiosis", item="Expert Belt"), *fillers("Snorlax", "Clefable")),
             "p2": team(*fillers("Kingambit", "Incineroar", "Umbreon", "Garchomp")),
         },
         "choices": rounds(("move 3, move 1 -1", STALL)),
