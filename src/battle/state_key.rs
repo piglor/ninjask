@@ -148,6 +148,8 @@ impl From<&Battle> for BattleStateKey {
             probe_sorts: _,
             calc_draws: _,
             probe_run: _,
+            // The order of the last ModifyAccuracy sort, read within the one hit that made it.
+            accuracy_order: _,
         } = b;
         Self {
             dex: DexIdentity(dex.clone()),
