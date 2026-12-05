@@ -817,11 +817,13 @@ impl Battle {
         }
         if hit_count > 0 {
             self.run_update();
-            // Smart targeting shows the move every target.
+            // Smart targeting shows the move every target. So does a multiaccuracy miss: it breaks
+            // before spreadMoveHit, so `targetsCopy` (reset to every target) still holds a
+            // target a substitute shielded on the last hit.
             let shown: ActiveList = targets
                 .iter()
                 .copied()
-                .filter(|t| smart || !last_subbed.contains(t))
+                .filter(|t| smart || accuracy_break || !last_subbed.contains(t))
                 .collect();
             self.run_after_move_secondary(r, &shown, mv);
             // EmergencyExit for targets that fell to half HP or less. With
