@@ -763,6 +763,28 @@ scenarios = [
         "choices": rounds(("move 1 1, move 1 1", STALL)),
         "must_contain": ["|move|p1a: Excadrill|Round|p2a: Snorlax", "|move|p1b: Aurorus|Round|p2a: Snorlax|[from] move: Round", "|-damage|p2a: Snorlax|186/239"],
     },
+    {
+        "id": "hungerswitch-opportunist-tie",
+        "purpose": "Hunger Switch has onResidualOrder 29 and no onResidualSubOrder (the default 7 for an ability), like Opportunist: at equal Speed, with Blaziken's Speed Boost in the same Residual list, the two tie and the end of turn draws a shuffle",
+        "seed": "sodium,83838383838383838383838383838383",
+        "teams": {
+            "p1": team(mon("Morpeko", FILLER, ability="Hunger Switch", spe=8), mon("Blaziken", FILLER, ability="Speed Boost"), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Espathra", FILLER, ability="Opportunist"), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 3, move 3", STALL)),
+        "must_contain": ["|-formechange|p1a: Morpeko|Morpeko-Hangry|"],
+    },
+    {
+        "id": "hungerswitch-opportunist-speed-differs",
+        "purpose": "The control: the same Pokemon with Espathra slower, so Hunger Switch and Opportunist do not tie and the end of turn draws no shuffle for them",
+        "seed": "sodium,84848484848484848484848484848484",
+        "teams": {
+            "p1": team(mon("Morpeko", FILLER, ability="Hunger Switch"), mon("Blaziken", FILLER, ability="Speed Boost"), *fillers("Garchomp", "Clefable")),
+            "p2": team(mon("Espathra", FILLER, ability="Opportunist"), mon("Kingambit", FILLER), *fillers("Umbreon", "Dragonite")),
+        },
+        "choices": rounds(("move 3, move 3", STALL)),
+        "must_contain": ["|-formechange|p1a: Morpeko|Morpeko-Hangry|"],
+    },
 ]
 
 
