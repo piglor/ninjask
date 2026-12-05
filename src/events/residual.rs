@@ -394,11 +394,13 @@ impl Battle {
         vols.sort_by_key(|(added, _)| *added);
         handlers.extend(vols.into_iter().map(|(_, h)| h));
         // The ability: (handler, onResidualOrder, onResidualSubOrder).
+        // Hunger Switch has no `onResidualSubOrder` (the ability default 7), like
+        // Opportunist.
         // Opportunist's handler goes by the raw ability (it checks the
         // ability itself when it runs).
         let ability = match self.ability_kind(r) {
             AbilityKind::SpeedBoost => Some((HandlerKind::SpeedBoost(r), 28, 2)),
-            AbilityKind::HungerSwitch => Some((HandlerKind::HungerSwitch(r), 29, 2)),
+            AbilityKind::HungerSwitch => Some((HandlerKind::HungerSwitch(r), 29, 7)),
             AbilityKind::Hydration => Some((HandlerKind::Hydration(r), 5, 3)),
             AbilityKind::Moody => Some((HandlerKind::Moody(r), 28, 2)),
             AbilityKind::Healer => Some((HandlerKind::Healer(r), 5, 3)),
