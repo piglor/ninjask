@@ -785,6 +785,30 @@ scenarios = [
         "choices": rounds(("move 3, move 3", STALL)),
         "must_contain": ["|-formechange|p1a: Morpeko|Morpeko-Hangry|"],
     },
+    {
+        "id": "triple-axel-sub-miss-red-card",
+        "purpose": "Triple Axel hits Appletun's Substitute and a later hit misses: the hit that missed breaks before spreadMoveHit, so targetsCopy (a fresh list of every target) still holds the Substitute's holder and AfterMoveSecondary runs for it: Red Card fires",
+        "seed": "sodium,00000000000000001818181818181830",
+        "teams": {
+            "p1": team(*fillers("Snorlax", "Clefable", "Kingambit", "Incineroar")),
+            "p2": team(mon("Froslass", ["Triple Axel", "Protect", "Swords Dance", "Rest"], ability="Snow Cloak"),
+                       mon("Appletun", ["Substitute", "Protect", "Swords Dance", "Rest"], item="Red Card"), *fillers("Kingambit", "Incineroar")),
+        },
+        "choices": rounds(("move 3, move 3", "move 2, move 1"), ("move 3, move 3", "move 1 -2, move 3")),
+        "must_contain": ["|-hitcount|p2b: Appletun|1", "|-enditem|p2b: Appletun|Red Card|[of] p2a: Froslass"],
+    },
+    {
+        "id": "triple-axel-sub-hits-red-card",
+        "purpose": "The control: the same teams and choices with a seed where the second hit lands, so the Substitute is hit twice and Red Card fires",
+        "seed": "sodium,00000000000000000303030303030306",
+        "teams": {
+            "p1": team(*fillers("Snorlax", "Clefable", "Kingambit", "Incineroar")),
+            "p2": team(mon("Froslass", ["Triple Axel", "Protect", "Swords Dance", "Rest"], ability="Snow Cloak"),
+                       mon("Appletun", ["Substitute", "Protect", "Swords Dance", "Rest"], item="Red Card"), *fillers("Kingambit", "Incineroar")),
+        },
+        "choices": rounds(("move 3, move 3", "move 2, move 1"), ("move 3, move 3", "move 1 -2, move 3")),
+        "must_contain": ["|-hitcount|p2b: Appletun|2", "|-enditem|p2b: Appletun|Red Card|[of] p2a: Froslass"],
+    },
 ]
 
 
