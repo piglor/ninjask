@@ -834,6 +834,31 @@ scenarios = [
         "choices": rounds(("move 1 1, move 1 1", "move 1, move 1"), ("move 2, switch 3", "move 1, move 1")),
         "must_contain": ["|-unboost|p2a: Persian|atk|1", "|-ability|p2a: Persian|Rattled|boost", "|-boost|p2a: Persian|spe|1"],
     },
+    {
+        "id": "rapidspin-user-faints-to-helmet",
+        "purpose": "Rapid Spin's user faints to the target's Rocky Helmet after several spins: the champions mod runs onAfterHit even if the source fainted, so the Stealth Rock set again that turn is still cleared after the faint damage",
+        "seed": "sodium,15151515151515151515151515151515",
+        "teams": {
+            "p1": team(mon("Starmie", ["Rapid Spin", "Protect", "Swords Dance", "Rest"], hp=0, spe=252), mon("Umbreon", FILLER), *fillers("Snorlax", "Clefable")),
+            "p2": team(mon("Avalugg-Hisui", ["Stealth Rock", "Protect", "Swords Dance", "Rest"]),
+                       mon("Barbaracle", FILLER, item="Rocky Helmet", hp=252), *fillers("Garchomp", "Kingambit")),
+        },
+        "choices": rounds(*[("move 1 2, move 1", "move 1, move 2")] * 7),
+        "must_contain": ['|-damage|p1a: Starmie|0 fnt|[from] item: Rocky Helmet|[of] p2b: Barbaracle', '|-sideend|p1: p1|Stealth Rock|[from] move: Rapid Spin|[of] p1a: Starmie'],
+    },
+    {
+        "id": "rapidspin-user-survives-control",
+        "purpose": "The control: the same battle without Rocky Helmet, the user stands and Stealth Rock is cleared",
+        "seed": "sodium,16161616161616161616161616161616",
+        "teams": {
+            "p1": team(mon("Starmie", ["Rapid Spin", "Protect", "Swords Dance", "Rest"], hp=0, spe=252), mon("Umbreon", FILLER), *fillers("Snorlax", "Clefable")),
+            "p2": team(mon("Avalugg-Hisui", ["Stealth Rock", "Protect", "Swords Dance", "Rest"]),
+                       mon("Barbaracle", FILLER, item="", hp=252), *fillers("Garchomp", "Kingambit")),
+        },
+        "choices": rounds(*[("move 1 2, move 1", "move 1, move 2")] * 7),
+        "must_contain": ['|-sideend|p1: p1|Stealth Rock|[from] move: Rapid Spin|[of] p1a: Starmie'],
+        "must_not_contain": ['|faint|p1a: Starmie'],
+    },
 ]
 
 
