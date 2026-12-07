@@ -139,9 +139,16 @@ impl Battle {
             return;
         }
         for r in self.each_event_order() {
+            // `runEvent('Update', pokemon)` collects the Pokémon's handlers
+            // once, before it runs any of them: an item or ability the
+            // earlier handlers give it (Symbiosis after a Fling, Trace) acts
+            // at the next Update, and one they take away still has its
+            // handler called (which then finds nothing to eat or use).
+            let ability = self.mon(r).ability;
+            let item = self.held_item_kind(r);
             self.volatile_update(r);
-            self.ability_update(r);
-            self.item_update(r);
+            self.ability_update(r, ability);
+            self.item_update(r, item);
         }
     }
 
@@ -187,43 +194,54 @@ impl Battle {
     }
 
     /// The abilities' `onUpdate`: Disguise, status-immune abilities cure,
-    /// Trace, Oblivious, Own Tempo.
-    pub(crate) fn ability_update(&mut self, r: MonRef) {
+    /// Trace, Oblivious, Own Tempo. `ability` is the one `r` had when the
+    /// Update collected its handlers (the handler is that ability's, whatever
+    /// `r` has now); `runEvent` skips it only if `r` ignores its ability now.
+    pub(crate) fn ability_update(&mut self, r: MonRef, ability: AbilityId) {
+        let kind = self.dex.ability_kind[ability as usize];
         // Only these abilities have an Update handler (Oblivious and Own
-        // Tempo are IntimidateImmune). A suppressed ability's kind is None,
-        // so when the raw ability is none of them, no handler below acts.
+        // Tempo are IntimidateImmune).
         if !matches!(
-            self.raw_ability_kind(r),
+            kind,
             AbilityKind::Disguise
                 | AbilityKind::StatusImmune(_)
                 | AbilityKind::ThermalExchange
                 | AbilityKind::WaterBubble
                 | AbilityKind::Trace
                 | AbilityKind::IntimidateImmune
-        ) {
+        ) || self.ability_ignored(r)
+        {
             return;
         }
+        let (oblivious, own_tempo) = {
+            let id = self.dex.ability(ability).id.as_str();
+            (id == "oblivious", id == "owntempo")
+        };
         // A busted Disguise changes Mimikyu's forme for good and costs it
         // an eighth of its max HP.
-        if self.disguised(r) && self.mon(r).ability_state.busted == Some(true) {
+        if kind == AbilityKind::Disguise
+            && self.disguised(r)
+            && self.mon(r).ability_state.busted == Some(true)
+        {
             self.forme_change(r, "Mimikyu-Busted", true, Some("Disguise"));
             let amount = (self.mon(r).maxhp as u32 / 8).max(1);
             self.apply_damage(r, amount, "|[from] pokemon: Mimikyu-Busted");
         }
         let st = self.mon(r).status;
-        let cures = match self.ability_kind(r) {
+        let cures = match kind {
             AbilityKind::StatusImmune(s) => st == s || (s == Status::Psn && st == Status::Tox),
             AbilityKind::ThermalExchange | AbilityKind::WaterBubble => st == Status::Brn,
             _ => false,
         };
         if cures {
             if self.log_enabled {
-                let (ident, name) = (self.ident(r), self.ability_name(r));
+                let ident = self.ident(r);
+                let name = self.dex.ability(ability).name.clone();
                 log_line!(self, "|-activate|{ident}|ability: {name}");
             }
             self.cure_status(r);
         }
-        if self.has_ability(r, AbilityKind::Trace) && self.mon(r).ability_state.seek == Some(true) {
+        if kind == AbilityKind::Trace && self.mon(r).ability_state.seek == Some(true) {
             self.trace_update(r);
         }
         // Oblivious ends an Attract, then a Taunt, that got through (Mold
@@ -232,7 +250,7 @@ impl Battle {
         // Spirit gave Oblivious as it fell): the activation shows, but the
         // volatile and the end message its onEnd sends stay.
         let alive = self.mon(r).hp > 0;
-        if self.mon(r).vol.attract.is_some() && self.ability_id(r) == "oblivious" {
+        if self.mon(r).vol.attract.is_some() && oblivious {
             let ri = self.ident(r);
             log_line!(self, "|-activate|{ri}|ability: Oblivious");
             if alive {
@@ -240,7 +258,7 @@ impl Battle {
             }
             log_line!(self, "|-end|{ri}|move: Attract|[from] ability: Oblivious");
         }
-        if self.mon(r).vol.taunt > 0 && self.ability_id(r) == "oblivious" {
+        if self.mon(r).vol.taunt > 0 && oblivious {
             let ident = self.ident(r);
             log_line!(self, "|-activate|{ident}|ability: Oblivious");
             if alive {
@@ -248,7 +266,7 @@ impl Battle {
                 log_line!(self, "|-end|{ident}|move: Taunt");
             }
         }
-        if self.mon(r).vol.confusion > 0 && self.ability_id(r) == "owntempo" {
+        if self.mon(r).vol.confusion > 0 && own_tempo {
             let ident = self.ident(r);
             log_line!(self, "|-activate|{ident}|ability: Own Tempo");
             if alive {
@@ -259,27 +277,17 @@ impl Battle {
     }
 
     /// The items' `onUpdate`: healing and cure berries, Mental Herb and
-    /// Leppa Berry. Items do nothing without HP.
-    pub(crate) fn item_update(&mut self, r: MonRef) {
-        if self.mon(r).hp == 0 {
-            return;
-        }
-        // Only these items have an Update handler; an ignored item's kind
-        // is None, so when the held item is none of them, nothing acts.
-        if !matches!(
-            self.held_item_kind(r),
-            Some(
-                ItemKind::SitrusBerry
-                    | ItemKind::OranBerry
-                    | ItemKind::CureBerry(_)
-                    | ItemKind::MentalHerb
-                    | ItemKind::LeppaBerry
-            )
-        ) {
+    /// Leppa Berry. Items do nothing without HP. `item` is the kind `r` held
+    /// when the Update collected its handlers: its handler runs unless `r`
+    /// ignores its item now, and eats or uses whatever `r` holds now (nothing,
+    /// when the item went away: `eatItem` and `useItem` then fail).
+    pub(crate) fn item_update(&mut self, r: MonRef, item: Option<ItemKind>) {
+        if self.mon(r).hp == 0 || self.item_ignored_now(r) {
             return;
         }
         let m = self.mon(r);
-        match self.item_kind(r) {
+        // Only these items have an Update handler.
+        match item {
             Some(ItemKind::SitrusBerry) | Some(ItemKind::OranBerry) => {
                 if m.hp as u32 * 2 <= m.maxhp as u32 {
                     self.eat_item(r);
