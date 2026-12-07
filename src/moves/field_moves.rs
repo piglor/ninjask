@@ -426,8 +426,10 @@ impl Battle {
         }
     }
 
-    /// Ceaseless Edge's `onAfterHit` (and `onAfterSubDamage`, while its
-    /// user stands): Spikes on the foe's side, silently at three layers.
+    /// Ceaseless Edge's, Mortal Spin's and Rapid Spin's `onAfterHit`: no
+    /// guard on the user's HP, the champions mod runs AfterHit even when the
+    /// user fainted to a contact item (Rocky Helmet). The `onAfterSubDamage`
+    /// path (hit.rs) guards on the user standing before it calls this.
     pub(crate) fn ceaseless_edge_on_after_hit(
         &mut self,
         r: MonRef,
@@ -437,10 +439,7 @@ impl Battle {
         if kind == MoveKind::CeaselessEdge && !sheer_force {
             self.add_spikes(1 - r.0);
         }
-        if matches!(kind, MoveKind::MortalSpin | MoveKind::RapidSpin)
-            && !sheer_force
-            && self.mon(r).hp > 0
-        {
+        if matches!(kind, MoveKind::MortalSpin | MoveKind::RapidSpin) && !sheer_force {
             self.mortal_spin_clear(
                 r,
                 if kind == MoveKind::MortalSpin {
