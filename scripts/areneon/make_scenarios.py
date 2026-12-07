@@ -809,6 +809,31 @@ scenarios = [
         "choices": rounds(("move 3, move 3", "move 2, move 1"), ("move 3, move 3", "move 1 -2, move 3")),
         "must_contain": ["|-hitcount|p2b: Appletun|2", "|-enditem|p2b: Appletun|Red Card|[of] p2a: Froslass"],
     },
+    {
+        "id": "rattled-intimidate-at-minus-6",
+        "purpose": "Intimidate's Attack drop is capped to 0 at -6: Rattled's onAfterBoost tests boost.atk (the capped table), so it does not trigger",
+        "seed": "sodium,0a0b0c0d0e0f10111213141516171819",
+        "teams": {
+            "p1": team(mon("Alcremie", ["Charm", "Protect", "Recover", "Rest"]), mon("Clefable", ["Charm", "Protect", "Recover", "Rest"]),
+                       mon("Scrafty", FILLER, ability="Intimidate"), *fillers("Snorlax")),
+            "p2": team(mon("Persian-Alola", ["Sleep Talk", "Protect", "Rest", "Swords Dance"], ability="Rattled"), *fillers("Kingambit", "Incineroar", "Snorlax")),
+        },
+        "choices": rounds(("move 1 1, move 1 1", "move 1, move 1"), ("move 1 1, move 1 1", "move 1, move 1"), ("move 2, switch 3", "move 1, move 1")),
+        "must_contain": ["|-unboost|p2a: Persian|atk|0", "|-ability|p1b: Scrafty|Intimidate|boost"],
+        "must_not_contain": ["|-ability|p2a: Persian|Rattled|boost"],
+    },
+    {
+        "id": "rattled-intimidate-at-minus-4",
+        "purpose": "The control: the same Pokemon at -4, so Intimidate's drop is capped to -1 (not 0) and Rattled raises Speed",
+        "seed": "sodium,0a0b0c0d0e0f10111213141516171819",
+        "teams": {
+            "p1": team(mon("Alcremie", ["Charm", "Protect", "Recover", "Rest"]), mon("Clefable", ["Charm", "Protect", "Recover", "Rest"]),
+                       mon("Scrafty", FILLER, ability="Intimidate"), *fillers("Snorlax")),
+            "p2": team(mon("Persian-Alola", ["Sleep Talk", "Protect", "Rest", "Swords Dance"], ability="Rattled"), *fillers("Kingambit", "Incineroar", "Snorlax")),
+        },
+        "choices": rounds(("move 1 1, move 1 1", "move 1, move 1"), ("move 2, switch 3", "move 1, move 1")),
+        "must_contain": ["|-unboost|p2a: Persian|atk|1", "|-ability|p2a: Persian|Rattled|boost", "|-boost|p2a: Persian|spe|1"],
+    },
 ]
 
 
