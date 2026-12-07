@@ -398,10 +398,13 @@ impl Battle {
         }
         self.event_sort(Event::AfterBoost, t, source, &[]);
         self.opportunist_on_foe_after_boost(t, &b, &present, order, effect);
-        // AfterBoost: Rattled reacts to Intimidate.
+        // AfterBoost: Rattled reacts to Intimidate when `boost.atk` is truthy:
+        // the table after capping and TryBoost, so an Attack drop capped to 0
+        // (already at -6) or removed does not trigger it.
         if self.has_ability(t, AbilityKind::Rattled)
             && self.is_intimidate(effect)
             && present[Boost::Atk as usize]
+            && b[Boost::Atk as usize] != 0
         {
             let mut spe = [0i8; 7];
             spe[Boost::Spe as usize] = 1;
