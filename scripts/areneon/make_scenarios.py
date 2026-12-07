@@ -897,27 +897,27 @@ scenarios = [
         "must_contain": ["|-activate|p1b: Floette|ability: Symbiosis|Lum Berry|[of] p1a: Pinsir", "|-enditem|p1a: Pinsir|Lum Berry|[eat]", "|-enditem|p1a: Pinsir|Colbur Berry|[from] move: Fling"],
     },
     {
-        "id": "trace-water-bubble-cure-next-update",
-        "purpose": "A seeking Trace copies Water Bubble in an Update while burned: Showdown's handler list for that Update was built before the copy, so the burn is cured only at the next Update, after the other Trace holder's copy in the same pass",
+        "id": "trace-own-tempo-cure-next-update",
+        "purpose": "A seeking Trace copies Own Tempo in an Update while confused: Showdown's handler list for that Update was built before the copy, so the confusion ends only at the next Update, after the other Trace holder's copy in the same pass",
         "seed": "sodium,24242424242424242424242424242424",
         "teams": {
             "p1": team(mon("Gardevoir", FILLER, ability="Trace"), mon("Mimikyu", FILLER, ability="Disguise"), *fillers("Snorlax", "Clefable")),
-            "p2": team(mon("Mimikyu", ["Will-O-Wisp", "Protect", "Swords Dance", "Rest"], ability="Disguise"), mon("Gardevoir", FILLER, ability="Trace"), mon("Araquanid", FILLER, ability="Water Bubble"), *fillers("Kingambit")),
+            "p2": team(mon("Mimikyu", ["Confuse Ray", "Protect", "Swords Dance", "Rest"], ability="Disguise"), mon("Gardevoir", FILLER, ability="Trace"), mon("Slowbro", FILLER, ability="Own Tempo"), *fillers("Kingambit")),
         },
         "choices": rounds(("move 3, move 3", "move 1 1, move 3"), ("move 3, move 3", "switch 3, move 3")),
-        "must_contain": ["|-status|p1a: Gardevoir|brn", "|-ability|p1a: Gardevoir|Water Bubble|Trace|[from] ability: Trace|[of] p2a: Araquanid", "|-activate|p1a: Gardevoir|ability: Water Bubble", "|-curestatus|p1a: Gardevoir|brn|[msg]"],
+        "must_contain": ["|-start|p1a: Gardevoir|confusion", "|-ability|p1a: Gardevoir|Own Tempo|Trace|[from] ability: Trace|[of] p2a: Slowbro", "|-activate|p1a: Gardevoir|ability: Own Tempo", "|-end|p1a: Gardevoir|confusion"],
     },
     {
-        "id": "trace-water-bubble-unburned-control",
-        "purpose": "The control: the same without the burn, the copy of Water Bubble cures nothing (and the order of the two Traces is the same)",
+        "id": "trace-own-tempo-unconfused-control",
+        "purpose": "The control: the same without the confusion, the copy of Own Tempo ends nothing",
         "seed": "sodium,24242424242424242424242424242424",
         "teams": {
             "p1": team(mon("Gardevoir", FILLER, ability="Trace"), mon("Mimikyu", FILLER, ability="Disguise"), *fillers("Snorlax", "Clefable")),
-            "p2": team(mon("Mimikyu", ["Will-O-Wisp", "Protect", "Swords Dance", "Rest"], ability="Disguise"), mon("Gardevoir", FILLER, ability="Trace"), mon("Araquanid", FILLER, ability="Water Bubble"), *fillers("Kingambit")),
+            "p2": team(mon("Mimikyu", ["Confuse Ray", "Protect", "Swords Dance", "Rest"], ability="Disguise"), mon("Gardevoir", FILLER, ability="Trace"), mon("Slowbro", FILLER, ability="Own Tempo"), *fillers("Kingambit")),
         },
         "choices": rounds(("move 3, move 3", "move 3, move 3"), ("move 3, move 3", "switch 3, move 3")),
-        "must_contain": ["|-ability|p1a: Gardevoir|Water Bubble|Trace|[from] ability: Trace|[of] p2a: Araquanid"],
-        "must_not_contain": ["|-curestatus|"],
+        "must_contain": ["|-ability|p1a: Gardevoir|Own Tempo|Trace|[from] ability: Trace|[of] p2a: Slowbro"],
+        "must_not_contain": ["|-activate|p1a: Gardevoir|ability: Own Tempo"],
     },
 ]
 
