@@ -1158,7 +1158,10 @@ impl Battle {
         // change the type first): a Pokémon to switch in. The move's own
         // onTryHit runs in `spreadMoveHit`, after the accuracy step a
         // `move_outcome` run stops at, so that run does not apply it.
-        if kind == MoveKind::HealingWish && self.probe_run.is_none() && !self.can_switch_side(r.0) {
+        if kind == MoveKind::HealingWish
+            && self.probe_run.is_none()
+            && !self.can_switch_side(r.0)
+        {
             self.fail_move(r);
             return Some(false);
         }
