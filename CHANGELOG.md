@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The declared layer's `move_outcome` does not run a move's own onTryHit** (Areneon #1539, #1612): Healing Wish's and Revival Blessing's `onTryHit` (a Pokémon to switch in, a fainted one to revive) runs in `spreadMoveHit`, after the accuracy step the pinned probe stops at, so a side with nobody to switch in passes there; the layer ran it before the accuracy step and answered `fails`.
 - **The declared layer's `move_outcome` result carries `queue_read`** (Areneon #1612): whether the action queue was accessed while the asked move's before-move event and move step ran, as the pinned probe notes it (`docs/declared.md`). The result's bytes are unchanged; the battle's queue is now an `ActionQueue` (a `VecDeque` that can note accesses).
 
 Fork changes for a training harness (Areneon, ticket #1532): Showdown seeds in

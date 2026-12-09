@@ -1155,13 +1155,18 @@ impl Battle {
         }
         self.run_prepare_hit(r, mv, move_type, bounced);
         // Healing Wish's onTryHit (after PrepareHit, so Protean and Libero
-        // change the type first): a Pokémon to switch in.
-        if kind == MoveKind::HealingWish && !self.can_switch_side(r.0) {
+        // change the type first): a Pokémon to switch in. The move's own
+        // onTryHit runs in `spreadMoveHit`, after the accuracy step a
+        // `move_outcome` run stops at, so that run does not apply it.
+        if kind == MoveKind::HealingWish && self.probe_run.is_none() && !self.can_switch_side(r.0) {
             self.fail_move(r);
             return Some(false);
         }
         // Revival Blessing's onTryHit (likewise): a fainted teammate to revive.
-        if kind == MoveKind::RevivalBlessing && !self.sides[r.0].mons.iter().any(|m| m.fainted) {
+        if kind == MoveKind::RevivalBlessing
+            && self.probe_run.is_none()
+            && !self.sides[r.0].mons.iter().any(|m| m.fainted)
+        {
             log_line!(self, "|-fail|{ident}");
             self.attr_move_line(line, "[still]");
             self.run_move_fail(r, last, mv, kind);
