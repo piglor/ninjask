@@ -1410,10 +1410,27 @@ impl Battle {
             // Later attributes go to the line written last (Showdown `attrLastMove`).
             line = self.last_move_line.unwrap_or(line);
         }
-        let mut next = ActiveList::new();
-        for &t in &live {
+        // The abilities' TryHit handlers run as one `runEvent('TryHit', targets, ...)`, sorted by
+        // `compareLeftToRightOrder`: priority first (Sap Sipper and Magic Bounce set 1; Telepathy,
+        // Dry Skin and the rest 0), the target's place in the list only
+        // between equals. A spread move's handlers therefore do not go target by target.
+        let mut order: Small<(usize, i32)> = live
+            .iter()
+            .enumerate()
+            .map(|(i, &t)| {
+                let priority = self.dex.ability_handlers[self.mon(t).ability as usize]
+                    .priority(Event::TryHit, Role::Own)
+                    .unwrap_or(0);
+                (i, priority)
+            })
+            .collect();
+        order.sort_by_key(|&(i, priority)| (std::cmp::Reverse(priority), i));
+        let mut stopped = 0u32;
+        for &(i, _) in order.iter() {
+            let t = live[i];
             if t != r && self.ability_try_hit(r, t, mv, move_type) {
                 failed = true;
+                stopped |= 1 << i;
                 always_hits |= matches!(
                     self.ability_kind(t),
                     crate::kinds::AbilityKind::Absorb {
@@ -1421,7 +1438,11 @@ impl Battle {
                         ..
                     }
                 );
-            } else {
+            }
+        }
+        let mut next = ActiveList::new();
+        for (i, &t) in live.iter().enumerate() {
+            if stopped & (1 << i) == 0 {
                 next.push(t);
             }
         }
