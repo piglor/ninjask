@@ -184,9 +184,11 @@ impl Prober {
     }
 
     /// Answer one query and say what the engine's run did to the action queue. The note is for a `move_outcome` answer that
-    /// ran (`computed` or `unsupported`) and is `Some(true)` when the before-move event or the move step accessed the queue
+    /// ran and is `Some(true)` when the before-move event or the move step accessed the queue
     /// after the branch's other actions were queued, `Some(false)` when neither did: the answer then cannot depend on which later
-    /// actions the branch queued. It is `None` for every other answer, and for one decided before the queue was set up (a tie
+    /// actions the branch queued. A `computed` answer always has one; an `unsupported` one only when it was decided after the
+    /// queue was set up (a draw on a passing path, more than the path limit), which no corpus case reaches: every unsupported
+    /// builder variant (2416 of the generator's 7711) is decided before, and has none. It is `None` for every other answer, and for one decided before the queue was set up (a tie
     /// of two actions): the reference leaves no note there either. It never changes the answer's bytes.
     pub fn answer_observed(&mut self, query: &Query) -> (Outcome, Option<bool>) {
         self.queue_read = None;

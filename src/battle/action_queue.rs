@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::state::Action;
 
+// `mem::take(&mut queue)` and a whole-queue assignment bypass Deref and reset the watch, so they must never run inside the probe's window (today only turn-level paths do).
 #[derive(Debug, Default)]
 pub struct ActionQueue {
     items: VecDeque<Action>,

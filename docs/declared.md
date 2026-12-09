@@ -69,7 +69,9 @@ queued, which holds when no handler and no engine path read the action queue whi
 ran (the reference puts a `Proxy` on `battle.queue` after the branch is queued and notes any access: `observationOf(result).queue_read`).
 The layer reports the same note, in a `queue_read` boolean next to a `move_outcome` result in the batch response (`wire::serve`;
 `Prober::answer_observed` in Rust). It is absent when the reference leaves none: an abstention, another query kind, or a query decided
-before the queue was set up (a tie of two actions, a draw while declaring). It is the OR over every explored path, and it never changes
+before the queue was set up (a tie of two actions, a draw while declaring). Every `computed` answer has one. An `unsupported` one has
+it only if decided after the queue was set up (a draw on a passing path, more than the path limit), in the reference and here alike;
+no case of the builder's corpus reaches that (all 2416 unsupported variants of its 7711 are decided before), so none is in the fixtures. It is the OR over every explored path, and it never changes
 the result's bytes.
 
 Nothing names a move or an item: the battle's queue is an `ActionQueue`, whose every access (read or write, `Deref` and `DerefMut`)

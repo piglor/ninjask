@@ -70,9 +70,11 @@ fn check(file: &str, p: &mut Prober) -> (Tally, Vec<String>) {
     for case in cases(file) {
         let mut got = served(p, &case);
         if got["kind"] == "abstain" {
+            // Where the probe refuses, the layer must not answer (the converse is the layer's routing: it may abstain on an answer).
             tally.abstained += 1;
             continue;
         }
+        assert_ne!(case.expected["kind"], "abstain", "{}: {got}", case.id);
         let note = got.as_object_mut().unwrap().remove("queue_read");
         // The note never changes the answer's bytes.
         if got != case.expected {
@@ -119,6 +121,9 @@ fn every_answered_case_carries_the_probes_queue_read() {
         // Both notes are exercised (a handler's read, an ordinary move, a Mega, a switch target, an accuracy-step read are in the
         // corpus: `queue_read_covers_the_cases_the_ticket_names`).
         assert!(tally.read > 0 && tally.not_read > 0, "{file}: {tally:?}");
+        // Exact: the layer abstaining on more of the probe's answers (or fewer) is a deliberate change that edits these.
+        let abstained = if file == "outcome.jsonl" { 131 } else { 84 };
+        assert_eq!(tally.abstained, abstained, "{file}: {tally:?}");
         all_wrong.extend(wrong);
     }
     assert!(
