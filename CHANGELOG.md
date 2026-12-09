@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The declared layer's `move_outcome` does not run a move's own onTryHit** (Areneon #1539, #1612): Healing Wish's `onTryHit` (a Pokémon to switch in) runs in `spreadMoveHit`, after the accuracy step the pinned probe stops at, so a side with nobody to switch in passes there; the layer ran it before the accuracy step and answered `fails`. Revival Blessing's `onTryHit` has the same shape and is left as it was until a test case exists.
 - **The declared layer's `move_outcome` does not count the engine's target draw** (Areneon #1539, #1612): a move whose ModifyMove changes its target type (Expanding Force in Psychic Terrain) makes the engine draw a new target (`getRandomTarget`); the pinned probe answers that draw with the first candidate and does not count it, and a scripted source now does the same, so the query is answered (it was `random_effect`).
 - **The declared layer's `move_outcome` result carries `queue_read`** (Areneon #1612): whether the action queue was accessed while the asked move's before-move event and move step ran, as the pinned probe notes it (`docs/declared.md`). The result's bytes are unchanged; the battle's queue is now an `ActionQueue` (a `VecDeque` that can note accesses).
 
