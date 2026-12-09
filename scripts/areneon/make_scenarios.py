@@ -919,6 +919,29 @@ scenarios = [
         "must_contain": ["|-ability|p1a: Gardevoir|Own Tempo|Trace|[from] ability: Trace|[of] p2a: Slowbro"],
         "must_not_contain": ["|-activate|p1a: Gardevoir|ability: Own Tempo"],
     },
+    {
+        "id": "tryhit-priority-sapsipper-before-telepathy",
+        "purpose": "A spread Grass move hits an ally with Telepathy and a foe with Sap Sipper: Showdown runs TryHit handlers sorted by priority across all targets (Sap Sipper's onTryHitPriority 1 before Telepathy's 0), not target by target, so the foe's Sap Sipper line comes before the ally's Telepathy line",
+        "seed": "sodium,43434343434343434343434343434343",
+        "teams": {
+            "p1": team(mon("Meganium", ["Petal Blizzard", "Protect", "Swords Dance", "Recover"], ability="Overgrow"), mon("Medicham", FILLER, ability="Telepathy"), *fillers("Snorlax", "Clefable")),
+            "p2": team(mon("Wyrdeer", FILLER, ability="Sap Sipper"), mon("Diggersby", FILLER, ability="Pickup"), *fillers("Garchomp", "Kingambit")),
+        },
+        "choices": rounds(("move 1, move 2", "move 2, move 2")),
+        "must_contain": ["|-ability|p2a: Wyrdeer|Sap Sipper|boost", "|-activate|p1b: Medicham|ability: Telepathy"],
+    },
+    {
+        "id": "tryhit-priority-telepathy-alone-control",
+        "purpose": "The control: the foe has no Sap Sipper, so only Telepathy's line is printed before the damage",
+        "seed": "sodium,42424242424242424242424242424242",
+        "teams": {
+            "p1": team(mon("Meganium", ["Petal Blizzard", "Protect", "Swords Dance", "Recover"], ability="Overgrow"), mon("Medicham", FILLER, ability="Telepathy"), *fillers("Snorlax", "Clefable")),
+            "p2": team(mon("Wyrdeer", FILLER, ability="Frisk"), mon("Diggersby", FILLER, ability="Pickup"), *fillers("Garchomp", "Kingambit")),
+        },
+        "choices": rounds(("move 1, move 2", "move 2, move 2")),
+        "must_contain": ["|-activate|p1b: Medicham|ability: Telepathy"],
+        "must_not_contain": ["|-ability|p2a: Wyrdeer|Sap Sipper|boost"],
+    },
 ]
 
 
