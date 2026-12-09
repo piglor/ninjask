@@ -7,7 +7,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::outcome::Outcome;
 use super::spec::{Query, SetSpec};
 use super::{KoBlockers, Prober};
 
@@ -32,7 +31,7 @@ pub enum Request {
 pub enum Response {
     Sets { failed: Vec<(u32, String)> },
     Done { ok: bool },
-    Results { results: Vec<Outcome> },
+    Results { results: Vec<serde_json::Value> },
     Counts { counts: serde_json::Value },
     Error { error: String },
 }
@@ -60,7 +59,19 @@ pub fn serve(prober: &mut Prober, frame: &[u8]) -> Vec<u8> {
             Response::Done { ok: true }
         }
         Ok(Request::Batch { queries }) => Response::Results {
-            results: queries.iter().map(|q| prober.answer(q)).collect(),
+            results: queries
+                .iter()
+                .map(|q| {
+                    let (outcome, queue_read) = prober.answer_observed(q);
+                    let mut value = serde_json::to_value(&outcome)
+                        .unwrap_or_else(|_| serde_json::json!({"kind": "abstain"}));
+                    // Next to the result, never in it: `queue_read` is the note of a `move_outcome` run (absent when there is none).
+                    if let (Some(read), Some(map)) = (queue_read, value.as_object_mut()) {
+                        map.insert("queue_read".to_string(), serde_json::Value::Bool(read));
+                    }
+                    value
+                })
+                .collect(),
         },
         Ok(Request::Counts) => {
             let c = &prober.counts;

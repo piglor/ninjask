@@ -159,7 +159,7 @@ impl From<&Battle> for BattleStateKey {
             sides: sides.clone(),
             field: *field,
             turn: *turn,
-            queue: queue.clone(),
+            queue: VecDeque::clone(queue),
             mid_turn: *mid_turn,
             request: *request,
             rqid: *rqid,

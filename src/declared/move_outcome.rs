@@ -35,6 +35,16 @@ struct Chance {
     answer: bool,
 }
 
+/// What a `move_outcome` query's runs did to the action queue (the reference's `OutcomeObservation`): `read` when any run's
+/// before-move event or move step accessed it after the branch's other actions were queued, `partial` when some run ended before
+/// that (its reads are unknown).
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct QueueWatch {
+    pub(super) read: bool,
+    pub(super) partial: bool,
+    armed: bool,
+}
+
 /// What the move step reads after the event passed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Tail {
@@ -119,7 +129,11 @@ impl Prober {
         state: &FieldState,
         history: Option<&History>,
     ) -> Outcome {
-        match self.outcome_inner(sides, actions, asked, target, state, history) {
+        self.watch = QueueWatch::default();
+        let outcome = self.outcome_inner(sides, actions, asked, target, state, history);
+        // A run that ended before the queue was set up leaves no note (the reference registers none: its reads are unknown).
+        self.queue_read = (!self.watch.partial).then_some(self.watch.read);
+        match outcome {
             Ok(outcome) => outcome,
             Err(Stop::Draw(position)) => Outcome::Unsupported {
                 reason: Reason::RandomEffect,
@@ -145,7 +159,14 @@ impl Prober {
             if leaves.len() >= MAX_LEAVES {
                 return Ok(random_effect(asked));
             }
-            let leaf = self.attempt(sides, actions, asked, target, state, history, &script)?;
+            self.watch.armed = false;
+            let leaf = match self.attempt(sides, actions, asked, target, state, history, &script) {
+                Ok(leaf) => leaf,
+                Err(stop) => {
+                    self.watch.partial |= !self.watch.armed;
+                    return Err(stop);
+                }
+            };
             // Every draw the path answered by default is a branch: the other answer is another path.
             for at in script.len()..leaf.chances.len() {
                 let mut next: Vec<bool> = leaf.chances[..at].iter().map(|c| c.answer).collect();
@@ -262,6 +283,10 @@ impl Prober {
             });
         }
 
+        // From here on every access to the queue is noted (`ActionQueue`), as the reference's proxy on `battle.queue` notes it.
+        b.queue.watch();
+        self.watch.armed = true;
+
         // `runMove` counts the action first (Fake Out and First Impression read it, and so do before-move handlers).
         b.mon_mut(user).active_move_actions += 1;
         b.active_move.cur_move = Some(move_id);
@@ -279,6 +304,7 @@ impl Prober {
                 pass = false;
             }
         }
+        self.watch.read |= b.queue.take_read();
         let event = b.rng.take_script().unwrap_or_default();
         if event.exotic > 0 || event.fractional > 0 {
             return Err(abstain(
@@ -312,6 +338,7 @@ impl Prober {
         b.probe_run = Some(Box::default());
         let loc = b.loc_of(user, tgt);
         let _ = b.use_move(user, move_id, Some(tgt), loc, false, false);
+        self.watch.read |= b.queue.unwatch();
         let step = b.rng.take_script().unwrap_or_default();
         let run = b.probe_run.take().unwrap_or_default();
         if step.others() > 0 {

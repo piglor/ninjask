@@ -11,6 +11,8 @@ pub use enumerate::DEFAULT_MAX_PATHS;
 mod state_key;
 pub use state_key::BattleStateKey;
 
+mod action_queue;
+pub use action_queue::ActionQueue;
 mod bookkeeping;
 mod choices;
 mod choose_text;
@@ -59,7 +61,7 @@ pub struct Battle {
     pub field: Field,
     pub turn: u32,
     /// Showdown's `battle.queue`: actions run from the front.
-    pub queue: VecDeque<Action>,
+    pub queue: ActionQueue,
     pub mid_turn: bool,
     pub request: RequestState,
     /// Request counter, sent as `rqid`.
@@ -376,13 +378,13 @@ impl Battle {
             field: Field::default(),
             turn: 0,
             // Showdown's start() queues the 'start' action before team preview.
-            queue: VecDeque::from([Action {
+            queue: ActionQueue::from(VecDeque::from([Action {
                 kind: ActionKind::Start,
                 order: 2,
                 priority: 0,
                 speed: 1,
                 frac: 0,
-            }]),
+            }])),
             mid_turn: false,
             request: RequestState::TeamPreview,
             ended: false,
@@ -471,7 +473,7 @@ impl Battle {
             sides: [side(0), side(1)],
             field: Field::default(),
             turn: 0,
-            queue: VecDeque::new(),
+            queue: ActionQueue::default(),
             mid_turn: false,
             request: RequestState::Move,
             ended: false,

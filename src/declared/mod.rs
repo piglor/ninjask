@@ -93,6 +93,9 @@ pub struct Prober {
     pub(crate) blockers: KoBlockers,
     pub(crate) starts: HashMap<Vec<u32>, Battle>,
     pub counts: Counts,
+    /// The queue note of the last `move_outcome` query (see [`Prober::answer_observed`]).
+    watch: move_outcome::QueueWatch,
+    queue_read: Option<bool>,
 }
 
 impl Prober {
@@ -103,6 +106,8 @@ impl Prober {
             blockers: KoBlockers::default(),
             starts: HashMap::new(),
             counts: Counts::default(),
+            watch: move_outcome::QueueWatch::default(),
+            queue_read: None,
         }
     }
 
@@ -175,6 +180,16 @@ impl Prober {
 
     /// Answer one query. Never panics on a refusal: an abstention is an outcome.
     pub fn answer(&mut self, query: &Query) -> Outcome {
+        self.answer_observed(query).0
+    }
+
+    /// Answer one query and say what the engine's run did to the action queue. The note is for a `move_outcome` answer that
+    /// ran (`computed` or `unsupported`) and is `Some(true)` when the before-move event or the move step accessed the queue
+    /// after the branch's other actions were queued, `Some(false)` when neither did: the answer then cannot depend on which later
+    /// actions the branch queued. It is `None` for every other answer, and for one decided before the queue was set up (a tie
+    /// of two actions): the reference leaves no note there either. It never changes the answer's bytes.
+    pub fn answer_observed(&mut self, query: &Query) -> (Outcome, Option<bool>) {
+        self.queue_read = None;
         let out = match query {
             Query::Stats { set } => self.stats(*set),
             Query::Damage {
@@ -209,6 +224,11 @@ impl Prober {
                     .or_insert(0) += 1;
             }
         }
-        out
+        let note = match (&out, query) {
+            (Outcome::Abstain { .. }, _)
+            | (_, Query::Stats { .. } | Query::Damage { .. } | Query::SpeedOrder { .. }) => None,
+            _ => self.queue_read,
+        };
+        (out, note)
     }
 }

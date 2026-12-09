@@ -61,3 +61,20 @@ layer answers differently): the hand-worked damage fixtures, a case for every cl
 interaction, move and speed sweeps and over the queries a feature builder issues, and queries the probe refuses (the layer must not
 answer them). The same suite also checks that an answer does not depend on the kept starts or the order of a batch. Regenerate the file
 only on a deliberate Showdown pin bump (`docs/repin.md`): the file names no pin itself, the cases do not change unless the engine does.
+
+## The `queue_read` note of a `move_outcome` answer
+
+Areneon's feature builder folds a branch's opposing switches only when the answer cannot depend on which later actions the branch
+queued, which holds when no handler and no engine path read the action queue while the asked move's before-move event and move step
+ran (the reference puts a `Proxy` on `battle.queue` after the branch is queued and notes any access: `observationOf(result).queue_read`).
+The layer reports the same note, in a `queue_read` boolean next to a `move_outcome` result in the batch response (`wire::serve`;
+`Prober::answer_observed` in Rust). It is absent when the reference leaves none: an abstention, another query kind, or a query decided
+before the queue was set up (a tie of two actions, a draw while declaring). It is the OR over every explored path, and it never changes
+the result's bytes.
+
+Nothing names a move or an item: the battle's queue is an `ActionQueue`, whose every access (read or write, `Deref` and `DerefMut`)
+sets the note while a probe run watches it, so a handler or engine path added later is noted too. The watch starts after the branch's
+actions are queued and stops when the move step has reached its accuracy step (or ended before it).
+
+`tests/declared_queue_read.rs` asserts the note on every case of `outcome.jsonl` (551) and of `queue_read.jsonl` (the builder's queries
+with the asked Pokémon holding a Zoom Lens: an accuracy-step read), taken from the pinned probe by Areneon's generator.
