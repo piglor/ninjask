@@ -413,17 +413,14 @@ fn preview_candidates(request: &Map<String, Value>, team: &[Mon]) -> Result<Vec<
 
 /// A Revival Blessing request (`side.pokemon[i].reviving`): each flagged,
 /// reviving slot names a fainted Pokémon of the side by position, active
-/// slots included, and `pass` is accepted as the engine's two counters allow
-/// (`sim/side.ts` `clearChoice`, `choosePass`): with `n` flagged slots and `b`
-/// living bench Pokémon it starts with `min(n, b)` forced switches and the
-/// remaining `n - min(n, b)` forced passes, a revival uses neither, and a
-/// `pass` uses a forced pass. So one slot may pass only when `b = 0`; two
-/// slots may each pass when `b = 0`, only one of them when `b = 1`, and never
-/// when `b >= 2`. A revival is not a switch-in: both slots may name the same
-/// fainted Pokémon (Showdown accepts it, and heals it twice). Candidates keep
-/// the first slot's options in the outer loop, the second's in the inner one.
-/// Anything but one or two flagged slots that are exactly the reviving ones
-/// fails closed.
+/// slots included, and never passes: the pin's `choosePass` refuses `pass`
+/// for a slot waiting for its revive pick (`sim/side.ts`; Areneon #1636, the
+/// bench's size does not matter, the revival is the reviving Pokémon's choice
+/// and there is always a fainted Pokémon to name). A revival is not a
+/// switch-in: both slots may name the same fainted Pokémon (Showdown accepts
+/// it, and heals it twice). Candidates keep the first slot's options in the
+/// outer loop, the second's in the inner one. Anything but one or two flagged
+/// slots that are exactly the reviving ones fails closed.
 fn revival_candidates(flags: &[bool], team: &[Mon]) -> Result<Vec<Candidate>> {
     let flagged = flags.iter().filter(|f| **f).count();
     let reviving = team.iter().filter(|m| m.reviving).count();
@@ -443,22 +440,12 @@ fn revival_candidates(flags: &[bool], team: &[Mon]) -> Result<Vec<Candidate>> {
     if revivals.is_empty() {
         return fail("Revival Blessing request with no fainted Pokémon to revive");
     }
-    let bench = bench_slots(team).len();
-    let passes_allowed = flagged.saturating_sub(flagged.min(bench));
-    let mut options = revivals;
-    if passes_allowed > 0 {
-        options.push(SlotOption::plain("pass", false));
-    }
     let pass = [SlotOption::plain("pass", false)];
     let per_slot: Vec<&[SlotOption]> = flags
         .iter()
-        .map(|f| if *f { &options[..] } else { &pass[..] })
+        .map(|f| if *f { &revivals[..] } else { &pass[..] })
         .collect();
-    // Both slots flagged: a pass in each is one forced pass too many unless two are left.
-    let both_pass_ok = passes_allowed >= 2;
-    Ok(joint(per_slot[0], per_slot[1], |a, b| {
-        flagged < 2 || both_pass_ok || !(a.text == "pass" && b.text == "pass")
-    }))
+    Ok(joint(per_slot[0], per_slot[1], |_, _| true))
 }
 
 fn force_switch_candidates(request: &Map<String, Value>, team: &[Mon]) -> Result<Vec<Candidate>> {

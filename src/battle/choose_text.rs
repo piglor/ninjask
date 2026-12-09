@@ -357,6 +357,13 @@ impl Reader<'_> {
         match self.state {
             RequestState::Switch => {
                 if self.b.force_switch[self.s][index] {
+                    // A slot waiting for its Revival Blessing pick cannot pass
+                    // (`choosePass`, before the forced passes are counted).
+                    if self.b.sides[self.s].revival[index] {
+                        return self.err(
+                            "Can't pass: You need to choose a fainted Pokémon to revive",
+                        );
+                    }
                     if self.forced_passes_left == 0 {
                         let name = self.name(index);
                         return self.err(format!(
