@@ -1289,6 +1289,34 @@ mod enumeration_tests {
         }
     }
     #[test]
+    fn sample_target_is_uncounted_under_a_script_and_a_sample_without() {
+        let items = [7u32, 8, 9];
+        let mut scripted = Rng::new(5);
+        scripted.set_script(Script::new(vec![false]));
+        assert_eq!(scripted.sample_target(&items), 7);
+        let script = scripted.take_script().expect("the script");
+        assert_eq!(
+            (script.random, script.exotic, script.fractional, script.chances.len()),
+            (0, 0, 0, 0)
+        );
+        // The generator was not advanced: a plain `sample` draws it as if the script had not been there.
+        let mut plain = Rng::new(5);
+        assert_eq!(scripted.sample(&items), plain.sample(&items));
+        // Without a script it is `sample`: the same item, and the generator in the same state.
+        for (mut a, mut b) in [
+            (Rng::new(13), Rng::new(13)),
+            (
+                Rng::from_showdown_seed("sodium,1234").unwrap(),
+                Rng::from_showdown_seed("sodium,1234").unwrap(),
+            ),
+        ] {
+            for _ in 0..50 {
+                assert_eq!(a.sample_target(&items), b.sample(&items));
+            }
+            assert_eq!(a.next_u32(), b.next_u32());
+        }
+    }
+    #[test]
     #[should_panic(expected = "raw PRNG draw during enumeration")]
     fn raw_draws_are_forbidden() {
         Rng::precise(PreciseState::new(EnumerationMode::Precise)).next_u32();

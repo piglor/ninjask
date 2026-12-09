@@ -54,7 +54,9 @@ impl Battle {
                 if allies.is_empty() {
                     None
                 } else {
-                    Some(self.rng.sample_target(&allies))
+                    // Not `sample_target`: no `move_outcome` query reaches this arm (the layer abstains on a move that
+                    // targets an ally, and the move step stops before any retarget), so no test could cover it.
+                    Some(self.rng.sample(&allies))
                 }
             }
             _ => {
