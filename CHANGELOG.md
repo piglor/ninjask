@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The declared layer's `move_outcome` result carries `queue_read`** (Areneon #1612): whether the action queue was accessed while the asked move's before-move event and move step ran, as the pinned probe notes it (`docs/declared.md`). The result's bytes are unchanged; the battle's queue is now an `ActionQueue` (a `VecDeque` that can note accesses).
+
 Fork changes for a training harness (Areneon, ticket #1532): Showdown seeds in
 `Batch`, per-player channels, candidates and the draw log. See
 `docs/n1-seeds-channels-candidates.md`. Games play as before (the same draws
