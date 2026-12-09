@@ -54,7 +54,7 @@ impl Battle {
                 if allies.is_empty() {
                     None
                 } else {
-                    Some(self.rng.sample(&allies))
+                    Some(self.rng.sample_target(&allies))
                 }
             }
             _ => {
@@ -62,7 +62,7 @@ impl Battle {
                 if foes.is_empty() {
                     self.active(1 - r.0, 0)
                 } else {
-                    Some(self.rng.sample(&foes))
+                    Some(self.rng.sample_target(&foes))
                 }
             }
         }

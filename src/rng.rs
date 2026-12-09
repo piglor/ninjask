@@ -765,6 +765,16 @@ impl Rng {
         items[index as usize]
     }
 
+    /// `sample` for the engine's `getRandomTarget`: a scripted source answers it with the first candidate and does not count it, as
+    /// the pinned probe wraps `getRandomTarget` (`firstTarget`); any other source draws as `sample` does.
+    #[track_caller]
+    pub fn sample_target<T: Copy>(&mut self, items: &[T]) -> T {
+        if self.script.is_some() {
+            return items[0];
+        }
+        self.sample(items)
+    }
+
     /// Fisher–Yates shuffle of `items[start..end]`, like Showdown's `shuffle`.
     #[track_caller]
     pub fn shuffle<T>(&mut self, items: &mut [T], start: usize, end: usize) {
