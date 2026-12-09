@@ -1296,7 +1296,12 @@ mod enumeration_tests {
         assert_eq!(scripted.sample_target(&items), 7);
         let script = scripted.take_script().expect("the script");
         assert_eq!(
-            (script.random, script.exotic, script.fractional, script.chances.len()),
+            (
+                script.random,
+                script.exotic,
+                script.fractional,
+                script.chances.len()
+            ),
             (0, 0, 0, 0)
         );
         // The generator was not advanced: a plain `sample` draws it as if the script had not been there.
