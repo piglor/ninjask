@@ -47,5 +47,10 @@ fn the_layer_equals_the_probe() {
         n += 1;
     }
     assert_eq!(n, 2, "the fixture changed size");
-    assert!(wrong.is_empty(), "{} differences:\n{}", wrong.len(), wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "{} differences:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
 }
