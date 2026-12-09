@@ -1,4 +1,4 @@
-"""The engine at the Showdown pin 7244fe8e: what changed since 3a766f2, replayed.
+"""The engine at the Showdown pin 27c735b6: what changed since 3a766f2, replayed.
 
 Showdown commits between the two pins that change battle behaviour in the
 Champions mod (docs/repin.md has the full classification):
@@ -10,10 +10,10 @@ Champions mod (docs/repin.md has the full classification):
   the `noretreat` volatile silently, and the volatile no longer traps when a
   Baton Pass hands it on (`trapped` is `noCopy`).
 
-Two differences that are not Showdown changes, found when the engine was
-compared with the pinned Showdown on 3,200 battles: Revival Blessing's
-forced-switch request offers `pass` for the reviving Pokémon when no living
-Pokémon waits on the bench ("pass, pass" was missing from `legal_choices`).
+The pin 27c735b6 is piglor/pokemon-showdown: 7244fe8e plus smogon/pokemon-showdown#12383 and a follow-up
+(Areneon #1636). A Revival Blessing user has to choose a fainted ally: `pass` is refused for the slot
+waiting for its revive pick, also when no living Pokémon waits on the bench (7244fe8e accepted `pass, pass`
+there, and the slot condition then outlived the request).
 
 Every test here fails on 0.4.1 (pinned to 3a766f2) and passes on the pin sync.
 """
@@ -195,17 +195,19 @@ def _revival_battle():
     return fixture, battle
 
 
-def test_revival_blessing_request_can_pass_when_the_bench_has_no_living_pokemon():
+def test_revival_blessing_request_refuses_pass_when_the_bench_has_no_living_pokemon():
     fixture, battle = _revival_battle()
     side = fixture["request_owner"]
     request = json.loads(battle.request(side))
     assert request["forceSwitch"] == [False, True]
     assert any(p.get("reviving") for p in request["side"]["pokemon"])
     legal = battle.legal_choices(side)
-    assert legal == ["pass, switch 3", "pass, switch 4", "pass, pass"]
+    assert legal == fixture["showdown_accepted"] == ["pass, switch 3", "pass, switch 4"]
     assert joint_choices(request) == legal
-    battle.choose(side, fixture["showdown_accepted"])  # accepted, as Showdown accepts it
-    # Showdown asks again: the revival lasts to the turn's residual. Then p2 revives.
+    with pytest.raises(ValueError) as refused:
+        battle.choose(side, fixture["showdown_refused"])
+    assert fixture["showdown_refusal"] in str(refused.value)
+    # The refusal changed nothing: p2 is asked for the revive, and revives.
     assert json.loads(battle.request(side))["forceSwitch"] == [False, True]
     for who, choice in fixture["then"]:
         battle.choose(who, choice)
@@ -229,74 +231,13 @@ def test_revival_blessing_choices_are_showdowns():
             assert obs.errors[who] is None, (who, choice, obs.errors[who])
         request = obs.requests[side]
         assert request["forceSwitch"] == [False, True]
-        assert set(joint_choices(request)) == set(battle.legal_choices(side))
-        obs = sd.choose(side, fixture["showdown_accepted"])
-        assert obs.errors[side] is None
-
-
-# ---------------------------------------------------------------------------
-# Two Revival Blessing slots at once (found by the review of the pin sync)
-
-
-def _mon(name, species, ability, moves, nature="Hardy", evs=""):
-    return f"{name}|{species}||{ability}|{','.join(moves)}|{nature}|{evs}||||50|"
-
-
-# Two fodder leads that Earthquake faints, two revivers on the bench. Both revivers use Revival
-# Blessing in one turn: the faster passes its revival (`pass, pass`: nobody lives on the bench), the
-# slower then uses its own, and the request has both slots reviving.
-REVIVERS_1 = _team(
-    _mon("Fodder1", "Pikachu", "static", ("Protect", "Teatime")),
-    _mon("Fodder2", "Dedenne", "cheekpouch", ("Protect", "Teatime")),
-    _mon("Reviver1", "Pawmot", "naturalcure", ("RevivalBlessing", "Protect", "Teatime"), "Jolly", "0,0,0,0,0,32"),
-    _mon("Reviver2", "Pawmot", "naturalcure", ("RevivalBlessing", "Protect", "Teatime")),
-)
-REVIVERS_2 = _team(
-    _mon("Chomp", "Garchomp", "roughskin", ("Earthquake", "Protect"), "Adamant", "0,32,0,0,0,32"),
-    _mon("Corv", "Corviknight", "pressure", ("Protect", "Teatime")),
-    _mon("Snor", "Snorlax", "thickfat", ("Protect",)),
-    _mon("Clef", "Clefable", "magicguard", ("Protect",)),
-)
-# The script is consumed in the order the requests come: after p1's forced switch the turn starts and p2 chooses
-# before p1 does.
-TWO_REVIVERS = ["team 1234", "team 1234", "move 2, move 2", "move 1, move 2", "switch 3, switch 4", "move 2, move 2", "move 1, move 1", "pass, pass"]
-
-
-@needs_showdown
-@pytest.mark.parametrize("target", ["switch 3, switch 3", "switch 4, switch 4", "switch 3, switch 4", "pass, switch 4"])
-def test_two_revivers_choose_like_showdown(target, capsys):
-    """Showdown never records a revival in `switchIns`, so two reviving slots may name the same fainted
-    teammate: it accepts `switch 3, switch 3` (checked on the pin with all nine combinations), and the second
-    revival heals again. The engine plays it as Showdown does, input for input."""
-    log = _play(REVIVERS_1, REVIVERS_2, [*TWO_REVIVERS, target], 11, capsys, salt="two", stop=True)
-    start = log.index("|move|p1a: Reviver1|Revival Blessing|p1a: Reviver1")
-    heals = [line for line in log[start:] if line.startswith("|-heal|") and "Revival Blessing" in line]
-    assert len(heals) == (1 if target.startswith("pass") else 2), log[start:]
-    if target in ("switch 3, switch 3", "switch 4, switch 4"):
-        assert heals[0] == heals[1]  # the same teammate is healed twice, as Showdown does
-
-
-@needs_showdown
-def test_two_revivers_request_lists_what_showdown_accepts():
-    cr = _check_reference()
-    with RefSim() as sim:
-        battle = Battle(sim, cr.FORMAT, seed_from_int(11, "two"), ("A", REVIVERS_1), ("B", REVIVERS_2))
-        obs = battle.start()
-        sd_req = None
-        engine = ninjask.Battle.reference(dex(cr.FORMAT), REVIVERS_1, REVIVERS_2, seed_from_int(11, "two"))
-        engine.set_logging(True)
-        steps = [("p1", "team 1234"), ("p2", "team 1234"), ("p1", "move 2, move 2"), ("p2", "move 1, move 2"), ("p1", "switch 3, switch 4"),
-                 ("p1", "move 1, move 1"), ("p2", "move 2, move 2"), ("p1", "pass, pass")]
-        for side, choice in steps:
-            obs = battle.choose(side, choice)
-            assert obs.errors[side] is None, (side, choice, obs.errors[side])
-            engine.choose(side, choice)
-        sd_req = obs.requests["p1"]
-        assert sd_req["forceSwitch"] == [True, True] and [p.get("reviving") for p in sd_req["side"]["pokemon"]][:2] == [True, True]
-        listed = set(joint_choices(sd_req))
-        assert listed == set(engine.legal_choices("p1"))
-        # Showdown accepts exactly the nine combinations of {switch 3, switch 4, pass} x the same: nothing
-        # is refused, so every combination must be listed. (Each probe is a fresh battle: an undo of a
-        # revival leaves its switch flag cleared.)
-        assert len(listed) == 9
-        assert {"switch 3, switch 3", "switch 4, switch 4"} <= listed
+        assert set(joint_choices(request)) == set(battle.legal_choices(side)) == set(fixture["showdown_accepted"])
+        obs = sd.choose(side, fixture["showdown_refused"])
+        assert fixture["showdown_refusal"] in (obs.errors[side] or "")
+        for choice in fixture["showdown_accepted"]:
+            with RefSim() as other:
+                again = Battle(other, fixture["format"], fixture["seed"], ("p1", fixture["teams"]["p1"]), ("p2", fixture["teams"]["p2"]))
+                again.start()
+                for who, c in fixture["inputs"]:
+                    again.choose(who, c)
+                assert again.choose(side, choice).errors[side] is None

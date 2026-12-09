@@ -176,7 +176,7 @@ def test_the_request_is_written_in_showdowns_key_order_and_without_rqid():
 
 
 def test_a_channel_needs_the_banner_of_the_export():
-    export = json.loads((ninjask_fixtures() / "dex-gen9championsvgc2026regmc-7244fe8e.json").read_text())
+    export = json.loads((ninjask_fixtures() / "dex-gen9championsvgc2026regmc-27c735b6.json").read_text())
     del export["format"]["banner"]
     import tempfile
 

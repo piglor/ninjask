@@ -18,7 +18,7 @@
           },
           "format": {
             "count": 14,
-            "sha256": "23b2be432409c9b61c618185a5e9cd68cd63ed205df7b40b3d074c38e480f6ff"
+            "sha256": "f30435ad6a484daa308e6e63c4ad19950dde0129beefaa70c3ba53272d0487e1"
           },
           "items": {
             "count": 166,
@@ -45,7 +45,7 @@
             "sha256": "10f9e1307a118c9b4048c2ada928eb67bc156044b69ce5226dc9eef9b822cb5c"
           }
         },
-        "sha256": "25fe43eae6e3012e32400408b9b181db903519fb5b2bd4edeacc5a92efa91fa0"
+        "sha256": "1fdf7861f0223d966532452531f811e2e68a8bfe102ad4408466e90849192e98"
       },
       "gen9championsvgc2026regmb": {
         "bytes": 736159,
@@ -65,7 +65,7 @@
           },
           "format": {
             "count": 14,
-            "sha256": "c1b2329156b16b123dda22c9c7bb85d0f9e349799302f69000c5648472fc264d"
+            "sha256": "3ef38a71ae6b60f7bf3c2e21fc28db6de3c59b81d72f744c42954d78b5a4ed3e"
           },
           "items": {
             "count": 148,
@@ -92,7 +92,7 @@
             "sha256": "10f9e1307a118c9b4048c2ada928eb67bc156044b69ce5226dc9eef9b822cb5c"
           }
         },
-        "sha256": "338992aea3ae61059747b59a4c0dfe0222c7d48f3d0c192d5d144eb4b3f8b85c"
+        "sha256": "e348e88d8fc6904af953f51ab125dadf2da9040f1b2c4f11b81d7921beccb5c0"
       },
       "gen9championsvgc2026regmc": {
         "bytes": 787007,
@@ -111,7 +111,7 @@
           },
           "format": {
             "count": 14,
-            "sha256": "cb853663c09bc97cec13c865776ed2027d856c48a47202096bc57201ae6fa228"
+            "sha256": "c03efa8e077ed3412b10e7f1e2a8840bc0956d47fe6b32477fa584c1d7a492ca"
           },
           "items": {
             "count": 166,
@@ -138,7 +138,7 @@
             "sha256": "10f9e1307a118c9b4048c2ada928eb67bc156044b69ce5226dc9eef9b822cb5c"
           }
         },
-        "sha256": "0348156c42cf2550cc59c13437552009b4a2ec90723c652d92034f8fe5ad32f3"
+        "sha256": "572ea995ccfee35cd4967fa18415eacd8a0d147ae09389c40bca6203ae60f2cb"
       },
       "gen9championsvgc2026regmcots": {
         "bytes": 786074,
@@ -157,7 +157,7 @@
           },
           "format": {
             "count": 15,
-            "sha256": "03f37b47372d18de5ce10f45fc0a92a599542e916208cd8dc7da63bb0c794843"
+            "sha256": "48fcdcea21c48167dc22aefed95f8a91f8041f1855c5533db4ac765dd574f511"
           },
           "items": {
             "count": 166,
@@ -184,7 +184,7 @@
             "sha256": "10f9e1307a118c9b4048c2ada928eb67bc156044b69ce5226dc9eef9b822cb5c"
           }
         },
-        "sha256": "abd82a4cede2106d57d2dfaaaa9fb782f0cc909b12c8e934508b0a93140fed71"
+        "sha256": "3090d4dabeb722e02aa6695196079d531d5fab341dd28fc247c2747c6f112bc5"
       }
     },
     "tool_files": {
@@ -197,13 +197,16 @@
   },
   "schema": 2,
   "showdown": {
-    "commit": "7244fe8e28fa8bc4d0809ae30d183c608b62bb2b",
+    "commit": "27c735b68cf257c2c0c2d369c098d6a35ce7bdfa",
     "previous_pins": [
       {
         "commit": "3a766f2cfb5e51c1e428cfe87d0dba91a8f01640"
+      },
+      {
+        "commit": "7244fe8e28fa8bc4d0809ae30d183c608b62bb2b"
       }
     ],
-    "repository": "https://github.com/smogon/pokemon-showdown",
+    "repository": "https://github.com/piglor/pokemon-showdown",
     "sources": {
       "config/formats.ts": "c10c80f8e8b32b618dcf8d15572f2573593d478ee8e7c6d6cfe22ab28cd5faea",
       "data/abilities.ts": "53d8558979e337c675907b76b5375185b28a0877f770d7456025b94535e1064d",
@@ -246,7 +249,7 @@
       "sim/battle-actions.ts": "4342d03aa909875ce0a4c4f3f54027ae1933b60e22be778409cef992300ecb9d",
       "sim/battle-queue.ts": "3d9dd71dfb7abc788f961d6123b1b9f7308ccab947af6527f1752dd1d94b95ed",
       "sim/battle-stream.ts": "d7f4d566c807f2e79c837a17fefbfde946ac3825a351f9866d198990b4b73a48",
-      "sim/battle.ts": "3eb941313832729ee043407c39ced894b4338301fed5d29a45ae8b36e49a09f2",
+      "sim/battle.ts": "eb931b6e705521203793ac01f003d7889759f3e99cf7196506b6056b2dffa951",
       "sim/dex-abilities.ts": "9ec7acb30cef3c2681977ab833931b2a89e7bb48a884ae7f959981bc93797d3f",
       "sim/dex-conditions.ts": "cfe141281eeab6110fff4adf4ab1818376419fee625b88ffabeb5b4111ec72be",
       "sim/dex-data.ts": "57a879a9cce7d13126d02b70672fde1f2c19b61f96c3acea6e87b99cce226a43",
@@ -261,7 +264,7 @@
       "sim/index.ts": "1c74770bd13d999dcbf25cac80ef9e0c895c3716bc733e23ef09583b0d0cc761",
       "sim/pokemon.ts": "e36493e502858c7f7fa8e899f4b4439295fefa452f96c5017e974494f1c4a688",
       "sim/prng.ts": "faff50532b3fde14de1a544f759acf466649279f6640e1a3fd0f7dff6fa538bc",
-      "sim/side.ts": "a18946aefe31018162956b1c708a9cce27bb33fe0f098cb58c44d8521d53b1f1",
+      "sim/side.ts": "da451fdca4073d60d6e6cf27415b13aeb8c4dd94e691d67656a8bf0498c14ca7",
       "sim/state.ts": "076068f4824b92de1ecc3db3404706e97ea90d3036e79f3e8e3282b9bdbe3a3d",
       "sim/team-validator.ts": "01d105fc568f76736abdbad0a12d3824e5e6cf5e1f7f61c4afcc98e7eef63b8a",
       "sim/teams.ts": "58b78336904801fcec5cd003c1a7af7718adbd31ddd1155bff72913663c9b2cd"

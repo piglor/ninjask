@@ -21,7 +21,7 @@ include = ["/src/", "/examples/", "/tests/", "/refsim/SHOWDOWN_COMMIT", "/LICENS
 # here and in NOTICE and refsim/PROVENANCE.json for readers of the manifest, and
 # tests/pin.rs and tests/python/test_pin_provenance.py hold the copies equal.
 [package.metadata.areneon]
-showdown_commit = "7244fe8e28fa8bc4d0809ae30d183c608b62bb2b"
+showdown_commit = "27c735b68cf257c2c0c2d369c098d6a35ce7bdfa"
 upstream = "https://github.com/dcabatin/Ninjask"
 upstream_commit = "8a59175f3915771285cd16fce5d7f788610ff242"
 

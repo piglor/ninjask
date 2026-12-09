@@ -133,7 +133,7 @@ def build_provenance(exports: dict[str, bytes], sources: dict, previous: dict | 
     return {
         "schema": SCHEMA,
         "showdown": {
-            "repository": "https://github.com/smogon/pokemon-showdown",
+            "repository": "https://github.com/piglor/pokemon-showdown",
             "commit": pin(),
             "previous_pins": pins,
             "sources": sources["files"],

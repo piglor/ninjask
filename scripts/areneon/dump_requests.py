@@ -4,11 +4,11 @@ of both players, with the engine's candidates, as JSON lines on stdout (the inpu
     python3 scripts/areneon/dump_requests.py POOL.txt BATTLES [FIRST_SEED] > requests.jsonl
 
 POOL.txt is a file of packed teams, one per line (tests/fixtures/areneon/teams.txt is one). The format export is
-$NINJASK_DEX (default tests/fixtures/areneon/dex-gen9championsvgc2026regmc-7244fe8e.json)."""
+$NINJASK_DEX (default tests/fixtures/areneon/dex-gen9championsvgc2026regmc-27c735b6.json)."""
 import json, os, random, sys
 from pathlib import Path
 import ninjask
-DEFAULT_DEX = Path(__file__).resolve().parents[2] / 'tests' / 'fixtures' / 'areneon' / 'dex-gen9championsvgc2026regmc-7244fe8e.json'
+DEFAULT_DEX = Path(__file__).resolve().parents[2] / 'tests' / 'fixtures' / 'areneon' / 'dex-gen9championsvgc2026regmc-27c735b6.json'
 dex = ninjask.Dex.load(os.environ.get('NINJASK_DEX', str(DEFAULT_DEX)))
 pool = [l for l in open(sys.argv[1]).read().split('\n') if l]
 battles = int(sys.argv[2]); base = int(sys.argv[3]) if len(sys.argv) > 3 else 0

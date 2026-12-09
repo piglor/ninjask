@@ -171,27 +171,18 @@ the request JSON (`ninjask::candidates`):
   the second slot's options; pairs the engine always refuses (one Pokémon
   switched in twice, Mega Evolution on both) are left out. A forced switch:
   the bench in order, then `pass`; Revival Blessing as in the reference for one
-  reviving slot (a fainted Pokémon of the side by position, `pass` only without a living
-  bench Pokémon).
-- **Two reviving slots** (both Revival Blessing users answered at once: the first one
-  passed because nobody lives on the bench, the second used its own) are listed where the
-  reference throws `EnumerationError` (`choices.ts`; N0's rule change: Showdown accepts
-  `switch N, switch N` there, since a revival is not recorded in `switchIns`, and `pass` as the
-  engine's two counters allow it: `clearChoice` starts a forced switch for each living
-  bench Pokémon up to the number of flagged slots and one forced pass for each slot left,
-  a revival uses neither, a `pass` uses a forced pass). With `b` living bench Pokémon: nine
-  combinations of {each fainted Pokémon, `pass`} for each slot at `b = 0`, those without a
-  second `pass` at `b = 1`, no `pass` at `b >= 2`. First slot outer, then second. The set is
-  Showdown's own: `tests/fixtures/areneon/two-revivers.json` holds the request of the state
-  play reaches (`b = 0`, nine accepted) and of the same state with one fainted bench
-  Pokémon made alive by hand (`b = 1`, three accepted), each with every combination
-  `Side.choose` took on the pinned Showdown (`scripts/areneon/revival_probe.cjs`;
-  `tests/python/test_n1_revival.py` re-runs it live). The `b = 1` state is not one a
-  battle reaches (the first reviver may pass only while nobody lives on the bench, and
-  nothing changes the bench before the second reviver's request); it is checked by the probe,
-  not by play. The TypeScript comparison counts "the reference throws" as a class of its own
-  and holds those requests out of the equality (the class is two flagged slots; one flagged
-  slot, the reachable single reviver, is compared as before).
+  reviving slot (a fainted Pokémon of the side by position, never `pass`: the pin
+  27c735b6 refuses it, Areneon #1636).
+- **Two reviving slots** (both Revival Blessing users answered at once) are listed where the
+  reference throws `EnumerationError` (`choices.ts`): each slot names a fainted Pokémon, the same
+  one twice included (Showdown records no revival in `switchIns`), and neither passes. Up to
+  Showdown 7244fe8e the first reviver could pass its revival when nobody lived on the bench, the
+  slot condition then outlived the request and the second reviver's request had two reviving
+  slots (N0's `two-revivers.json`, nine accepted combinations at `b = 0`); the pin 27c735b6
+  (Areneon #1636) refuses `pass` for a reviving slot, so play no longer reaches two reviving
+  slots and that probe and its fixture are gone. The rule stays in the enumerators for a request
+  that has them (`two_reviving_slots_never_pass`). The TypeScript comparison counts "the
+  reference throws" as a class of its own and holds those requests out of the equality.
 - `pending` is true when the request cannot tell the player whether the
   choice is legal (`maybeTrapped`, `maybeDisabled`, `maybeLocked`): the engine
   may refuse it, and the refusal is how the player finds out. A refusal of a

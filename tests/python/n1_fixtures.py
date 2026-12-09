@@ -16,7 +16,7 @@ NAMES = ("p1", "p2")
 
 @lru_cache(maxsize=1)
 def dex():
-    return ninjask.Dex.load(str(FIXTURES / "dex-gen9championsvgc2026regmc-7244fe8e.json"))
+    return ninjask.Dex.load(str(FIXTURES / "dex-gen9championsvgc2026regmc-27c735b6.json"))
 
 
 @lru_cache(maxsize=1)
