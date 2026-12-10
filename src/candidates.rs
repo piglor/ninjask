@@ -413,17 +413,14 @@ fn preview_candidates(request: &Map<String, Value>, team: &[Mon]) -> Result<Vec<
 
 /// A Revival Blessing request (`side.pokemon[i].reviving`): each flagged,
 /// reviving slot names a fainted Pokémon of the side by position, active
-/// slots included, and `pass` is accepted as the engine's two counters allow
-/// (`sim/side.ts` `clearChoice`, `choosePass`): with `n` flagged slots and `b`
-/// living bench Pokémon it starts with `min(n, b)` forced switches and the
-/// remaining `n - min(n, b)` forced passes, a revival uses neither, and a
-/// `pass` uses a forced pass. So one slot may pass only when `b = 0`; two
-/// slots may each pass when `b = 0`, only one of them when `b = 1`, and never
-/// when `b >= 2`. A revival is not a switch-in: both slots may name the same
-/// fainted Pokémon (Showdown accepts it, and heals it twice). Candidates keep
-/// the first slot's options in the outer loop, the second's in the inner one.
-/// Anything but one or two flagged slots that are exactly the reviving ones
-/// fails closed.
+/// slots included, and never passes: the pin's `choosePass` refuses `pass`
+/// for a slot waiting for its revive pick (`sim/side.ts`; Areneon #1636, the
+/// bench's size does not matter, the revival is the reviving Pokémon's choice
+/// and there is always a fainted Pokémon to name). A revival is not a
+/// switch-in: both slots may name the same fainted Pokémon (Showdown accepts
+/// it, and heals it twice). Candidates keep the first slot's options in the
+/// outer loop, the second's in the inner one. Anything but one or two flagged
+/// slots that are exactly the reviving ones fails closed.
 fn revival_candidates(flags: &[bool], team: &[Mon]) -> Result<Vec<Candidate>> {
     let flagged = flags.iter().filter(|f| **f).count();
     let reviving = team.iter().filter(|m| m.reviving).count();
@@ -443,22 +440,12 @@ fn revival_candidates(flags: &[bool], team: &[Mon]) -> Result<Vec<Candidate>> {
     if revivals.is_empty() {
         return fail("Revival Blessing request with no fainted Pokémon to revive");
     }
-    let bench = bench_slots(team).len();
-    let passes_allowed = flagged.saturating_sub(flagged.min(bench));
-    let mut options = revivals;
-    if passes_allowed > 0 {
-        options.push(SlotOption::plain("pass", false));
-    }
     let pass = [SlotOption::plain("pass", false)];
     let per_slot: Vec<&[SlotOption]> = flags
         .iter()
-        .map(|f| if *f { &options[..] } else { &pass[..] })
+        .map(|f| if *f { &revivals[..] } else { &pass[..] })
         .collect();
-    // Both slots flagged: a pass in each is one forced pass too many unless two are left.
-    let both_pass_ok = passes_allowed >= 2;
-    Ok(joint(per_slot[0], per_slot[1], |a, b| {
-        flagged < 2 || both_pass_ok || !(a.text == "pass" && b.text == "pass")
-    }))
+    Ok(joint(per_slot[0], per_slot[1], |_, _| true))
 }
 
 fn force_switch_candidates(request: &Map<String, Value>, team: &[Mon]) -> Result<Vec<Candidate>> {
@@ -705,7 +692,7 @@ mod tests {
     }
 
     #[test]
-    fn revival_blessing_names_a_fainted_pokemon_and_passes_only_without_a_bench() {
+    fn revival_blessing_names_a_fainted_pokemon_and_never_passes() {
         let mut reviver = side(&[false, true, true, false]);
         reviver["pokemon"][0]["reviving"] = json!(true);
         let request = json!({"forceSwitch": [true, false], "side": reviver});
@@ -713,27 +700,23 @@ mod tests {
             choices(&request),
             ["switch 2, pass", "switch 3, pass"].map(String::from)
         );
-        // A fainted partner and no living bench: `pass` is offered too.
+        // A fainted partner and no living bench: `pass` is still refused for the reviver (#1636).
         let mut no_bench = side(&[false, true, true, true]);
         no_bench["pokemon"][0]["reviving"] = json!(true);
         let request = json!({"forceSwitch": [true, false], "side": no_bench});
         assert_eq!(
             choices(&request),
-            [
-                "switch 2, pass",
-                "switch 3, pass",
-                "switch 4, pass",
-                "pass, pass"
-            ]
-            .map(String::from)
+            ["switch 2, pass", "switch 3, pass", "switch 4, pass"].map(String::from)
         );
     }
 
     #[test]
-    fn two_reviving_slots_pass_as_the_engines_two_counters_allow() {
-        // Showdown on the pin (N0's oracle `test_two_revivers_request_lists_what_showdown_accepts`):
-        // nine combinations when nobody lives on the bench, a revival is no switch-in, so both slots
-        // may name the same fainted Pokémon.
+    fn two_reviving_slots_never_pass() {
+        // The pin's `choosePass` refuses `pass` for a slot waiting for its revive pick, whatever the
+        // bench (Areneon #1636), so two reviving slots name a fainted Pokémon each, the same one
+        // twice included (a revival is no switch-in). Play no longer reaches two reviving slots (the
+        // first reviver cannot pass its revival); the enumerator keeps the rule for a request that
+        // has them.
         let reviving = |fainted: &[bool]| {
             let mut s = side(fainted);
             s["pokemon"][0]["reviving"] = json!(true);
@@ -746,22 +729,14 @@ mod tests {
             [
                 "switch 3, switch 3",
                 "switch 3, switch 4",
-                "switch 3, pass",
                 "switch 4, switch 3",
                 "switch 4, switch 4",
-                "switch 4, pass",
-                "pass, switch 3",
-                "pass, switch 4",
-                "pass, pass",
             ]
             .map(String::from)
         );
-        // One living bench Pokémon: a single forced pass, so one slot may pass, not both.
+        // One living bench Pokémon: still no pass.
         let one = reviving(&[false, false, true, false]);
-        assert_eq!(
-            choices(&one),
-            ["switch 3, switch 3", "switch 3, pass", "pass, switch 3"].map(String::from)
-        );
+        assert_eq!(choices(&one), ["switch 3, switch 3"].map(String::from));
         // Two or more: both revive.
         let two = reviving(&[false, false, true, false, false, true]);
         assert_eq!(
@@ -797,31 +772,6 @@ mod tests {
         );
         let alive = reviving(&[false; 4]);
         assert!(candidates_from_request(&alive).is_err());
-    }
-
-    /// The pinned Showdown's own answer: `tests/fixtures/areneon/two-revivers.json` holds the request of
-    /// a side with two reviving slots (reached by play: no Pokémon lives on the bench; and with one
-    /// fainted bench Pokémon made alive by hand) and every combination `Side.choose` accepted there
-    /// (`scripts/areneon/revival_probe.cjs`).
-    #[test]
-    fn two_reviving_slots_equal_what_showdown_accepts() {
-        let fixture: Value =
-            serde_json::from_str(include_str!("../tests/fixtures/areneon/two-revivers.json"))
-                .unwrap();
-        let cases = fixture["output"].as_array().unwrap();
-        assert_eq!(cases.len(), 2);
-        for case in cases {
-            let accepted: Vec<String> = case["accepted"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|c| c.as_str().unwrap().to_string())
-                .collect();
-            assert!(!accepted.is_empty());
-            assert_eq!(choices(&case["request"]), accepted);
-        }
-        assert_eq!(cases[0]["accepted"].as_array().unwrap().len(), 9);
-        assert_eq!(cases[1]["accepted"].as_array().unwrap().len(), 3);
     }
 
     #[test]

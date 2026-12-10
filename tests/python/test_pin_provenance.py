@@ -48,7 +48,7 @@ def test_the_pin_is_in_the_compiled_module_and_the_provenance_record():
     assert ninjask.SHOWDOWN_COMMIT == PIN
     assert PROVENANCE["schema"] == repin.SCHEMA
     assert PROVENANCE["showdown"]["commit"] == PIN
-    assert PROVENANCE["showdown"]["repository"] == "https://github.com/smogon/pokemon-showdown"
+    assert PROVENANCE["showdown"]["repository"] == "https://github.com/piglor/pokemon-showdown"
     assert PIN not in [p["commit"] for p in PROVENANCE["showdown"]["previous_pins"]]
     # The pin this one replaced (the 0.4.1 engine's) is on record.
     assert "3a766f2cfb5e51c1e428cfe87d0dba91a8f01640" in [p["commit"] for p in PROVENANCE["showdown"]["previous_pins"]]

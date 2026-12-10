@@ -23,7 +23,7 @@ DEST="${NINJASK_SHOWDOWN:-$HOME_DIR/third_party/pokemon-showdown}"
 
 if [ ! -d "$DEST/.git" ]; then
 	mkdir -p "$(dirname "$DEST")"
-	git clone --filter=blob:none https://github.com/smogon/pokemon-showdown.git "$DEST"
+	git clone --filter=blob:none https://github.com/piglor/pokemon-showdown.git "$DEST"
 fi
 
 cd "$DEST"

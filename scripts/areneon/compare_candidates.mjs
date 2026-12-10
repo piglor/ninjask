@@ -5,8 +5,8 @@
 //
 // One class is held out of the equality: a request with two reviving slots, for which the reference throws
 // `EnumerationError` ("Revival Blessing outside one flagged reviving slot is not supported", `choices.ts`), counted as
-// `referenceThrows`. The engine lists such a request's candidates as Showdown's `Side.choose` takes them
-// (tests/python/test_n1_revival.py, against a live Showdown); any other throw of the reference is a difference.
+// `referenceThrows`. The engine lists such a request's candidates by the rule of the pin (no `pass` for a reviving
+// slot; play no longer reaches the state, Areneon #1636); any other throw of the reference is a difference.
 //
 //   python3 scripts/areneon/dump_requests.py POOL.txt 600 0 | AREONEON_ROOT=/path/to/areneon node scripts/areneon/compare_candidates.mjs
 import { createInterface } from "node:readline";

@@ -119,14 +119,14 @@ def test_revival_blessing_picks_a_fainted_teammate():
     assert joint_choices(req) == ["switch 3, pass"]
 
 
-def test_revival_blessing_may_pass_when_no_living_pokemon_waits_on_the_bench():
-    # Showdown: a forced pass is allowed for each Pokémon that must switch and has
-    # nobody to replace it, the reviving one included (`forcedPassesLeft`).
+def test_revival_blessing_never_passes_even_when_no_living_pokemon_waits_on_the_bench():
+    # The pin's `choosePass` refuses `pass` for a slot waiting for its revive pick (Areneon #1636):
+    # Showdown 7244fe8e accepted `pass, pass` here, and the slot condition then outlived the request.
     req = {
         "forceSwitch": [False, True],
         **side(mon("A", True), mon("Pawmot", True, reviving=True), mon("C", hp="0 fnt"), mon("D", hp="0 fnt")),
     }
-    assert joint_choices(req) == ["pass, switch 3", "pass, switch 4", "pass, pass"]
+    assert joint_choices(req) == ["pass, switch 3", "pass, switch 4"]
 
 
 def test_revival_blessing_must_revive_while_a_living_pokemon_waits_on_the_bench():
@@ -140,8 +140,8 @@ def test_revival_blessing_must_revive_while_a_living_pokemon_waits_on_the_bench(
 def test_revival_blessing_and_a_faint_in_one_request():
     # Both slots must switch (the fainted one and the reviver); one living Pokémon waits, so one
     # forced switch is needed and one pass is allowed (Showdown's forcedSwitchesLeft and
-    # forcedPassesLeft). A revival counts as that switch, as it does in Showdown, and may pick the
-    # Pokémon that has just fainted in the other slot.
+    # forcedPassesLeft), for the fainted slot: the reviver never passes. A revival counts as that
+    # switch, as it does in Showdown, and may pick the Pokémon that has just fainted in the other slot.
     req = {
         "forceSwitch": [True, True],
         **side(mon("A", True, "0 fnt"), mon("Pawmot", True, reviving=True), mon("C", hp="0 fnt"), mon("D")),
@@ -149,21 +149,19 @@ def test_revival_blessing_and_a_faint_in_one_request():
     assert joint_choices(req) == [
         "switch 4, switch 1",
         "switch 4, switch 3",
-        "switch 4, pass",
         "pass, switch 1",
         "pass, switch 3",
     ]
 
 
 def test_two_reviving_slots_may_name_the_same_fainted_teammate():
-    # Showdown records no revival in `switchIns`: all nine combinations of two revivals and a pass are
-    # accepted (a forced pass is allowed for each, nobody lives on the bench), the same teammate twice
-    # included. Checked on the pin with two Pawmot.
+    # Showdown records no revival in `switchIns`: the same teammate twice is accepted. Neither slot
+    # passes (#1636); play no longer reaches two reviving slots, the enumerator keeps the rule.
     req = {
         "forceSwitch": [True, True],
         **side(mon("R1", True, reviving=True), mon("R2", True, reviving=True), mon("C", hp="0 fnt"), mon("D", hp="0 fnt")),
     }
-    assert sorted(joint_choices(req)) == sorted(f"{a}, {b}" for a in ("switch 3", "switch 4", "pass") for b in ("switch 3", "switch 4", "pass"))
+    assert sorted(joint_choices(req)) == sorted(f"{a}, {b}" for a in ("switch 3", "switch 4") for b in ("switch 3", "switch 4"))
     # A normal switch still goes to one Pokémon at most.
     plain = {"forceSwitch": [True, True], **side(mon("A", True, "0 fnt"), mon("B", True, "0 fnt"), mon("C"), mon("D"))}
     assert sorted(joint_choices(plain)) == ["switch 3, switch 4", "switch 4, switch 3"]

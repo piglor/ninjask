@@ -21,7 +21,7 @@ fn fixture(name: &str) -> String {
 }
 
 fn dex() -> Arc<Dex> {
-    Arc::new(Dex::from_json(&fixture("dex-gen9championsvgc2026regmc-7244fe8e.json")).unwrap())
+    Arc::new(Dex::from_json(&fixture("dex-gen9championsvgc2026regmc-27c735b6.json")).unwrap())
 }
 
 fn teams() -> Vec<String> {
@@ -189,7 +189,7 @@ fn bad_seeds_slots_and_teams_start_nothing() {
     assert!(!batch.done(0) && !batch.done(1));
     // channels need the banner of the export
     let mut export: serde_json::Value =
-        serde_json::from_str(&fixture("dex-gen9championsvgc2026regmc-7244fe8e.json")).unwrap();
+        serde_json::from_str(&fixture("dex-gen9championsvgc2026regmc-27c735b6.json")).unwrap();
     export["format"].as_object_mut().unwrap().remove("banner");
     let bare = Arc::new(Dex::from_json(&export.to_string()).unwrap());
     assert!(Batch::with_options(bare, 1, options())

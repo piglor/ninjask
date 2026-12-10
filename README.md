@@ -13,8 +13,7 @@
 >   check` and the tests). `docs/repin.md` is the procedure for every pin bump.
 > - **What differs from upstream 0.4.1** (CHANGELOG): Showdown d12b9c1e9's Champions No Retreat
 >   behaviour (it adds the `trapped` volatile itself), Revival Blessing's forced-switch
->   choices (`pass, pass` when nobody lives on the bench, and its slot condition ending in the
->   residual), the exports' handler hashes and pin verification, `ninjask.SHOWDOWN_COMMIT`.
+>   choices (the reviving Pokémon must choose a fainted ally, `pass` is refused), the exports' handler hashes and pin verification, `ninjask.SHOWDOWN_COMMIT`.
 >   The public API is otherwise upstream's.
 > - **Not published**: no PyPI package or crate of this fork exists. The `ninjask` on PyPI and
 >   crates.io is upstream's (pinned to `3a766f2`); the fork's Python distribution is named
@@ -313,7 +312,7 @@ harness on a few games.
   Down. They belong only to formes that are not legal in Reg M-C
   (Cramorant-Gulping and -Gorging, Eiscue-Noice, Minior-Meteor);
   `Dex.team_problems` names them if a team uses them.
-- **One pinned Showdown.** Parity is with commit `7244fe8` (2026-10-16; upstream Ninjask: `3a766f2`).
+- **One pinned Showdown.** Parity is with commit `27c735b` (piglor/pokemon-showdown: `7244fe8` of 2026-10-16 plus the Revival Blessing fix; upstream Ninjask: `3a766f2`).
   Changes Showdown makes after it are not followed until the pin moves. The
   tracker reads logs from the live server, which may run a newer version.
 - **A trap on a No Retreat user whose trapper is hidden is a guess.** The world

@@ -1,4 +1,4 @@
-//! The engine at the Showdown pin 7244fe8e. Needs the format export
+//! The engine at the Showdown pin 27c735b6. Needs the format export
 //! (`data/derived/format/`, see `common`); skipped without it. The expected
 //! lines are Showdown's: `tests/python/test_pin_sync.py` plays the same teams
 //! against the pinned Showdown and compares them after every input.
@@ -9,8 +9,9 @@
 //!   `onTrapPokemon`. An already trapped or Ghost-type user keeps the
 //!   `noretreat` volatile and prints nothing; Baton Pass hands `noretreat` on
 //!   (`trapped` is `noCopy`) without its trap.
-//! - Revival Blessing's forced switch: the reviving Pokémon may pass when no
-//!   living Pokémon waits on the bench (`pass, pass`).
+//! - Revival Blessing's forced switch: the reviving Pokémon must choose a fainted
+//!   ally, `pass` is refused for it also when no living Pokémon waits on the bench
+//!   (Areneon #1636; Showdown 7244fe8e accepted `pass, pass` there).
 
 mod common;
 
@@ -195,11 +196,12 @@ fn baton_pass_hands_on_no_retreat_without_its_trap() {
     }
 }
 
-/// A recorded battle (random-legal play, Showdown 7244fe8e) that reaches p2's
-/// Revival Blessing request with no living Pokémon on the bench. Showdown
-/// accepted `pass, pass` there (its `forcedPassesLeft` is 1).
+/// A recorded battle (random-legal play) that reaches p2's Revival Blessing request with no living
+/// Pokémon on the bench. Showdown 7244fe8e accepted `pass, pass` there (its `forcedPassesLeft` is 1);
+/// the pin 27c735b6 refuses it ("Can't pass: You need to choose a fainted Pokémon to revive") and
+/// accepts only the two revives (Areneon #1636).
 #[test]
-fn revival_blessing_request_offers_pass_when_the_bench_has_no_living_pokemon() {
+fn revival_blessing_request_refuses_pass_when_the_bench_has_no_living_pokemon() {
     let Some(dex) = dex() else { return };
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -226,16 +228,23 @@ fn revival_blessing_request_offers_pass_when_the_bench_has_no_living_pokemon() {
         .iter()
         .map(|c| b.choice_string(c))
         .collect();
-    assert_eq!(legal, ["pass, switch 3", "pass, switch 4", "pass, pass"]);
+    assert_eq!(legal, ["pass, switch 3", "pass, switch 4"]);
     let all: Vec<String> = b
         .joint_choices(1)
         .iter()
         .map(|c| b.choice_string(c))
         .collect();
     assert_eq!(all, legal);
-    b.choose(1, fixture["showdown_accepted"].as_str().unwrap())
-        .unwrap();
-    // Showdown asks again: the revival lasts to the turn's residual. Then p2 revives.
+    let refused = b
+        .choose(1, fixture["showdown_refused"].as_str().unwrap())
+        .unwrap_err();
+    assert!(
+        refused
+            .to_string()
+            .contains(fixture["showdown_refusal"].as_str().unwrap()),
+        "{refused}"
+    );
+    // The refusal changed nothing: p2 is asked for the revive again, and revives.
     assert_eq!(
         b.request_json(1).unwrap()["forceSwitch"],
         serde_json::json!([false, true])
@@ -292,77 +301,4 @@ fn the_tracker_sees_no_retreat_trap_only_as_the_trapped_volatile() {
         "handed on"
     );
     assert!(!t.trap_state(1, newcomer).0, "but it traps no more");
-}
-
-/// Two Revival Blessing slots at once (a revival passed with `pass, pass` lasts to the residual, and the
-/// other reviver then uses its own). Showdown never records a revival in `switchIns`, so every combination
-/// of the two fainted teammates and a pass is accepted, the same teammate twice included (checked on the
-/// pin: all nine); the second revival heals the same Pokémon again.
-#[test]
-fn two_revival_slots_may_name_the_same_fainted_teammate() {
-    let Some(dex) = dex() else { return };
-    let fodder = [
-        mon("Pikachu", "static", &["Protect", "Teatime"], "M"),
-        mon("Dedenne", "cheekpouch", &["Protect", "Teatime"], "M"),
-    ];
-    let revivers = [
-        "Pawmot|||naturalcure|RevivalBlessing,Protect,Teatime|Jolly|0,0,0,0,0,32||||50|"
-            .to_string(),
-        "Pawmot|||naturalcure|RevivalBlessing,Protect,Teatime|Hardy||||||50|".to_string(),
-    ];
-    let t1 = [fodder.to_vec(), revivers.to_vec()].concat().join("]");
-    let t2 = [
-        "Garchomp|||roughskin|Earthquake,Protect|Adamant|0,32,0,0,0,32||||50|".to_string(),
-        mon("Corviknight", "pressure", &["Protect", "Teatime"], "F"),
-        mon("Snorlax", "thickfat", &["Protect"], "M"),
-        mon("Clefable", "magicguard", &["Protect"], "F"),
-    ]
-    .join("]");
-    let reach = |last: Option<&str>| {
-        let mut b = Battle::new(dex.clone(), [&t1, &t2], ["p1", "p2"], 11).unwrap();
-        for (s, c) in [
-            (0, "team 1234"),
-            (1, "team 1234"),
-            (0, "move 2, move 2"),
-            (1, "move 1, move 2"),
-            (0, "switch 3, switch 4"),
-            (0, "move 1, move 1"),
-            (1, "move 2, move 2"),
-            (0, "pass, pass"),
-        ] {
-            b.choose(s, c).unwrap();
-        }
-        if let Some(c) = last {
-            b.choose(0, c).unwrap();
-        }
-        b
-    };
-    let b = reach(None);
-    assert_eq!(
-        b.request_json(0).unwrap()["forceSwitch"],
-        serde_json::json!([true, true])
-    );
-    let mut legal: Vec<String> = b
-        .player_choices(0)
-        .iter()
-        .map(|c| b.choice_string(c))
-        .collect();
-    legal.sort();
-    let mut want: Vec<String> = ["switch 3", "switch 4", "pass"]
-        .iter()
-        .flat_map(|a| {
-            ["switch 3", "switch 4", "pass"]
-                .iter()
-                .map(move |c| format!("{a}, {c}"))
-        })
-        .collect();
-    want.sort();
-    assert_eq!(legal, want);
-    // The same teammate twice is played: both revivals heal it.
-    let b = reach(Some("switch 3, switch 3"));
-    let heals = log(&b)
-        .iter()
-        .filter(|l| l.starts_with("|-heal|") && l.contains("Revival Blessing"))
-        .count();
-    assert_eq!(heals, 2, "{:?}", log(&b));
 }

@@ -95,10 +95,10 @@ def slot_options(
             return [SlotAction("pass")]
         if side[slot].get("reviving"):
             # Revival Blessing: pick a fainted teammate to revive, even one
-            # that fainted in its slot this turn, or pass (a forced pass, see
-            # below: only when nobody lives on the bench).
-            fainted = [i + 1 for i, mon in enumerate(side) if _fainted(mon)]
-            return [SlotAction("switch", i) for i in fainted] + [SlotAction("pass")]
+            # that fainted in its slot this turn. Never `pass`: the pin's
+            # `choosePass` refuses it for a slot waiting for its revive pick,
+            # whatever the bench (Areneon #1636).
+            return [SlotAction("switch", i + 1) for i, mon in enumerate(side) if _fainted(mon)]
         # "pass" is allowed only when there aren't enough replacements;
         # joint_choices enforces that.
         return [SlotAction("switch", i) for i in bench] + [SlotAction("pass")]
@@ -180,10 +180,10 @@ def _forced_choice_ok(combo, must: list[bool], reviving: list[bool], switches: i
     """Whether Showdown takes `combo` for a forced switch, reading its parts in order: a Pokémon
     that must switch passes only while a pass is allowed and switches only while a switch is
     still due (Showdown throws on one more); a revival counts as a switch, but takes no living
-    replacement; and the choice is complete when no switch is due."""
+    replacement, and its slot never passes; and the choice is complete when no switch is due."""
     for slot, action in enumerate(combo):
         if action.kind == "pass" and must[slot]:
-            if not passes:
+            if reviving[slot] or not passes:
                 return False
             passes -= 1
         elif action.kind == "switch":

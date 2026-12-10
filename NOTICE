@@ -21,8 +21,8 @@ but not required.
 
 Pokémon Showdown
 ----------------
-https://github.com/smogon/pokemon-showdown, commit 7244fe8e28fa8bc4d0809ae30d183c608b62bb2b
-(refsim/SHOWDOWN_COMMIT; upstream Ninjask was pinned to 3a766f2cfb5e51c1e428cfe87d0dba91a8f01640)
+https://github.com/piglor/pokemon-showdown (a fork of https://github.com/smogon/pokemon-showdown), commit 27c735b68cf257c2c0c2d369c098d6a35ce7bdfa
+(refsim/SHOWDOWN_COMMIT; upstream Ninjask was pinned to 3a766f2cfb5e51c1e428cfe87d0dba91a8f01640; the fork is 7244fe8e28fa8bc4d0809ae30d183c608b62bb2b plus two commits, a Revival Blessing fix)
 
 The engine's battle logic is a port of Pokémon Showdown's (the Champions mod
 and the base game it builds on): damage calculation, the action queue, move,

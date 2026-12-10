@@ -24,7 +24,7 @@ spec.loader.exec_module(audit)
 
 import json  # noqa: E402
 
-DEX = json.loads((FIXTURES / "dex-gen9championsvgc2026regmc-7244fe8e.json").read_text())
+DEX = json.loads((FIXTURES / "dex-gen9championsvgc2026regmc-27c735b6.json").read_text())
 
 
 def with_handler(kind: str, event: str) -> dict[str, list[str]]:

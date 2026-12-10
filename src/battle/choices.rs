@@ -450,13 +450,13 @@ impl Battle {
                 return push(SlotChoice::Pass);
             }
             if side.revival[slot] {
-                // Revival Blessing: a fainted teammate, wherever it is; or
-                // a pass, which `JointRule` allows only for a Pokémon that
-                // has no living replacement (`forcedPassesLeft`).
+                // Revival Blessing: a fainted teammate, wherever it is, and
+                // never a pass: the pin's `choosePass` refuses it for a slot
+                // waiting for its revive pick (Areneon #1636).
                 for i in (0..side.mons.len()).filter(|&i| side.mons[i].fainted) {
                     push(SlotChoice::Switch { index: i });
                 }
-                return push(SlotChoice::Pass);
+                return;
             }
             for i in bench() {
                 push(SlotChoice::Switch { index: i });
@@ -886,8 +886,8 @@ const SLOT_OPTIONS_INLINE: usize = 48;
 ///   switch to nothing more (Showdown throws there: such a choice can't be
 ///   sent). The choice is complete when no forced switch is left.
 /// - Revival Blessing's `switch` to a fainted teammate counts as a forced
-///   switch (down to 0) and takes no living replacement, so the reviving
-///   Pokémon may also pass when nobody lives on the bench.
+///   switch (down to 0) and takes no living replacement. The reviving
+///   Pokémon never passes, whatever the bench (`choosePass` refuses it).
 /// - No two parts switch to one Pokémon (two revivals may name the same fainted
 ///   teammate: Showdown never records a revival in `switchIns`), and at most one
 ///   part Mega Evolves.
@@ -907,7 +907,8 @@ impl JointRule {
         for (slot, part) in choice.iter().enumerate() {
             match *part {
                 SlotChoice::Pass if self.must_switch[slot] => {
-                    if passes_left == 0 {
+                    // A reviving slot never passes (`choosePass` refuses it).
+                    if self.reviving[slot] || passes_left == 0 {
                         return false;
                     }
                     passes_left -= 1;
