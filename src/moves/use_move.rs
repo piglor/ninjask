@@ -1162,9 +1162,12 @@ impl Battle {
             self.fail_move(r);
             return Some(false);
         }
-        // Revival Blessing's onTryHit (likewise): a fainted teammate to revive. It has the same shape as Healing Wish's
-        // and, like it, runs after the accuracy step; a `move_outcome` run still applies it here, until a test case exists.
-        if kind == MoveKind::RevivalBlessing && !self.sides[r.0].mons.iter().any(|m| m.fainted) {
+        // Revival Blessing's onTryHit (likewise): a fainted teammate to revive. It has the same shape as Healing Wish's: it runs in
+        // `spreadMoveHit`, after the accuracy step, so a `move_outcome` run does not apply it either.
+        if kind == MoveKind::RevivalBlessing
+            && self.probe_run.is_none()
+            && !self.sides[r.0].mons.iter().any(|m| m.fainted)
+        {
             log_line!(self, "|-fail|{ident}");
             self.attr_move_line(line, "[still]");
             self.run_move_fail(r, last, mv, kind);
