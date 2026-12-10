@@ -2,7 +2,7 @@
 //!
 //! `tests/fixtures/declared/outcome_try_hit.jsonl` holds `move_outcome` queries of Areneon's `probe-outcome/1` builder that the layer
 //! answered differently from the pinned probe (Areneon #1539, #1612), in the form of `outcome.jsonl`: each with the answer the pinned
-//! probe gave. Healing Wish's onTryHit (a Pokémon to switch in) runs in `spreadMoveHit`, after the accuracy step the pinned probe stops at; a side with no bench still passes there. Needs the format export (`common`); skipped without it.
+//! probe gave. Healing Wish's onTryHit (a Pokémon to switch in) runs in `spreadMoveHit`, after the accuracy step the pinned probe stops at; a side with no bench still passes there. Revival Blessing's onTryHit (a fainted teammate to revive) runs there too; a side with none still passes the probe (Areneon #1638). Needs the format export (`common`); skipped without it.
 
 mod common;
 
@@ -46,7 +46,7 @@ fn the_layer_equals_the_probe() {
         }
         n += 1;
     }
-    assert_eq!(n, 2, "the fixture changed size");
+    assert_eq!(n, 7, "the fixture changed size");
     assert!(
         wrong.is_empty(),
         "{} differences:\n{}",
