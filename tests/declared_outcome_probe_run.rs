@@ -37,8 +37,8 @@ fn the_layer_equals_the_probe_in_answer_and_queue_read() {
 /// Armor Tail and Queenly Majesty test `move.priority > 0.1` of the asked move (`onFoeTryMove`, `data/abilities.ts`), which the probe
 /// builds fresh: a Prankster Encore passes them there (`run_try_move` added Prankster's +1). The queries are `prankster-terrain:0`
 /// with Psychic Terrain off and the target's side held by the ability's holder; the control is the same query without Prankster (it
-/// passed before the fix). Dazzling is the same `PriorityBlock` kind but no Reg M-C species of the roster holds it, so the probe
-/// refuses a set with it; the battle-mode guard below covers it. A Quick Guard cannot be set up in a probe run (the query has no
+/// passed before the fix). Dazzling is the same `PriorityBlock` kind but is not in the Reg M-C dex, so neither a probe query nor a
+/// battle can hold it. A Quick Guard cannot be set up in a probe run (the query has no
 /// side condition for it), so only the battle-mode guard pins that edge.
 #[test]
 fn a_priority_blocking_ability_does_not_see_pranksters_boost_in_a_probe_run() {
@@ -183,14 +183,14 @@ fn battle_play_still_blocks_a_prankster_encore_with_quick_guard() {
     );
 }
 
-/// Battle play: Armor Tail, Dazzling and Queenly Majesty stop a Prankster Encore (priority 1 once boosted) aimed at their side.
+/// Battle play: Armor Tail and Queenly Majesty stop a Prankster Encore (priority 1 once boosted) aimed at their side. Dazzling, the
+/// same `PriorityBlock` kind, is not in the Reg M-C dex, so neither a battle nor a probe query can hold it.
 #[test]
 fn battle_play_still_blocks_a_prankster_encore_against_a_priority_blocking_ability() {
     let Some(dex) = dex() else {
         return;
     };
     for (ability, name) in [
-        ("dazzling", "Dazzling"),
         ("armortail", "Armor Tail"),
         ("queenlymajesty", "Queenly Majesty"),
     ] {

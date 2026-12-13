@@ -55,11 +55,12 @@ enum Accuracy {
 }
 
 impl Battle {
-    /// The priority Quick Guard and Psychic Terrain test: the move's, after `ModifyPriority` in
-    /// battle play (`getActionSpeed` writes it into `action.move`). A probe run
+    /// The priority that the `move.priority > 0.1` tests read: Quick Guard and Psychic Terrain
+    /// (`try_hit`), Armor Tail, Dazzling and Queenly Majesty (`run_try_move`). The move's, after
+    /// `ModifyPriority` in battle play (`getActionSpeed` writes it into `action.move`). A probe run
     /// (`move_outcome`) builds the asked move fresh (`getActiveMove`), so it keeps its dex
     /// priority there, as Prankster's Dark immunity is also left out of it (`use_move`).
-    fn try_hit_priority(&self, src: MonRef, mv: &Move) -> i8 {
+    pub(crate) fn probe_priority(&self, src: MonRef, mv: &Move) -> i8 {
         if self.probe_run.is_some() {
             mv.priority
         } else {
@@ -110,7 +111,7 @@ impl Battle {
             return TryHit::Blocked;
         }
         if conds.quick_guard > 0
-            && self.try_hit_priority(src, mv) > 0
+            && self.probe_priority(src, mv) > 0
             && protectable
             && !self.move_bypasses_protect(src, t, mv)
         {
@@ -118,7 +119,7 @@ impl Battle {
             return TryHit::Blocked;
         }
         if self.field.terrain == Some(Terrain::Psychic)
-            && self.try_hit_priority(src, mv) > 0
+            && self.probe_priority(src, mv) > 0
             && mv.target != Target::SelfTarget
             && t.0 != src.0
         {
