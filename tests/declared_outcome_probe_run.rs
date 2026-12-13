@@ -31,6 +31,21 @@ fn dex() -> Option<Arc<Dex>> {
 
 #[test]
 fn the_layer_equals_the_probe_in_answer_and_queue_read() {
+    equals_the_probe("outcome_probe_run.jsonl", 14);
+}
+
+/// Armor Tail and Queenly Majesty test `move.priority > 0.1` of the asked move (`onFoeTryMove`, `data/abilities.ts`), which the probe
+/// builds fresh: a Prankster Encore passes them there (`run_try_move` added Prankster's +1). The queries are `prankster-terrain:0`
+/// with Psychic Terrain off and the target's side held by the ability's holder; the control is the same query without Prankster (it
+/// passed before the fix). Dazzling is the same `PriorityBlock` kind but no Reg M-C species of the roster holds it, so the probe
+/// refuses a set with it; the battle-mode guard below covers it. A Quick Guard cannot be set up in a probe run (the query has no
+/// side condition for it), so only the battle-mode guard pins that edge.
+#[test]
+fn a_priority_blocking_ability_does_not_see_pranksters_boost_in_a_probe_run() {
+    equals_the_probe("outcome_probe_run_priority_block.jsonl", 4);
+}
+
+fn equals_the_probe(file: &str, count: usize) {
     let Some(dex) = dex() else {
         assert!(
             std::env::var_os("NINJASK_REQUIRE_EXPORT").is_none(),
@@ -39,9 +54,9 @@ fn the_layer_equals_the_probe_in_answer_and_queue_read() {
         return;
     };
     let mut p = Prober::new(dex);
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/declared/outcome_probe_run.jsonl"
+    let path = format!(
+        "{}/tests/fixtures/declared/{file}",
+        env!("CARGO_MANIFEST_DIR")
     );
     let text = std::fs::read_to_string(path).expect("the case file");
     let mut wrong: Vec<String> = Vec::new();
@@ -70,7 +85,7 @@ fn the_layer_equals_the_probe_in_answer_and_queue_read() {
         }
         n += 1;
     }
-    assert_eq!(n, 14, "the fixture changed size");
+    assert_eq!(n, count, "the fixture changed size");
     assert!(
         wrong.is_empty(),
         "{} differences:\n{}",
@@ -96,7 +111,13 @@ fn team(mons: &[String]) -> String {
 }
 
 /// Turn one of a battle in which p1a uses Encore (a Status move) on p2a, p2b doing `p2b_move` (its first move).
-fn encore_turn(dex: &Arc<Dex>, user_ability: &str, p2b_move: &str, terrain: bool) -> Vec<String> {
+fn encore_turn(
+    dex: &Arc<Dex>,
+    user_ability: &str,
+    p2a_ability: &str,
+    p2b_move: &str,
+    terrain: bool,
+) -> Vec<String> {
     let a = team(&[
         mon(
             "Whimsicott",
@@ -107,7 +128,7 @@ fn encore_turn(dex: &Arc<Dex>, user_ability: &str, p2b_move: &str, terrain: bool
         mon("Clefable", "magicguard", &IDLE, "F"),
     ]);
     let b = team(&[
-        mon("Snorlax", "thickfat", &IDLE, "M"),
+        mon("Snorlax", p2a_ability, &IDLE, "M"),
         mon("Clefable", "magicguard", &[p2b_move, "BodySlam"], "F"),
     ]);
     let mut battle = Battle::new(dex.clone(), [&a, &b], ["p1", "p2"], 7).unwrap();
@@ -132,15 +153,15 @@ fn battle_play_still_blocks_a_prankster_encore_under_psychic_terrain() {
     let Some(dex) = dex() else {
         return;
     };
-    let log = encore_turn(&dex, "prankster", "Teatime", true);
+    let log = encore_turn(&dex, "prankster", "thickfat", "Teatime", true);
     assert!(
         has(&log, "|-activate|p2a: Snorlax|move: Psychic Terrain"),
         "{log:#?}"
     );
     // The controls: no Prankster (Encore stays at priority 0), and no terrain.
-    let log = encore_turn(&dex, "chlorophyll", "Teatime", true);
+    let log = encore_turn(&dex, "chlorophyll", "thickfat", "Teatime", true);
     assert!(!has(&log, "move: Psychic Terrain"), "{log:#?}");
-    let log = encore_turn(&dex, "prankster", "Teatime", false);
+    let log = encore_turn(&dex, "prankster", "thickfat", "Teatime", false);
     assert!(!has(&log, "move: Psychic Terrain"), "{log:#?}");
 }
 
@@ -150,14 +171,34 @@ fn battle_play_still_blocks_a_prankster_encore_with_quick_guard() {
     let Some(dex) = dex() else {
         return;
     };
-    let log = encore_turn(&dex, "prankster", "QuickGuard", false);
+    let log = encore_turn(&dex, "prankster", "thickfat", "QuickGuard", false);
     assert!(
         has(&log, "|-activate|p2a: Snorlax|move: Quick Guard"),
         "{log:#?}"
     );
-    let log = encore_turn(&dex, "chlorophyll", "QuickGuard", false);
+    let log = encore_turn(&dex, "chlorophyll", "thickfat", "QuickGuard", false);
     assert!(
         !has(&log, "|-activate|p2a: Snorlax|move: Quick Guard"),
         "{log:#?}"
     );
+}
+
+/// Battle play: Armor Tail, Dazzling and Queenly Majesty stop a Prankster Encore (priority 1 once boosted) aimed at their side.
+#[test]
+fn battle_play_still_blocks_a_prankster_encore_against_a_priority_blocking_ability() {
+    let Some(dex) = dex() else {
+        return;
+    };
+    for (ability, name) in [
+        ("dazzling", "Dazzling"),
+        ("armortail", "Armor Tail"),
+        ("queenlymajesty", "Queenly Majesty"),
+    ] {
+        let needle = format!("ability: {name}");
+        let log = encore_turn(&dex, "prankster", ability, "Teatime", false);
+        assert!(has(&log, &needle), "{name}: {log:#?}");
+        // The control: no Prankster, Encore stays at priority 0.
+        let log = encore_turn(&dex, "chlorophyll", ability, "Teatime", false);
+        assert!(!has(&log, &needle), "{name} control: {log:#?}");
+    }
 }
