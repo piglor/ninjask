@@ -55,6 +55,18 @@ enum Accuracy {
 }
 
 impl Battle {
+    /// The priority Quick Guard and Psychic Terrain test: the move's, after `ModifyPriority` in
+    /// battle play (`getActionSpeed` writes it into `action.move`). A probe run
+    /// (`move_outcome`) builds the asked move fresh (`getActiveMove`), so it keeps its dex
+    /// priority there, as Prankster's Dark immunity is also left out of it (`use_move`).
+    fn try_hit_priority(&self, src: MonRef, mv: &Move) -> i8 {
+        if self.probe_run.is_some() {
+            mv.priority
+        } else {
+            self.move_priority(src, mv)
+        }
+    }
+
     /// `TryHit` handlers on the target, in priority order: Psychic Terrain (4), Protect (3).
     /// TryHit at priority 4 (Wide Guard, Quick Guard, Psychic Terrain) or 3
     /// (Protect and its variants). Showdown runs each priority for every
@@ -98,7 +110,7 @@ impl Battle {
             return TryHit::Blocked;
         }
         if conds.quick_guard > 0
-            && self.move_priority(src, mv) > 0
+            && self.try_hit_priority(src, mv) > 0
             && protectable
             && !self.move_bypasses_protect(src, t, mv)
         {
@@ -106,7 +118,7 @@ impl Battle {
             return TryHit::Blocked;
         }
         if self.field.terrain == Some(Terrain::Psychic)
-            && self.move_priority(src, mv) > 0
+            && self.try_hit_priority(src, mv) > 0
             && mv.target != Target::SelfTarget
             && t.0 != src.0
         {
@@ -295,18 +307,21 @@ impl Battle {
         sure: bool,
         drawn: bool,
     ) -> Option<u32> {
-        if sure {
-            return None;
-        }
         match base {
             Accuracy::Sure => None,
-            Accuracy::Fixed(a) => Some(a),
+            Accuracy::Fixed(a) => (!sure).then_some(a),
             Accuracy::Stages(a0) => {
+                // `hitStepAccuracy` runs ModifyAccuracy (Zoom Lens reads the queue) before the
+                // bypasses (Toxic from a Poison type, a move on the user, No Guard): the read
+                // happens, and its note is made, whether or not the move then always hits.
+                let mut a = self.item_accuracy(r, t, mv, a0, drawn);
+                if sure {
+                    return None;
+                }
                 let mut boost = self.accuracy_stage(r, t) as i32;
                 if !self.ignores_evasion(r, mv) {
                     boost = (boost - self.evasion_stage(r, t) as i32).clamp(-6, 6);
                 }
-                let mut a = self.item_accuracy(r, t, mv, a0, drawn);
                 if boost > 0 {
                     a = a * (3 + boost as u32) / 3;
                 } else if boost < 0 {
