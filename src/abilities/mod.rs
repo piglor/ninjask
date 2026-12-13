@@ -1117,7 +1117,7 @@ impl Battle {
         if hs.len() > 1 {
             self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.1, &b.1));
         }
-        let priority = self.move_priority(src, mv);
+        let priority = self.probe_priority(src, mv);
         let unblockable = matches!(mv.target, Target::FoeSide)
             || (mv.target == Target::All
                 && !matches!(mv.id.as_str(), "perishsong" | "flowershield" | "rototiller"));
