@@ -19,6 +19,7 @@ pub(crate) enum HitHandler {
     Rattled(MonRef),
     RockyHelmet(MonRef),
     AirBalloon(MonRef),
+    WeaknessPolicy(MonRef),
     PoisonTouch(MonRef),
     CursedBody(MonRef),
     ToxicDebris(MonRef),
@@ -99,6 +100,9 @@ impl Battle {
                 Some(ItemKind::AirBalloon) => {
                     handlers.push((u64::MAX, i, HitHandler::AirBalloon(t)))
                 }
+                Some(ItemKind::WeaknessPolicy) => {
+                    handlers.push((u64::MAX, i, HitHandler::WeaknessPolicy(t)))
+                }
                 _ => {}
             }
             if self.has_ability(src, AbilityKind::PoisonTouch) {
@@ -164,6 +168,15 @@ impl Battle {
                         log_line!(self, "|-enditem|{ti}|Air Balloon");
                         self.mon_mut(t).item = None;
                         self.run_after_use_item(t);
+                    }
+                }
+                HitHandler::WeaknessPolicy(t) => {
+                    // `!move.damage && !move.damageCallback && typeMod > 0`: a fixed-damage
+                    // move leaves no type effectiveness in the hit data.
+                    if self.item_kind(t) == Some(ItemKind::WeaknessPolicy)
+                        && self.active_move.super_effective.contains(&t)
+                    {
+                        self.use_item(t);
                     }
                 }
                 HitHandler::PoisonTouch(t) => {

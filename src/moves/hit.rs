@@ -1220,6 +1220,7 @@ impl Battle {
     pub(crate) fn begin_damaging_move(&mut self, mv: &Move, smart: bool) {
         let m = &mut self.active_move;
         m.crit.clear();
+        m.super_effective.clear();
         m.hit_damage.clear();
         m.total_damage = 0;
         m.multihit = mv.multihit.is_some();
@@ -1261,6 +1262,14 @@ impl Battle {
         self.active_move.crit.retain(|&x| x != t);
         if crit {
             self.active_move.crit.push(t);
+        }
+    }
+
+    /// `getDamage`'s `moveHit.typeMod` for this target (only whether it is above 0).
+    pub(crate) fn note_hit_type_mod(&mut self, t: MonRef, type_mod: i32) {
+        self.active_move.super_effective.retain(|&x| x != t);
+        if type_mod > 0 {
+            self.active_move.super_effective.push(t);
         }
     }
 

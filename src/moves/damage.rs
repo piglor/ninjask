@@ -433,6 +433,7 @@ impl Battle {
         let base = self.damage_base(src, tgt, mv, kind, move_type, type_changed, crit);
         let roll = self.rng.random_damage(16);
         let mods = self.damage_mods(src, tgt, mv, kind, move_type, crit, spread, roll);
+        self.note_hit_type_mod(tgt, mods.type_mod);
         modify_damage(base, &mods)
     }
 
