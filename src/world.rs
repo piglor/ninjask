@@ -553,7 +553,9 @@ impl<'a> Builder<'a> {
             }
         }
         mon.last_move = m.last_move;
-        // `lastMoveUsed` is not observed: the type of the last move stands in for it.
+        // `lastMoveUsed` is not observed: the type of the last move stands in for it. An approximation: Conversion 2
+        // should read the type of the move as it was used, which differs for a called move (Metronome, Copycat),
+        // for a type a ModifyType effect changed, and is `None` here when there is no `last_move`.
         mon.last_move_used_type = m.last_move.map(|id| dex.mv(id).type_);
         mon.is_active = m.slot.is_some() && m.slot == Some(position) || (position < 2 && m.fainted);
         if !mon.is_active || mon.fainted {

@@ -150,6 +150,8 @@ pub struct Item {
     pub is_berry: bool,
     /// Fling's base power with this item (0 if it can't be flung).
     pub fling_power: u16,
+    /// The status Fling inflicts with this item (`fling.status` of the export: Light Ball, Poison Barb, Flame Orb, Toxic Orb).
+    pub fling_status: Option<Status>,
     pub callbacks: Vec<String>,
     pub nums: Vec<(String, f64)>,
     pub core_ref: bool,
@@ -680,6 +682,7 @@ impl Dex {
                 mega_stone,
                 is_berry: it["isBerry"].as_bool().unwrap_or(false),
                 fling_power: it["fling"]["basePower"].as_u64().unwrap_or(0) as u16,
+                fling_status: it["fling"]["status"].as_str().and_then(Status::from_id).filter(|s| *s != Status::None),
                 callbacks: strings(&it["callbacks"]),
                 nums: nums_of(it),
                 core_ref: it["coreRef"].as_bool().unwrap_or(false),
