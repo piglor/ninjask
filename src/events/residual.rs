@@ -104,6 +104,8 @@ pub(crate) enum HandlerKind {
     HungerSwitch(MonRef),
     /// Opportunist (order 29, subOrder 7).
     Opportunist(MonRef),
+    /// Slow Start (order 28, subOrder 2).
+    SlowStart(MonRef),
 }
 
 /// Volatiles that are in the residual phase only for their duration.
@@ -406,6 +408,7 @@ impl Battle {
             AbilityKind::HungerSwitch => Some((HandlerKind::HungerSwitch(r), 29, 7)),
             AbilityKind::Hydration => Some((HandlerKind::Hydration(r), 5, 3)),
             AbilityKind::Moody => Some((HandlerKind::Moody(r), 28, 2)),
+            AbilityKind::SlowStart => Some((HandlerKind::SlowStart(r), 28, 2)),
             AbilityKind::Healer => Some((HandlerKind::Healer(r), 5, 3)),
             AbilityKind::CudChew => Some((HandlerKind::CudChew(r), 28, 2)),
             AbilityKind::Harvest => Some((HandlerKind::Harvest(r), 28, 2)),
@@ -1004,6 +1007,20 @@ impl Battle {
                     return Some(false);
                 }
                 self.moody(r);
+                false
+            }
+            HandlerKind::SlowStart(r) => {
+                let m = self.mon(r);
+                // A replaced ability (its state is gone) skips the handler; a
+                // suppressed one (Gastro Acid) does nothing, but fieldEvent's
+                // faint check still follows it.
+                if m.fainted || !m.is_active || self.raw_ability_kind(r) != AbilityKind::SlowStart {
+                    return None;
+                }
+                if !self.has_ability(r, AbilityKind::SlowStart) {
+                    return Some(false);
+                }
+                self.slow_start_residual(r);
                 false
             }
             HandlerKind::Healer(r) => {
