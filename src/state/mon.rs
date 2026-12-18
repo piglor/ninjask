@@ -435,6 +435,8 @@ pub struct Mon {
     pub stats_raised_this_turn: bool,
     /// Showdown `statsLoweredThisTurn`: a boost lowered a stat this turn. Lash Out.
     pub stats_lowered_this_turn: bool,
+    /// Showdown `bondTriggered`: Battle Bond has boosted once; kept through switching, for the battle.
+    pub bond_triggered: bool,
 
     // Position and switching
     /// Index in the side's current Pokémon order (Showdown `position`).

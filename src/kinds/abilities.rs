@@ -305,8 +305,8 @@ pub enum AbilityKind {
     KeenEye,
     /// It can poison Steel and Poison types.
     Corrosion,
-    /// Greninja-Bond's boost after a KO, Greninja-Ash's Water Shuriken: both
-    /// need a forme the format never has, so it does nothing here.
+    /// Greninja-Bond's boost after a KO, once per battle; Greninja-Ash's Water
+    /// Shuriken needs a forme the format never has, so it does nothing here.
     BattleBond,
     /// Levitate, and +best stat per Pokémon fainted by its moves.
     Eelevate,
