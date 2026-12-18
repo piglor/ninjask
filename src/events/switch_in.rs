@@ -4,7 +4,7 @@
 use crate::battle::Small;
 use crate::battle::{Battle, MonRef};
 use crate::dex::types::*;
-use crate::kinds::{AbilityKind, AbsorbEffect, EffectRef};
+use crate::kinds::{AbilityKind, EffectRef};
 
 impl Battle {
     /// Priority of an ability's switch-in (`onStart`) handler, if it has one.
@@ -192,14 +192,7 @@ impl Battle {
     pub(crate) fn ability_on_end(&mut self, r: MonRef) {
         // singleEvent('End'): Mold Breaker doesn't suppress it.
         match self.raw_ability_kind(r) {
-            AbilityKind::Absorb {
-                effect: AbsorbEffect::FlashFire,
-                ..
-            } if self.mon(r).vol.flash_fire => {
-                self.mon_mut(r).vol.flash_fire = false;
-                let ident = self.ident(r);
-                log_line!(self, "|-end|{ident}|ability: Flash Fire|[silent]");
-            }
+            // Champions Flash Fire has no `onEnd`: its volatile stays until `clearVolatile`.
             AbilityKind::Unburden => self.mon_mut(r).vol.unburden = false,
             AbilityKind::Unnerve => self.mon_mut(r).ability_state.unnerved = Some(false),
             AbilityKind::SupremeOverlord => self.supreme_overlord_on_end(r),
