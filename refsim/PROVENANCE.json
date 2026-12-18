@@ -235,7 +235,8 @@
     },
     "tool_files": {
       "refsim/export_banner.js": "dd0d5492743fc0132a7baff12a110f7e794b55a57522c09e16fc56d0b4908d12",
-      "refsim/export_format.js": "21e4c7e27bb3fff83fb60b38553efc0b1166efb99a992685939001b91f8ff927",
+      "refsim/export_format.js": "06f9a6651f6a5c9d2d09f7cebe8ec507d571a197fbc4bd9039ba050ff6fd70cb",
+      "refsim/move_flag_scan.js": "7044905dfa17a9bbaf38e2fc56d2958ef7a0eb5e525f66e1741909d5f78b829e",
       "refsim/package.json": "f0f7ba239fa46fd4e973fc40e7a88d6daca4d55ed67fe83f1d23101fbf6dbf26",
       "refsim/showdown_path.js": "72f410216902cedec4eba25766c3ed19f814450d38e4060e417fe5c1f1bbe6b8",
       "refsim/source_files.js": "0e65ddd321f5ddc401945029b9041709d81f84414332a922e64f1b550ba456eb"

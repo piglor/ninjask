@@ -65,6 +65,7 @@ FORMATS = (
 TOOL_FILES = (
     "refsim/export_banner.js",
     "refsim/export_format.js",
+    "refsim/move_flag_scan.js",
     "refsim/showdown_path.js",
     "refsim/source_files.js",
     "refsim/package.json",
