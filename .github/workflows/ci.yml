@@ -69,8 +69,8 @@ jobs:
       - name: Build Pokémon Showdown at the pinned commit
         run: ./scripts/setup_showdown.sh
 
-      - name: Export the Reg M-C format
-        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc')"
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
 
       - name: Format and lint
         run: |
@@ -81,7 +81,7 @@ jobs:
       - name: Rust tests
         env:
           NINJASK_REQUIRE_EXPORT: "1"
-        run: cargo test --release --locked
+        run: cargo test --release --locked --no-fail-fast
 
       - name: Provenance (the pin, the export tool, every exported format and the Showdown sources)
         run: .venv/bin/python scripts/repin.py provenance check
@@ -149,8 +149,8 @@ jobs:
       - name: Build Pokémon Showdown at the pinned commit
         run: ./scripts/setup_showdown.sh
 
-      - name: Export the Reg M-C format
-        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc')"
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
 
       - name: Reference mode, synthetic teams (1500 games)
         run: .venv/bin/python scripts/check_reference.py --synthetic --games 1500 --workers 4
