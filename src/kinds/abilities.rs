@@ -356,6 +356,8 @@ pub enum AbilityKind {
     Costar,
     /// Slow Start: Attack and Speed halved for its first five turns.
     SlowStart,
+    /// Color Change: takes the type of a damaging move that hit it.
+    ColorChange,
     Unsupported,
 }
 
@@ -616,6 +618,7 @@ impl AbilityKind {
             "download" => Download,
             "costar" => Costar,
             "slowstart" => SlowStart,
+            "colorchange" => ColorChange,
             _ => Unsupported,
         }
     }
