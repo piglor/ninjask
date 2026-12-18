@@ -645,10 +645,14 @@ impl Battle {
 
     fn can_switch(&self, s: usize) -> bool {
         let side = &self.sides[s];
-        side.mons
-            .iter()
-            .enumerate()
-            .any(|(i, m)| i >= side.n_active && !m.fainted)
+        // `possibleSwitches`: a Pokémon already queued to switch in is not one.
+        side.mons.iter().enumerate().any(|(i, m)| {
+            i >= side.n_active
+                && !m.fainted
+                && !self.queue.iter().any(|a| {
+                    matches!(a.kind, ActionKind::Switch { side: qs, target, .. } if qs == s && target == i)
+                })
+        })
     }
 
     /// Showdown `getStat(stat, unboosted=false, unmodified=false)` for battle stats.
