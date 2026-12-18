@@ -10,13 +10,13 @@ use std::sync::Arc;
 use ninjask::battle::log::Viewer;
 use ninjask::{Battle, Dex};
 
-const GRENINJA: &str = "Greninja-Bond||sitrusberry|battlebond|aerialace,protect|Hardy||M|||50|";
+const GRENINJA: &str = "Greninja-Bond||choiceband|battlebond|aerialace,protect|Adamant||M|||50|";
 const BENCH: &str = "Snorlax||sitrusberry|thickfat|protect,recover|Careful||M|||50|]\
                      Clefable||sitrusberry|magicguard|protect,recover|Bold||F|||50|]\
                      Umbreon||sitrusberry|synchronize|protect,recover|Calm||M|||50|";
-const FOE_A: &str = "Snorlax||sitrusberry|thickfat|recover,protect|Careful||M|||5|";
-const FOE_B: &str = "Slowbro||sitrusberry|oblivious|recover,protect|Calm||M|||5|";
-const SPARE: &str = "Umbreon||sitrusberry|synchronize|recover,protect|Calm||M|||50|";
+const FOE_A: &str = "Whimsicott|||prankster|teatime,detect|Hardy||M|||50|";
+const FOE_B: &str = "Venusaur|||chlorophyll|teatime,detect|Hardy||M|||50|";
+const SPARE: &str = "Umbreon|||synchronize|teatime,detect|Calm||M|||50|";
 
 const BOND: &str = "|-ability|p1a: Greninja|Battle Bond|boost";
 const ACTIVATE: &str = "|-activate|p1a: Greninja|ability: Battle Bond";
@@ -40,12 +40,14 @@ fn lines(b: &Battle) -> Vec<String> {
 #[test]
 fn a_ko_with_a_move_boosts_atk_spa_spe_in_showdowns_order() {
     let Some(mut b) = start() else { return };
-    b.choose(0, "move 1 1, move 1").unwrap();
-    b.choose(1, "move 1, move 1").unwrap();
+    for _ in 0..2 {
+        b.choose(0, "move 1 1, move 1").unwrap();
+        b.choose(1, "move 1, move 1").unwrap();
+    }
     let log = lines(&b);
     let faint = log
         .iter()
-        .position(|l| l == "|faint|p2a: Snorlax")
+        .position(|l| l == "|faint|p2a: Whimsicott")
         .expect("the foe faints");
     assert_eq!(
         log[faint + 1..faint + 6],
@@ -63,14 +65,18 @@ fn a_ko_with_a_move_boosts_atk_spa_spe_in_showdowns_order() {
 #[test]
 fn it_triggers_once_per_battle() {
     let Some(mut b) = start() else { return };
-    b.choose(0, "move 1 1, move 1").unwrap();
-    b.choose(1, "move 1, move 1").unwrap();
+    for _ in 0..2 {
+        b.choose(0, "move 1 1, move 1").unwrap();
+        b.choose(1, "move 1, move 1").unwrap();
+    }
     b.choose(1, "switch 3, pass").unwrap();
-    b.choose(0, "move 1 2, move 1").unwrap();
-    b.choose(1, "move 1, move 1").unwrap();
+    for _ in 0..2 {
+        b.choose(0, "move 1 2, move 1").unwrap();
+        b.choose(1, "move 1, move 1").unwrap();
+    }
     let log = lines(&b);
     assert_eq!(
-        log.iter().filter(|l| *l == "|faint|p2b: Slowbro").count(),
+        log.iter().filter(|l| *l == "|faint|p2b: Venusaur").count(),
         1,
         "{log:#?}"
     );

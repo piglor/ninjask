@@ -76,8 +76,8 @@ def play(cr, t1, t2, steps, seed, capsys):
     return [line for line in lines if line.startswith("|")]
 
 
-def mon(species, ability, moves, level=50, item="sitrusberry"):
-    return f"{species}||{item}|{ability}|{','.join(moves)}|Hardy||M|||{level}|"
+def mon(species, ability, moves, item="", nature="Hardy"):
+    return f"{species}||{item}|{ability}|{','.join(moves)}|{nature}||M|||50|"
 
 
 def team(*mons):
@@ -86,14 +86,14 @@ def team(*mons):
 
 PREVIEW = "team 1234"
 IDLE = ("Recover", "Protect")
-GRENINJA = mon("Greninja-Bond", "battlebond", ("AerialAce", "Protect", "Teatime", "Detect"))
+SPENT = ("Teatime", "Detect")
 BENCH = (mon("Snorlax", "thickfat", IDLE), mon("Clefable", "magicguard", IDLE), mon("Umbreon", "synchronize", IDLE))
-# Level 5 foes: one Aerial Ace knocks either out.
+# Two Aerial Aces from a Choice Band Adamant Greninja-Bond knock out a Grass type (Whimsicott, Venusaur).
 FOES = team(
-    mon("Snorlax", "thickfat", IDLE, level=5),
-    mon("Slowbro", "oblivious", IDLE, level=5),
-    mon("Umbreon", "synchronize", IDLE),
-    mon("Weavile", "pressure", IDLE),
+    mon("Whimsicott", "prankster", SPENT),
+    mon("Venusaur", "chlorophyll", SPENT),
+    mon("Umbreon", "synchronize", SPENT),
+    mon("Weavile", "pressure", SPENT),
 )
 MINE = team(GRENINJA, *BENCH)
 BOND = "|-ability|p1a: Greninja|Battle Bond|boost"
@@ -106,8 +106,8 @@ REPLACE = (r"switch 3", r"pass")
 
 @needs_showdown
 def test_a_ko_with_a_move_boosts_atk_spa_spe(cr, capsys):
-    log = play(cr, MINE, FOES, [PREVIEW, PREVIEW, HIT_A, IDLE_FOES], 1, capsys)
-    faint = log.index("|faint|p2a: Snorlax")
+    log = play(cr, MINE, FOES, [PREVIEW, PREVIEW, HIT_A, IDLE_FOES, HIT_A, IDLE_FOES], 1, capsys)
+    faint = log.index("|faint|p2a: Whimsicott")
     assert log[faint + 1 : faint + 6] == [
         BOND,
         "|-boost|p1a: Greninja|atk|1",
@@ -119,9 +119,9 @@ def test_a_ko_with_a_move_boosts_atk_spa_spe(cr, capsys):
 
 @needs_showdown
 def test_it_triggers_once_per_battle(cr, capsys):
-    script = [PREVIEW, PREVIEW, HIT_A, IDLE_FOES, REPLACE, HIT_B, IDLE_FOES]
+    script = [PREVIEW, PREVIEW, HIT_A, IDLE_FOES, HIT_A, IDLE_FOES, REPLACE, HIT_B, IDLE_FOES, HIT_B, IDLE_FOES]
     log = play(cr, MINE, FOES, script, 2, capsys)
-    assert "|faint|p2b: Slowbro" in log
+    assert "|faint|p2b: Venusaur" in log
     assert log.count(ACTIVATE) == 1
     assert log.count(BOND) == 1
 
