@@ -158,25 +158,9 @@ pub fn team_problems(dex: &Dex, packed: &str) -> Result<Vec<String>, String> {
         if let Support::Unsupported(why) = ability_support(dex, s.ability) {
             out.push(why);
         }
-        if let Some(item) = s.item {
-            let base = &dex.species(s.species).name;
-            let mega = dex
-                .item(item)
-                .mega_stone
-                .iter()
-                .find(|(b, _)| b == base)
-                .and_then(|(_, m)| dex.species_id(m));
-            if let Some(mega) = mega {
-                let ability = dex
-                    .species(mega)
-                    .abilities
-                    .first()
-                    .and_then(|(_, a)| dex.ability_id(a));
-                if let Some(a) = ability {
-                    if let Support::Unsupported(why) = ability_support(dex, a) {
-                        out.push(format!("mega {why}"));
-                    }
-                }
+        if let Some(a) = crate::dex::team::mega_ability(dex, s) {
+            if let Support::Unsupported(why) = ability_support(dex, a) {
+                out.push(format!("mega {why}"));
             }
         }
     }

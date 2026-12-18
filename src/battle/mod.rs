@@ -28,7 +28,9 @@ use std::sync::Arc;
 
 use arrayvec::ArrayVec;
 
-use crate::dex::team::{champions_max_pp, champions_stats, open_sheet, parse_packed, MonSet};
+use crate::dex::team::{
+    champions_max_pp, champions_stats, open_sheet, parse_packed, refuse_unported, MonSet,
+};
 use crate::dex::types::*;
 use crate::dex::Dex;
 use crate::kinds::AbilityKind;
@@ -283,6 +285,8 @@ impl Battle {
     ) -> Result<Battle, String> {
         let a = parse_packed(&dex, teams[0])?;
         let b = parse_packed(&dex, teams[1])?;
+        refuse_unported(&dex, &a)?;
+        refuse_unported(&dex, &b)?;
         Ok(Battle::from_sets_rng(dex, [&a, &b], names, rng))
     }
 
