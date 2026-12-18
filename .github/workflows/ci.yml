@@ -7,7 +7,7 @@ name: CI
 #      cargo test --release, after the format export, which the tests that
 #      play battles read (they skip without it), all with --locked;
 #   2. the behaviour fingerprint on the fixture teams (2000 games), which
-#      must print 91fb64fa6e58900a (README, "Run the checks");
+#      must print 1d2b384e1a263774 (README, "Run the checks");
 #   3. the exports and the Showdown sources are what refsim/PROVENANCE.json says (the
 #      pin, the export tool, a hash of every bundled format, and of every Showdown
 #      source file those formats load and every sim/ file);
@@ -92,7 +92,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           cargo run --release --locked --example fingerprint -- data/derived/format/gen9championsvgc2026regmc.json tests/fixtures/regmc_teams.txt 2000 | tee fingerprint.txt
-          grep -qx "fingerprint 91fb64fa6e58900a" fingerprint.txt
+          grep -qx "fingerprint 1d2b384e1a263774" fingerprint.txt
 
       - name: Exact agreement with Showdown (200 synthetic games)
         if: ${{ !cancelled() }}
@@ -183,8 +183,12 @@ jobs:
   # synthetic and real teams, the chaos teams in three mixes, refused and repeated choices,
   # and the protocol tracker. Every check compares the two simulators after every input.
   fidelity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [reference, chaos-1, chaos-2, pairs, choices, md-items]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -216,52 +220,53 @@ jobs:
         run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
 
       - name: Reference mode, synthetic teams (1500 games)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'reference' }}
         run: .venv/bin/python scripts/check_reference.py --synthetic --games 1500 --workers 4
 
       - name: Reference mode, real teams (400 games)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'reference' }}
         run: .venv/bin/python scripts/check_reference.py --pool pools/vgcpastes-regmc.txt --games 400 --workers 4
 
       - name: Reference mode, the entities of the last pin sync (500 games each)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'reference' }}
         run: |
           .venv/bin/python scripts/check_reference.py --synthetic --require noretreat --games 500 --workers 4
           .venv/bin/python scripts/check_reference.py --synthetic --require revivalblessing --games 500 --workers 4
 
-      - name: Chaos teams (600 games in each of three mixes, two seeds)
-        if: ${{ !cancelled() }}
+      - name: Chaos teams (600 games in each of three mixes, one seed per part)
+        if: ${{ !cancelled() && startsWith(matrix.part, 'chaos-') }}
         run: |
-          for seed in 1 2; do
-            for mix in chaos wide mixed; do
-              .venv/bin/python scripts/check_chaos.py --games 600 --seed "$seed" --mix "$mix" --workers 4
-            done
+          seed="${PART#chaos-}"
+          for mix in chaos wide mixed; do
+            .venv/bin/python scripts/check_chaos.py --games 600 --seed "$seed" --mix "$mix" --workers 4
           done
+        env:
+          PART: ${{ matrix.part }}
 
       - name: Pairs of trapping, switching and Revival Blessing mechanics (1224 games)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'pairs' }}
         # Only ids the engine supports: an unsupported one kills the pool's worker and the run hangs (docs/repin.md).
         run: .venv/bin/python scripts/check_pairs.py --ids noretreat,revivalblessing,meanlook,block,spiritshackle,jawlock,octolock,batonpass,shedtail,ingrain,firespin,whirlpool,uturn,partingshot,imprison,trick,suckerpunch,pollenpuff --games-per-pair 8 --seed 7 --workers 4
 
       - name: Refused, repeated and replaced choices (300 games)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'choices' }}
         run: .venv/bin/python scripts/check_choices.py --games 300 --workers 4
 
       - name: Protocol tracker (100 games)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'choices' }}
         run: .venv/bin/python scripts/check_tracker.py --games 100
 
       # The items new to Regulation M-D, on the M-D export. Other parts of the sync that are still open
       # make games of that format diverge, so these two do not fail the job: read their output.
       - name: Reference mode, the items new to Regulation M-D (1000 games)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'md-items' }}
         continue-on-error: true
         env:
           NINJASK_FORMAT: gen9championsvgc2026regmd
         run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require choiceband,choicespecs,assaultvest,flameorb,toxicorb,weaknesspolicy,adrenalineorb --games 1000 --workers 4
 
       - name: Pairs of the items new to Regulation M-D with the mechanics they meet
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'md-items' }}
         continue-on-error: true
         env:
           NINJASK_FORMAT: gen9championsvgc2026regmd

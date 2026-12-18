@@ -131,9 +131,7 @@ impl Battle {
             let can_out = (0..side.n_active)
                 .filter(|&i| self.force_switch[s][i])
                 .count();
-            let can_in = (side.n_active..side.mons.len())
-                .filter(|&i| !side.mons[i].fainted)
-                .count();
+            let can_in = self.possible_switches(s);
             forced_switches = can_out.min(can_in);
             forced_passes = can_out - forced_switches;
         }
@@ -148,7 +146,8 @@ impl Battle {
             sent: None,
             cant_undo: false,
             mega: false,
-            switch_ins: Vec::new(),
+            // `clearChoice`: the Pokémon already queued to switch in count as chosen (`queue.getSwitches`).
+            switch_ins: self.queued_switch_targets(s),
             forced_switches_left: forced_switches,
             forced_passes_left: forced_passes,
             reveals: Vec::new(),

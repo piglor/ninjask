@@ -383,7 +383,7 @@ mod tests {
 
     fn dex() -> Dex {
         Dex::from_json(include_str!(
-            "../../tests/fixtures/areneon/dex-gen9championsvgc2026regmc-27c735b6.json"
+            "../../tests/fixtures/areneon/dex-gen9championsvgc2026regmc-a2eddd7d.json"
         ))
         .unwrap()
     }

@@ -11,7 +11,7 @@ named in `tests/fixtures/areneon/SOURCE.json` or later, with its Showdown submod
 run by type stripping, no build step). Never point any of it at private teams: the recordings use the synthetic dev and
 training splits of a dataset made with a public key.
 
-The format export every check loads is `tests/fixtures/areneon/dex-gen9championsvgc2026regmc-27c735b6.json`, made with
+The format export every check loads is `tests/fixtures/areneon/dex-gen9championsvgc2026regmc-a2eddd7d.json`, made with
 `node refsim/export_format.js gen9championsvgc2026regmc` on that checkout (the exporter refuses another commit, see
 `docs/repin.md`).
 
@@ -52,7 +52,7 @@ fails, and the comparisons above have to be run again before the manifest is rew
 
 ```sh
 # the 3,200 recorded battles (needs the recordings made by record_battles.ts and record_draws.cjs)
-python scripts/check_recorded.py --dex tests/fixtures/areneon/dex-gen9championsvgc2026regmc-27c735b6.json \
+python scripts/check_recorded.py --dex tests/fixtures/areneon/dex-gen9championsvgc2026regmc-a2eddd7d.json \
     --draws rl-500-0.draws.jsonl.gz,... rl-500-0.jsonl.gz ...
 # fresh requests against the TypeScript reference
 python scripts/areneon/dump_requests.py pool-packed.txt 3600 0 \

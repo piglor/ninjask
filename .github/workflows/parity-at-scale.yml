@@ -6,7 +6,7 @@ name: Parity at scale
 # play every range, synthetic teams (every supported move, item and ability)
 # and the VGCPastes tournament teams in pools/. The summary job adds up every
 # shard, writes a table to the run's summary page, and fails if any game
-# diverged or any shard is missing. The defaults play 1,000,000 games.
+# diverged or any shard is missing. The defaults play 200,000 games (50 shards of 2,000 per pool, on normal runners, each under 20 minutes).
 
 on:
   workflow_dispatch:
@@ -15,8 +15,15 @@ on:
         description: "Shards per pool, each on its own runner (1-128)"
         default: "50"
       games:
-        description: "Games per shard"
-        default: "10000"
+        description: "Games per shard (about four per second on a normal runner: keep a shard under 20 minutes)"
+        default: "2000"
+      format:
+        description: "The format to play"
+        type: choice
+        options:
+          - gen9championsvgc2026regmc
+          - gen9championsvgc2026regmd
+        default: gen9championsvgc2026regmc
       seed:
         description: "Seed for teams and choices (empty: this run's id)"
         default: ""
@@ -26,7 +33,7 @@ permissions:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       seed: ${{ steps.plan.outputs.seed }}
@@ -51,8 +58,10 @@ jobs:
 
   shard:
     needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NINJASK_FORMAT: ${{ inputs.format }}
     strategy:
       fail-fast: false
       matrix:
@@ -85,8 +94,8 @@ jobs:
       - name: Build Pokémon Showdown at the pinned commit
         run: ./scripts/setup_showdown.sh
 
-      - name: Export the Reg M-C format
-        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc')"
+      - name: Export the format
+        run: .venv/bin/python -c "import ninjask, os; ninjask.load(os.environ['NINJASK_FORMAT'])"
 
       - name: Play the shard in both simulators and compare
         env:
@@ -123,7 +132,7 @@ jobs:
   summary:
     needs: [plan, shard]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

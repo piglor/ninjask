@@ -436,7 +436,7 @@ function replay(msg) {
 		} else if (type === 'show-openteamsheets') {
 			battle.showOpenTeamSheets();
 		} else if (type === 'p1' || type === 'p2') {
-			battle.choose(type, rest);
+			battle.choose(type, replayChoice(battle, type, rest));
 		} else if (type === 'forcelose') {
 			battle.lose(rest);
 		} else if (type === 'version' || type === 'version-origin' || type === 'chat') {
@@ -455,6 +455,22 @@ function replay(msg) {
 		states: msg.states ? states : undefined,
 		spectator: msg.logs ? rec.logs.spectator : undefined,
 	};
+}
+
+/**
+ * A choice of an input log as the replay submits it. Showdown logs a committed choice as it was typed
+ * (`move phantomforce` for a Pokémon locked into its move); a request offers a locked Pokémon's move without a
+ * target, which `Side.chooseMove` then reads as a move needing one in doubles and refuses. The locked Pokémon's only
+ * move is `move 1`: the same action, accepted.
+ */
+function replayChoice(battle, sideId, input) {
+	const side = battle.getSide(sideId);
+	return input.split(',').map((part, i) => {
+		const text = part.trim();
+		const mon = side.active[i];
+		if (/^move [a-z0-9]+$/.test(text) && !/^move \d+$/.test(text) && mon && (mon.getLockedMove() || mon.getSemiLockedMove())) return 'move 1';
+		return text;
+	}).join(', ');
 }
 
 /** Re-roll the next turn from the current state under different seeds. */
