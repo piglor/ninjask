@@ -9,7 +9,7 @@ set -euo pipefail
 
 ENGINE="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ENGINE/python/ninjask/data"
-FORMATS="gen9championsvgc2026regmc gen9championsvgc2026regmcots gen9championsvgc2026regmb gen9championsdoublescustomgame"
+FORMATS="gen9championsvgc2026regmd gen9championsvgc2026regmc gen9championsvgc2026regmcots gen9championsvgc2026regmb gen9championsdoublescustomgame"
 
 mkdir -p "$OUT/formats"
 for f in $FORMATS; do
