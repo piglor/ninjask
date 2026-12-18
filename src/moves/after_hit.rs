@@ -233,7 +233,10 @@ impl Battle {
         {
             return;
         }
-        let ty = self.active_move.used_type.map_or(mv.type_, |(_, used)| used);
+        let ty = self
+            .active_move
+            .used_type
+            .map_or(mv.type_, |(_, used)| used);
         if ty == NO_TYPE
             || Some(ty) == self.dex.ids.types.typeless
             || self.has_type_of(t, ty)
@@ -247,7 +250,10 @@ impl Battle {
         }
         self.set_type(t, [ty, NO_TYPE]);
         let (ti, name) = (self.ident(t), self.dex.type_names[ty as usize].clone());
-        log_line!(self, "|-start|{ti}|typechange|{name}|[from] ability: Color Change");
+        log_line!(
+            self,
+            "|-start|{ti}|typechange|{name}|[from] ability: Color Change"
+        );
         // The Curse glitch: on the right-hand Pokémon of a doubles side, a Curse it
         // will still use points at its ally.
         if self.sides[t.0].n_active == 2 && self.mon(t).position == 1 && !self.mon(t).fainted {

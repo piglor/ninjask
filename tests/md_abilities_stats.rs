@@ -57,7 +57,11 @@ fn damage(dex: &Arc<Dex>, species: &str, ability: &str, mv: &str, poisoned: bool
     let target = &battle.sides[1].mons[0];
     let before = target.hp as u32;
     // A spread move has no target to choose.
-    let first = if mv == "HyperVoice" { "move 1" } else { "move 1 1" };
+    let first = if mv == "HyperVoice" {
+        "move 1"
+    } else {
+        "move 1 1"
+    };
     battle.choose(0, &format!("{first}, move 1")).unwrap();
     battle.choose(1, "move 1, move 1").unwrap();
     before - battle.sides[1].mons[0].hp as u32
