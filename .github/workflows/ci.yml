@@ -167,7 +167,8 @@ jobs:
           status=0
           for id in magmastorm thundercage crushgrip conversion conversion2 doodle orderup lusterpurge mistball dragonenergy; do
             echo "::group::$id"
-            .venv/bin/python scripts/check_reference.py --synthetic --require "$id" --games 1000 --workers 4 || status=1
+            # A hung worker (an unsupported id, an engine panic) ends the move's run instead of the job's.
+            timeout 900 .venv/bin/python scripts/check_reference.py --synthetic --require "$id" --games 1000 --workers 4 || status=1
             echo "::endgroup::"
           done
           exit $status
