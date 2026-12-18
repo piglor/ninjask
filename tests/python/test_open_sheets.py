@@ -16,7 +16,7 @@ from ninjask.refsim import RefSim, seed_from_int
 FORMAT = "gen9championsvgc2026regmcbo3"
 NAMES = ("p1", "p2")
 TEAMS = FIXTURE_POOL.read_text().splitlines()
-PAIRS = [(0, 1), (2, 3), (4, 5), (1, 0)]
+PAIRS = [(0, 1), (2, 3), (1, 2), (3, 0)]
 
 pytestmark = pytest.mark.skipif(
     not (SHOWDOWN_DIR / "dist").exists(),
