@@ -170,6 +170,8 @@ fn declare_facts(
     }
     if let Some(last) = last_move {
         m.last_move = last;
+        // `lastMoveUsed` is not declared: the type of the last move stands in for it (as in the projection).
+        m.last_move_used_type = last.map(|id| dex.mv(id).type_);
     }
     Ok(())
 }

@@ -46,14 +46,9 @@ impl Battle {
             self.active_move.fling = Some((item, r));
         } else if matches!(it.id.as_str(), "mentalherb" | "whiteherb") {
             self.active_move.fling = Some((item, r));
-        } else if it.id == "lightball" {
-            m.secondaries.push(sec(None, Some(Status::Par), None));
-        } else if it.id == "poisonbarb" {
-            m.secondaries.push(sec(None, Some(Status::Psn), None));
-        } else if it.id == "flameorb" {
-            m.secondaries.push(sec(None, Some(Status::Brn), None));
-        } else if it.id == "toxicorb" {
-            m.secondaries.push(sec(None, Some(Status::Tox), None));
+        } else if let Some(status) = it.fling_status {
+            // The item's own `fling.status` (Light Ball, Poison Barb, Flame Orb, Toxic Orb).
+            m.secondaries.push(sec(None, Some(status), None));
         } else if it.id == "kingsrock" {
             // ModifyMove ran first: King's Rock added its own 10% flinch.
             m.secondaries.push(sec(Some(10), None, Some("flinch")));

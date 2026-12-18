@@ -186,16 +186,27 @@ impl Battle {
         }
     }
 
+    /// Flash Fire has no `onEnd` in this format's data (Champions Reg M-C onward): its volatile is
+    /// permanent until `clearVolatile`, and its boost needs no ability. Read from the export.
+    pub(crate) fn flash_fire_permanent(&self) -> bool {
+        use crate::dex::Handlers;
+        self.dex
+            .ability_id("flashfire")
+            .is_some_and(|a| !self.dex.ability(a).has_callback("onEnd"))
+    }
+
     /// An ability's `onEnd` when it is replaced (Mega Evolution, Skill Swap,
     /// Transform) or switched out: Flash Fire and Unburden drop their
     /// volatiles, Air Lock and Cloud Nine stop suppressing the weather.
     pub(crate) fn ability_on_end(&mut self, r: MonRef) {
         // singleEvent('End'): Mold Breaker doesn't suppress it.
         match self.raw_ability_kind(r) {
+            // Where the ability has an `onEnd` (the regulations before Reg M-C's Flash Fire, which
+            // is permanent: no `onEnd`) the volatile ends with it.
             AbilityKind::Absorb {
                 effect: AbsorbEffect::FlashFire,
                 ..
-            } if self.mon(r).vol.flash_fire => {
+            } if self.mon(r).vol.flash_fire && !self.flash_fire_permanent() => {
                 self.mon_mut(r).vol.flash_fire = false;
                 let ident = self.ident(r);
                 log_line!(self, "|-end|{ident}|ability: Flash Fire|[silent]");
@@ -372,7 +383,7 @@ mod tests {
 
     fn dex() -> Dex {
         Dex::from_json(include_str!(
-            "../../tests/fixtures/areneon/dex-gen9championsvgc2026regmc-27c735b6.json"
+            "../../tests/fixtures/areneon/dex-gen9championsvgc2026regmc-a2eddd7d.json"
         ))
         .unwrap()
     }

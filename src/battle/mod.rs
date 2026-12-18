@@ -659,16 +659,28 @@ impl Battle {
         self.can_switch(s)
     }
 
-    fn can_switch(&self, s: usize) -> bool {
+    /// The team slots of side `s` that a queued switch action brings in (`queue.getSwitches(side)`).
+    pub(crate) fn queued_switch_targets(&self, s: usize) -> Vec<usize> {
+        self.queue
+            .iter()
+            .filter_map(|a| match a.kind {
+                ActionKind::Switch { side, target, .. } if side == s => Some(target),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// `possibleSwitches(side).length`: the benched Pokémon that are not fainted and not already queued to switch in.
+    pub(crate) fn possible_switches(&self, s: usize) -> usize {
         let side = &self.sides[s];
-        // `possibleSwitches`: a Pokémon already queued to switch in is not one.
-        side.mons.iter().enumerate().any(|(i, m)| {
-            i >= side.n_active
-                && !m.fainted
-                && !self.queue.iter().any(|a| {
-                    matches!(a.kind, ActionKind::Switch { side: qs, target, .. } if qs == s && target == i)
-                })
-        })
+        let queued = self.queued_switch_targets(s);
+        (side.n_active..side.mons.len())
+            .filter(|&i| !side.mons[i].fainted && !queued.contains(&i))
+            .count()
+    }
+
+    fn can_switch(&self, s: usize) -> bool {
+        self.possible_switches(s) > 0
     }
 
     /// Showdown `getStat(stat, unboosted=false, unmodified=false)` for battle stats.

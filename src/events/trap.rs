@@ -73,30 +73,8 @@ impl Battle {
         if draw && all.len() > 1 {
             self.speed_sort_by(&mut all, compare_mod);
         }
-        let ty = self.types_of(r);
-        let immune = ty
-            .iter()
-            .any(|&t| self.dex.type_immune_to_effect(t, "trapped"));
-        // Each handler that calls tryTrap() runs runStatusImmunity('trapped'):
-        // unless the type is immune (a Ghost), an Immunity event whose sort
-        // draws when two of its handlers tie.
-        if draw && !immune {
-            let v = &self.mon(r).vol;
-            let calls = usize::from(
-                v.partial_trap > 0 && v.partial_trap_source.is_some_and(|s| self.source_active(s)),
-            ) + usize::from(v.ingrain)
-                + usize::from(v.trapped.is_some() || v.trapped_free)
-                + usize::from(v.octolock.is_some_and(|s| self.mon(s).is_active))
-                + usize::from(self.field.fairy_lock > 0)
-                + if self.has_ability(r, AbilityKind::ShadowTag) {
-                    0
-                } else {
-                    tags.len()
-                };
-            for _ in 0..calls {
-                self.event_sort(crate::dex::events::Event::Immunity, r, None, &[]);
-            }
-        }
+        let immune = self.trapping_immune_mon(r);
+        // `tryTrap()` checks `runTrappingImmunity` (a Ghost): no Immunity event, so no sort.
         let own_tag = self.has_ability(r, AbilityKind::ShadowTag);
         if !tags.is_empty() && !own_tag && !immune {
             self.mon_mut(r).trapped = Trapped::Hidden;
@@ -180,9 +158,17 @@ impl Battle {
         }
     }
 
+    /// Showdown `runTrappingImmunity()` is false for the Pokémon: it is a Ghost type.
+    pub(crate) fn trapping_immune_mon(&self, r: MonRef) -> bool {
+        self.types_of(r)
+            .iter()
+            .any(|&t| self.dex.trapping_immune(t))
+    }
+
     /// `addVolatile('trapped', source, move, 'trapper')`: fails for a
-    /// fainted target or source, one already trapped and a Ghost (`trapped`
-    /// immunity, silently). Then TryAddVolatile, the start, and the source's
+    /// fainted target or source and one already trapped. A Ghost type is not immune to the
+    /// volatile (it is never trapped: `tryTrap`); the moves that trap check
+    /// `runTrappingImmunity` themselves. Then TryAddVolatile, the start, and the source's
     /// linked `trapper` (with its own TryAddVolatile when it is new).
     pub(crate) fn add_trapped(&mut self, t: MonRef, src: MonRef) -> bool {
         if self.mon(t).hp == 0
@@ -192,13 +178,9 @@ impl Battle {
         {
             return false;
         }
-        if self
-            .types_of(t)
-            .iter()
-            .any(|&x| self.dex.type_immune_to_effect(x, "trapped"))
-        {
-            return false;
-        }
+        // `addVolatile` runs `runStatusImmunity('trapped')`: the Immunity event's sort, as in
+        // `add_trapped_free`.
+        self.event_sort(crate::dex::events::Event::Immunity, t, None, &[]);
         self.try_add_volatile_sort(t);
         self.mon_mut(t).vol.trapped = Some(src);
         let ti = self.ident(t);
@@ -212,20 +194,12 @@ impl Battle {
 
     /// `addVolatile('trapped')` with no source link, as No Retreat's start
     /// calls it on its own user (Champions, Showdown d12b9c1e9): fails for a
-    /// Pokémon with no HP, one that already has the volatile (it has no
-    /// `onRestart`) and a Ghost (`trapped` immunity, silently: a No Retreat
-    /// move has no `status`, so no `-immune`). Then the Immunity event's
+    /// Pokémon with no HP and one that already has the volatile (it has no
+    /// `onRestart`); a Ghost gets it too. Then the Immunity event's
     /// sort, `TryAddVolatile`, and the start's `-activate`. No `trapper`
     /// volatile is linked.
     pub(crate) fn add_trapped_free(&mut self, t: MonRef) -> bool {
         if self.mon(t).hp == 0 || self.mon(t).vol.trapped.is_some() || self.mon(t).vol.trapped_free
-        {
-            return false;
-        }
-        if self
-            .types_of(t)
-            .iter()
-            .any(|&x| self.dex.type_immune_to_effect(x, "trapped"))
         {
             return false;
         }

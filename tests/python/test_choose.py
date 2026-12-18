@@ -122,7 +122,12 @@ def test_a_part_may_be_left_to_the_fainted_slot(d, teams):
                     if len(fainted) == 1 and parts[fainted[0]] == "pass":
                         short = parts[1 - fainted[0]]
                         probe = battle.copy()
-                        probe.choose(side, short)  # not "Incomplete choice"
+                        # A part may be left to the fainted slot: the answer is never "Incomplete choice". A move that
+                        # Imprison hides in the request (`disabled: 'hidden'`) is refused when chosen, as in Showdown.
+                        try:
+                            probe.choose(side, short)
+                        except ValueError as e:
+                            assert "Incomplete choice" not in str(e) and "Unavailable choice" in str(e), e
                         seen += 1
                 try:
                     battle.choose(side, rng.choice(options))

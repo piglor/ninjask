@@ -357,7 +357,9 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
         moves,
         vol,
         last_move: v["lastMove"].as_str().and_then(|m| dex.move_id(m)),
-        // The projection has no `lastMoveUsed`: the type of its last move stands in for it.
+        // The projection has no `lastMoveUsed`: the type of its last move stands in for it. An approximation: Conversion 2
+        // should read the type of the move as it was used, which differs for a called move (Metronome, Copycat),
+        // for a type a ModifyType effect changed, and is `None` here when there is no `last_move`.
         last_move_used_type: v["lastMove"]
             .as_str()
             .and_then(|m| dex.move_id(m))

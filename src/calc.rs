@@ -1089,9 +1089,10 @@ pub fn sample_games(
         let t1 = &teams[rng.random(teams.len() as u32) as usize];
         let t2 = &teams[rng.random(teams.len() as u32) as usize];
         // A team the engine does not play has no games to sample.
-        let Ok(mut b) = Battle::from_sets(dex.clone(), [t1, t2], ["p1", "p2"], rng.next_u64())
-        else {
-            continue;
+        let mut b = match Battle::from_sets(dex.clone(), [t1, t2], ["p1", "p2"], rng.next_u64()) {
+            Ok(b) => b,
+            Err(e) if crate::dex::team::is_unported_refusal(&e) => continue,
+            Err(e) => panic!("the sample teams do not start a battle: {e}"),
         };
         b.log_enabled = false;
         b.damage_samples = Some(Box::default());
