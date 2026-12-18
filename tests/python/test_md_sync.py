@@ -199,5 +199,5 @@ def test_parental_bond_does_not_double_a_one_hit_ko_move(capsys):
     for seed in range(1, 13):
         log = _scenario(own, foe, ("move 1 1 mega", "move 1 1", "move 1"), seed, capsys, turns=8)
         assert not any(line.startswith("|-hitcount|") for line in log), log
-        hits += any(line.startswith("|move|p1a: Kangaskhan-Mega|Guillotine") for line in log)
+        hits += any(line.startswith("|move|p1a: Kangaskhan|Guillotine") for line in log)
     assert hits > 0

@@ -682,7 +682,10 @@ impl Dex {
                 mega_stone,
                 is_berry: it["isBerry"].as_bool().unwrap_or(false),
                 fling_power: it["fling"]["basePower"].as_u64().unwrap_or(0) as u16,
-                fling_status: it["fling"]["status"].as_str().and_then(Status::from_id).filter(|s| *s != Status::None),
+                fling_status: it["fling"]["status"]
+                    .as_str()
+                    .and_then(Status::from_id)
+                    .filter(|s| *s != Status::None),
                 callbacks: strings(&it["callbacks"]),
                 nums: nums_of(it),
                 core_ref: it["coreRef"].as_bool().unwrap_or(false),

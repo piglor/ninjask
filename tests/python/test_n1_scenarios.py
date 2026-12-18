@@ -53,26 +53,24 @@ def test_every_hint_that_is_reachable_in_the_format_has_a_scenario():
         "Skill Swap does not announce the abilities of the Pok\u00e9mon when used between allies.",
         "Rising Voltage's BP doubled on grounded target.",
         "Psychic Terrain doesn't affect airborne Pok\u00e9mon.",
-        "A switch failed because the Pok\u00e9mon trying to switch in is already in.",
         "In Gen 7, Stockpile keeps track of how many times it successfully altered each stat individually.",
     }
     assert hints == {"|-hint|" + h for h in expected}
 
 
-def test_a_queued_switch_follows_its_pokemon_when_another_switch_moves_it():
+def test_the_pokemon_whose_switch_is_still_queued_cannot_be_chosen_again():
     """The switch queued for slot B names Clefable; the forced switch of Emergency Exit, answered in the middle of the
-    switch phase, brings Clefable in at slot A and sends Golisopod to Clefable's place in the side's order. The queued
-    switch must still name Clefable (it is in: a hint, and slot B stays as it was), not Golisopod, who is on the bench
-    now (it used to switch him in again)."""
+    switch phase, may not name Clefable (`clearChoice` counts the queued switches as chosen): Showdown refuses it
+    ("can only switch in once"), and the engine too, leaving slot B as it was and no switch of Golisopod behind."""
     row, _ = next(c for c in CASES if c[0]["id"] == "switchin-already-in-emergency-exit")
     batch = ninjask.Batch(dex(), 1, names=("p1", "p2"), channels=True)
     batch.reset(0, row["packed"]["p1"], row["packed"]["p2"], row["seed"])
-    for c in row["choices"]:
-        batch.choose([(0, ("p1", "p2").index(c["player"]), c["choice"])])
+    flags = [batch.choose([(0, ("p1", "p2").index(c["player"]), c["choice"])])[0] & 1 for c in row["choices"]]
+    assert flags[-1] == 1 and not any(flags[:-1])
     log = batch.channel(0, "omniscient")
-    hint = log.index("|-hint|A switch failed because the Pok\u00e9mon trying to switch in is already in.")
-    assert not any(line.startswith("|switch|p1b: Golisopod") for line in log[hint:])
-    assert [l for l in log[hint - 6 : hint] if l.startswith("|switch|p1a: Clefable")], "Clefable came in at slot A first"
+    assert not any("switch failed" in line for line in log)
+    emergency_exit = log.index("|-activate|p1a: Golisopod|ability: Emergency Exit")
+    assert not any(line.startswith("|switch|p1b: Golisopod") for line in log[emergency_exit:])
 
 
 def _update_request(channel):
