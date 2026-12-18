@@ -274,6 +274,13 @@ impl Battle {
                 let y = (100 * (100 * x) + 2047) / 4096;
                 ((y / 100) as u32).max(1)
             }
+            // Same as Hard Press with 120 in place of 100.
+            MoveKind::CrushGrip => {
+                let t = self.mon(tgt);
+                let x = t.hp as u64 * 4096 / t.maxhp.max(1) as u64;
+                let y = (120 * (100 * x) + 2047) / 4096;
+                ((y / 100) as u32).max(1)
+            }
             MoveKind::PowerTrip => {
                 let up: u32 = self
                     .mon(src)
@@ -433,6 +440,7 @@ impl Battle {
         let base = self.damage_base(src, tgt, mv, kind, move_type, type_changed, crit);
         let roll = self.rng.random_damage(16);
         let mods = self.damage_mods(src, tgt, mv, kind, move_type, crit, spread, roll);
+        self.note_hit_type_mod(tgt, mods.type_mod);
         modify_damage(base, &mods)
     }
 

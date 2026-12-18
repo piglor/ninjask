@@ -239,6 +239,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         moves,
         vol: Volatiles::default(),
         last_move: None,
+        last_move_used_type: None,
         last_move_target_loc: 0,
         move_this_turn_result: None,
         move_last_turn_result: None,
@@ -1191,6 +1192,19 @@ impl Battle {
         for f in self.foes_of(r) {
             if self.mon(f).vol.imprison {
                 keys.push(ModHandler::new(0, self.mon(f).speed, 2));
+            }
+        }
+        // The holder's item (Assault Vest) is collected even where its holder ignores it.
+        if let Some(i) = m.item {
+            if let Some(p) = self.dex.item_handlers[i as usize].priority(
+                crate::dex::events::Event::DisableMove,
+                crate::dex::events::Role::Own,
+            ) {
+                keys.push(ModHandler::new(
+                    p,
+                    m.speed,
+                    crate::abilities::SUB_ORDER_ITEM,
+                ));
             }
         }
         // Gravity's `onDisableMove` (a pseudo-weather: no speed, subOrder 5) is in the list too; it

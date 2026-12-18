@@ -109,6 +109,11 @@ impl Battle {
             EffectRef::Move(mv) if st == Status::Slp => {
                 format!("|[from] move: {}", self.dex.mv(mv).name)
             }
+            // Flame Orb's burn and Toxic Orb's bad poison name the item (`brn` and `tox`
+            // `onStart` test `sourceEffect.id`).
+            EffectRef::Item(i) if matches!(st, Status::Brn | Status::Tox) => {
+                format!("|[from] item: {}", self.dex.item(i).name)
+            }
             _ => String::new(),
         };
         log_line!(self, "|-status|{ti}|{}{suffix}", st.id());

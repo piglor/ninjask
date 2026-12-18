@@ -404,6 +404,10 @@ pub struct Mon {
     pub moves: Vec<MoveSlot>,
     pub vol: Volatiles,
     pub last_move: Option<MoveId>,
+    /// The type of the last move the Pokémon used, after `ModifyType` (Showdown
+    /// `lastMoveUsed.type`; Conversion 2 reads it). Unlike `last_move` it is also set by a move
+    /// another one called, and by one that failed. Cleared when the Pokémon leaves the field.
+    pub last_move_used_type: Option<TypeId>,
     /// Target location of the last move (Showdown `lastMoveTargetLoc`).
     pub last_move_target_loc: i8,
     /// Showdown `moveThisTurnResult` / `moveLastTurnResult`: `Some(true)`
