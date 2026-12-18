@@ -144,6 +144,40 @@ pub fn parse_packed(dex: &Dex, packed: &str) -> Result<Vec<MonSet>, String> {
     Ok(out)
 }
 
+/// The ability a set has after Mega Evolving, when it holds its Mega Stone.
+pub(crate) fn mega_ability(dex: &Dex, set: &MonSet) -> Option<AbilityId> {
+    let item = set.item?;
+    let base = &dex.species(set.species).name;
+    let mega = dex
+        .item(item)
+        .mega_stone
+        .iter()
+        .find(|(b, _)| b == base)
+        .and_then(|(_, m)| dex.species_id(m))?;
+    let (_, ability) = dex.species(mega).abilities.first()?;
+    dex.ability_id(ability)
+}
+
+/// A team the engine refuses to play, whatever else is supported: Commander
+/// (a Tatsugiri that hides inside its Dondozo) is not ported, and a battle
+/// that left it out would play a different game from Showdown's. The caller
+/// routes such a battle to Showdown. Dondozo alone, and Order Up with no
+/// commanding Tatsugiri, are not refused.
+pub fn refuse_unported(dex: &Dex, sets: &[MonSet]) -> Result<(), String> {
+    let Some(commander) = dex.ability_id("commander") else {
+        return Ok(());
+    };
+    for s in sets {
+        if s.ability == commander || mega_ability(dex, s) == Some(commander) {
+            return Err(format!(
+                "unsupported ability commander ({}): the engine does not simulate Commander",
+                dex.species(s.species).name
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Stats under the Champions formula (Showdown `data/mods/champions/scripts.ts`
 /// `statModify` without Level Clause Mod): HP = base + points + 75; others
 /// = (base + points + 20), then the nature's x1.1 / x0.9 with 16-bit truncation.

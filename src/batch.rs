@@ -30,7 +30,7 @@ use std::collections::HashMap;
 use crate::battle::{Battle, Team};
 use crate::candidates::{Candidate, CandidateError};
 use crate::channel::Channel;
-use crate::dex::team::parse_packed;
+use crate::dex::team::{parse_packed, refuse_unported};
 use crate::dex::Dex;
 use crate::encode;
 use crate::rng::{Draw, Rng, Seed};
@@ -202,7 +202,9 @@ impl Batch {
         if let Some(t) = self.teams.get(packed) {
             return Ok(t.clone());
         }
-        let team = Arc::new(Team::new(&self.dex, &parse_packed(&self.dex, packed)?));
+        let sets = parse_packed(&self.dex, packed)?;
+        refuse_unported(&self.dex, &sets)?;
+        let team = Arc::new(Team::new(&self.dex, &sets));
         if self.teams.len() >= TEAM_CACHE {
             self.teams.clear();
         }
