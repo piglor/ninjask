@@ -257,9 +257,13 @@ impl Battle {
             self.add_self_volatile(r, v);
         }
         if mv.force_switch {
+            let mut failed: Vec<MonRef> = Vec::new();
             for &t in hit.iter().filter(|t| !blocked.contains(t)) {
-                self.force_switch_target(r, t);
+                if self.force_switch_target(r, t, true) {
+                    failed.push(t);
+                }
             }
+            hit.retain(|t| !failed.contains(t));
         }
         // A substitute's null, a failure and NOT_FAIL (Heal Pulse at full HP)
         // all drop the target from targetsCopy (no gotAttacked).
@@ -313,19 +317,31 @@ impl Battle {
 
     /// The forceSwitch step (Roar, Dragon Tail): mark the target to be
     /// dragged out after the action, unless Guard Dog or Suction Cups hold it.
-    pub(super) fn force_switch_target(&mut self, src: MonRef, t: MonRef) {
+    ///
+    /// A status move whose target the Commander volatiles hold fails (`runEvent('DragOut')` is
+    /// `false`, not `null`): `-fail` and `[still]`, and the result is `true` (the move failed on `t`).
+    pub(super) fn force_switch_target(&mut self, src: MonRef, t: MonRef, status: bool) -> bool {
         if self.mon(t).hp == 0 || self.mon(src).hp == 0 || !self.can_switch_side(t.0) {
-            return;
+            return false;
+        }
+        if status && self.commander_traps(t) {
+            self.fail_move(src);
+            return true;
         }
         if self.drag_out_blocked(t) {
-            return;
+            return false;
         }
         self.mon_mut(t).force_switch_flag = true;
+        false
     }
 
     /// `runEvent('DragOut')`: Guard Dog and Suction Cups, then Ingrain, hold
     /// the Pokémon in place (each announcing itself).
     pub(crate) fn drag_out_blocked(&mut self, t: MonRef) -> bool {
+        // `commanding` and `commanded` (priority 2) refuse before every other handler.
+        if self.commander_traps(t) {
+            return true;
+        }
         if matches!(
             self.ability_kind(t),
             crate::kinds::AbilityKind::GuardDog | crate::kinds::AbilityKind::SuctionCups
@@ -931,7 +947,7 @@ impl Battle {
             MoveKind::BatonPass => {
                 // onHit fails (NOT_FAIL) with nothing to switch to; then
                 // selfSwitch makes the move fail.
-                if !self.can_switch_side(r.0) {
+                if !self.can_switch_side(r.0) || self.is_commanded(r) {
                     self.fail_move(r);
                     return false;
                 }
@@ -1307,7 +1323,7 @@ impl Battle {
     pub(crate) fn shed_tail(&mut self, r: MonRef, t: MonRef, mv: &Move) -> bool {
         let ti = self.ident(t);
         let m = self.mon(t);
-        if !self.can_switch_side(r.0) {
+        if !self.can_switch_side(r.0) || self.is_commanded(r) {
             log_line!(self, "|-fail|{ti}");
             return false;
         }

@@ -21,6 +21,8 @@ enum SwitchInHandler {
     Hazard(crate::state::AHazard),
     /// Opportunist's `onAnySwitchIn` (priority -3).
     Opportunist,
+    /// Commander's `onAnySwitchIn` (priority -2).
+    Commander,
     /// A handler of the dex the engine has no effect for (Choice Scarf's `onStart`, an ability
     /// that acts elsewhere): it sorts, and counts, and does nothing.
     Inert,
@@ -168,6 +170,8 @@ impl Battle {
             ) {
                 let kind = if self.raw_ability_kind(r) == AbilityKind::Opportunist {
                     SwitchInHandler::Opportunist
+                } else if self.raw_ability_kind(r) == AbilityKind::Commander {
+                    SwitchInHandler::Commander
                 } else {
                     SwitchInHandler::Inert
                 };
@@ -214,6 +218,7 @@ impl Battle {
                 },
                 SwitchInHandler::WhiteHerb => self.white_herb_check(r),
                 SwitchInHandler::Opportunist => self.opportunist_release(r),
+                SwitchInHandler::Commander => self.commander_on_any_switch_in(r),
                 SwitchInHandler::ToxicSpikes => self.toxic_spikes_switch_in(r),
                 SwitchInHandler::StealthRock => self.stealth_rock_switch_in(r),
                 SwitchInHandler::HealingWish => self.healing_wish_on_switch_in(r),

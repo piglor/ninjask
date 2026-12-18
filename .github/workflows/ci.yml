@@ -179,6 +179,57 @@ jobs:
         timeout-minutes: 25
         run: .venv/bin/python scripts/check_pairs.py --ids magmastorm,thundercage,crushgrip,conversion,conversion2,doodle,orderup,skillswap,roleplay,entrainment,gastroacid,trick,substitute,protect,imprison,meanlook,firespin --games-per-pair 8 --seed 7 --workers 4
 
+  # Commander and Order Up against Showdown at the pin: reference mode on teams built around them
+  # (1000 synthetic games, a Tatsugiri and a Dondozo on one team), then the pairs of the Tatsugiri line,
+  # Dondozo and the moves that target.
+  md-commander:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      NINJASK_FORMAT: gen9championsvgc2026regmd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # pinned: rust-toolchain.toml
+        with:
+          toolchain: 1.97.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the package
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e '.[test]'
+
+      - name: Build Pokémon Showdown at the pinned commit
+        run: ./scripts/setup_showdown.sh
+
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
+
+      - name: Reference mode, Commander and Order Up (1000 games)
+        if: ${{ !cancelled() }}
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require commander,orderup --games 1000 --workers 4 --show 40
+
+      - name: Reference mode, a Tatsugiri that commands its Dondozo (1000 games)
+        if: ${{ !cancelled() }}
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require "commander&orderup" --games 1000 --workers 4 --show 40
+
+      - name: Pairs of the Tatsugiri line, Dondozo and the targeting moves
+        if: ${{ !cancelled() }}
+        timeout-minutes: 25
+        run: .venv/bin/python scripts/check_pairs.py --ids commander,orderup,stormdrain,muddywater,surf,earthquake,rockslide,icywind,dragondarts,perishsong,helpinghand,batonpass,outrage,protect,intimidate,followme --games-per-pair 8 --seed 7 --workers 4
+
   # A larger comparison with Showdown at the pin (10 to 15 minutes): reference mode on
   # synthetic and real teams, the chaos teams in three mixes, refused and repeated choices,
   # and the protocol tracker. Every check compares the two simulators after every input.

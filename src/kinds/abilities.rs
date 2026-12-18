@@ -342,6 +342,8 @@ pub enum AbilityKind {
     Stench,
     /// Tangled Feet: x0.5 accuracy against it while it is confused.
     TangledFeet,
+    /// Commander: a Tatsugiri with an active Dondozo ally hides inside it.
+    Commander,
     Unsupported,
 }
 
@@ -595,6 +597,7 @@ impl AbilityKind {
             "steadfast" => Steadfast,
             "stench" => Stench,
             "tangledfeet" => TangledFeet,
+            "commander" => Commander,
             _ => Unsupported,
         }
     }

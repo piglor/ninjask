@@ -104,7 +104,7 @@ impl Battle {
 
     /// The user of a self-switching move will switch out after the move.
     pub(crate) fn set_self_switch(&mut self, r: MonRef, move_id: MoveId) {
-        if self.mon(r).hp > 0 && self.can_switch_side(r.0) {
+        if self.mon(r).hp > 0 && !self.is_commanded(r) && self.can_switch_side(r.0) {
             let m = self.mon_mut(r);
             m.switch_flag = true;
             m.switch_from_move = Some(move_id);
@@ -228,6 +228,9 @@ impl Battle {
         }
         // Not when it's already being forced out (Circle Throw, Dragon Tail).
         if !self.can_switch_side(t.0) || self.mon(t).force_switch_flag {
+            return;
+        }
+        if self.commander_traps(t) {
             return;
         }
         if self
@@ -489,6 +492,12 @@ impl Battle {
         target: MonRef,
         kind: MoveKind,
     ) {
+        if kind == MoveKind::OrderUp {
+            let id = self.dex.ids.moves.order_up;
+            if let Some(id) = id {
+                self.order_up_after_move(r, id);
+            }
+        }
         if kind == MoveKind::FellStinger && (self.mon(target).fainted || self.mon(target).hp == 0) {
             let mut b = [0i8; 7];
             b[Boost::Atk as usize] = 3;

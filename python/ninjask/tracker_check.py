@@ -41,7 +41,7 @@ ANNOUNCED = {
     "mustrecharge", "twoturnmove", "glaiverush", "healblock", "substitute", "destinybond", "curse", "attract",
     "stockpile1", "stockpile2", "stockpile3", "charge", "gastroacid", "noretreat", "octolock", "powertrick", "uproar",
     "torment", "syrupbomb", "aquaring", "ingrain", "partiallytrapped", "magnetrise", "smackdown", "saltcure",
-    "dragoncheer", "focusenergy", "minimize", "endure",
+    "dragoncheer", "focusenergy", "minimize", "endure", "commanding", "commanded",
 }
 
 # Volatiles of a fixed length: turns left = length - turns since they started.
@@ -120,7 +120,7 @@ def compare_trapped(key: str, m: dict, t: dict, side: dict, foe: dict, foe_view:
     if derived == truth:
         if derived and counts is not None:
             # What trapped it, for the coverage of a run.
-            for v in sorted({"trapped", "ingrain", "noretreat", "partiallytrapped", "octolock"} & set(m["volatiles"])) or ["shadowtag_or_fairylock"]:
+            for v in sorted({"trapped", "ingrain", "noretreat", "partiallytrapped", "octolock", "commanding", "commanded"} & set(m["volatiles"])) or ["shadowtag_or_fairylock"]:
                 counts["trap_via_" + v] += 1
         return []
     if derived:

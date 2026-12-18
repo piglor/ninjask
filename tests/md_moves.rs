@@ -1,7 +1,7 @@
 //! The moves Regulation M-D brings back are simulated: each has a ported handler, or is generic.
 //! Needs the Regulation M-D export (`data/derived/format/`, see `common`); skipped without it.
 //! The behaviour itself is compared with Showdown by `scripts/check_reference.py` (CI job
-//! `md-moves`); Order Up's boost branch needs Commander, whose teams are refused.
+//! `md-moves`, and `md-commander` for Order Up's boost).
 
 mod common;
 
@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use ninjask::dex::support::{move_support, team_problems};
 use ninjask::dex::types::Support;
-use ninjask::{Battle, Dex};
+use ninjask::Dex;
 
 /// Ported with a handler of their own.
 const IMPLEMENTED: [&str; 8] = [
@@ -53,22 +53,8 @@ fn the_new_moves_are_simulated() {
 }
 
 #[test]
-fn order_up_without_a_commanding_tatsugiri_is_supported_and_a_commander_is_refused() {
+fn order_up_and_a_commander_team_are_supported() {
     let Some(dex) = setup() else { return };
     assert_eq!(team_problems(&dex, DONDOZO), Ok(Vec::new()));
-    // The boost branch (`pokemon.volatiles['commanded']`) is unreachable: Commander never starts.
-    let other = std::fs::read_to_string(format!(
-        "{}/tests/fixtures/regmc_teams.txt",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("the fixture teams");
-    let other = other
-        .lines()
-        .find(|l| !l.trim().is_empty())
-        .expect("a team");
-    let team = format!("{DONDOZO}]{TATSUGIRI}");
-    let Err(err) = Battle::new(dex.clone(), [team.as_str(), other], ["p1", "p2"], 1) else {
-        panic!("a Commander team is refused");
-    };
-    assert!(err.contains("commander"), "{err}");
+    assert_eq!(team_problems(&dex, TATSUGIRI), Ok(Vec::new()));
 }
