@@ -1,0 +1,107 @@
+name: Re-record the Areneon fixtures
+
+# Records, at the Showdown commit in refsim/SHOWDOWN_COMMIT, what only Areneon's tooling can make
+# (tests/fixtures/areneon/README.md): the golden choice corpus (`choices/*.json`, `choices-packed.json`), the battles
+# `rerecord_rows.py` left out (played again with Areneon's runner and reference enumerator, their draws recorded with
+# record_draws.cjs) and SOURCE.json. The files are uploaded as the artifact `areneon-fixtures`, to be committed by hand
+# after review. Nothing is pushed from here. Run it from the branch that holds this file (--ref).
+
+on:
+  workflow_dispatch:
+    inputs:
+      areneon_ref:
+        description: "Areneon commit whose tooling and enumerator are used (a full SHA)"
+        required: true
+        default: "8139ec2213aafa38451aa33a4b51d2451d72878d"
+      battles:
+        description: "ids of the battles to play again, space separated"
+        required: true
+        default: "rl-2000-b:1274 pf-500-b:419 illusion-200:75 pf-500-a:232 rl-2000-a:1131 rl-2000-a:821 ua-500-a:132 ua-500-b:440"
+      gap:
+        description: "id of the battle that goes to gaps.jsonl.gz"
+        required: true
+        default: "illusion-200:149"
+      old_rows_commit:
+        description: "ninjask commit whose fixtures still hold the old rows of those ids"
+        required: true
+        default: "7ae1609^"
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: piglor/areneon
+          ref: ${{ inputs.areneon_ref }}
+          path: areneon-src
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build Pokémon Showdown at the pinned commit
+        run: NINJASK_SHOWDOWN="$PWD/third_party/pokemon-showdown" ./scripts/setup_showdown.sh
+
+      - name: Point Areneon at that Showdown and install its packages
+        run: |
+          pin=$(tr -d '[:space:]' < refsim/SHOWDOWN_COMMIT)
+          test "$(git -C third_party/pokemon-showdown rev-parse HEAD)" = "$pin"
+          rm -rf areneon-src/vendor/pokemon-showdown
+          ln -s "$PWD/third_party/pokemon-showdown" areneon-src/vendor/pokemon-showdown
+          sed -i "s/^export const PINNED_SHOWDOWN_COMMIT = \".*\";/export const PINNED_SHOWDOWN_COMMIT = \"$pin\";/" areneon-src/packages/showdown-bridge/src/engine.ts
+          grep -n '^export const PINNED_SHOWDOWN_COMMIT' areneon-src/packages/showdown-bridge/src/engine.ts
+          npm install -g pnpm@10
+          (cd areneon-src && pnpm install --frozen-lockfile --ignore-scripts)
+
+      - name: Golden choice corpus
+        run: |
+          (cd areneon-src && node packages/showdown-bridge/scripts/capture-choices.ts)
+          corpus=areneon-src/fixtures/showdown/gen9championsvgc2026regmc/choices
+          ls "$corpus" | wc -l
+          rm -f tests/fixtures/areneon/choices/*.json
+          cp "$corpus"/*.json tests/fixtures/areneon/choices/
+          NINJASK_SHOWDOWN="$PWD/third_party/pokemon-showdown" node scripts/areneon/pack_cases.cjs tests/fixtures/areneon/choices > tests/fixtures/areneon/choices-packed.json
+          python scripts/areneon/write_source_manifest.py areneon-src HEAD tests/fixtures/areneon/choices
+
+      - name: Battles with the reference enumerator
+        run: |
+          old=$RUNNER_TEMP/old-rows.jsonl.gz
+          python - "$old" "${{ inputs.old_rows_commit }}" <<'PY'
+          import gzip, subprocess, sys
+          out, commit = sys.argv[1:3]
+          with gzip.open(out, "wt") as f:
+              for name in ("battles", "gaps"):
+                  raw = subprocess.run(["git", "show", f"{commit}:tests/fixtures/areneon/{name}.jsonl.gz"], check=True, capture_output=True).stdout
+                  f.write(gzip.decompress(raw).decode())
+          PY
+          export AREONEON_ROOT="$PWD/areneon-src" NINJASK_SHOWDOWN="$PWD/third_party/pokemon-showdown"
+          node scripts/areneon/rerecord_with_enumerator.ts "$old" "$RUNNER_TEMP/rec.jsonl.gz" ${{ inputs.battles }} ${{ inputs.gap }}
+          node scripts/areneon/record_draws.cjs "$RUNNER_TEMP/rec.jsonl.gz" "$RUNNER_TEMP/draws.jsonl.gz"
+          python scripts/areneon/merge_rerecorded.py "$RUNNER_TEMP/rec.jsonl.gz" "$RUNNER_TEMP/draws.jsonl.gz" --gap "${{ inputs.gap }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: areneon-fixtures
+          path: |
+            tests/fixtures/areneon/choices
+            tests/fixtures/areneon/choices-packed.json
+            tests/fixtures/areneon/SOURCE.json
+            tests/fixtures/areneon/battles.jsonl.gz
+            tests/fixtures/areneon/gaps.jsonl.gz
+            tests/fixtures/areneon/gaps-draws.jsonl.gz
