@@ -479,6 +479,10 @@ impl Battle {
             if side.total_fainted < 100 {
                 side.total_fainted += 1;
             }
+            // Not ported on purpose: Showdown's `faintMessages` skips the `detailschange` line of a
+            // forme regression when an Illusion was up (`battle.ts`: `if (!illusion) this.add(...)`).
+            // The engine shows no `detailschange` on a faint at all (`revert_forme` is silent), so
+            // there is nothing to skip until `formeRegression` is modelled.
             // Illusion's onFaint drops the disguise silently, unless the
             // ability is suppressed (Gastro Acid passed by Baton Pass): then
             // its End, which is never suppressed, shows the real Pokémon.

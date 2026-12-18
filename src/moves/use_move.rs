@@ -1925,6 +1925,17 @@ impl Battle {
         self.has_ability(r, AbilityKind::Stalwart)
     }
 
+    /// Whether the user's ability, in play, sets `flag` on the moves it uses (`onModifyMove`; the
+    /// export lists the flags each ability adds).
+    pub(crate) fn ability_sets_move_flag(&self, r: MonRef, flag: &str) -> bool {
+        self.dex
+            .ability(self.mon(r).ability)
+            .modify_move_flags
+            .iter()
+            .any(|f| f == flag)
+            && !self.ability_ignored(r)
+    }
+
     /// `getTarget` for a `tracksTarget` move (Snipe Shot) or a Stalwart
     /// user: the original target while it is still active, wherever it now
     /// stands.

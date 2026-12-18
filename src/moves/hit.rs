@@ -414,8 +414,8 @@ impl Battle {
         t != src
             && self.mon(t).vol.substitute_halves > 0
             && !mv.has(MoveFlag::BypassSub)
-            // Champions Stalwart's `onModifyMove` also sets `flags.bypasssub`.
-            && !self.stalwart_on_modify_move(src)
+            // An ability whose `onModifyMove` sets `flags.bypasssub` (Champions Stalwart; not Reg M-B's).
+            && !self.ability_sets_move_flag(src, "bypasssub")
             && !self.infiltrates(src)
             && !self.ally_puff_on_try_hit(src, &[t], self.dex.move_kind[mv.idx as usize])
     }

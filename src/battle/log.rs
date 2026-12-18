@@ -1,6 +1,7 @@
 //! Battle log in Showdown's protocol, split per viewer like Showdown does.
 
 use super::{Battle, MonRef};
+use crate::dex::types::SpeciesId;
 
 /// A log entry. `Split` lines differ by viewer: the owning side sees `secret`
 /// (exact HP), everyone else sees `shared` (percentage HP).
@@ -135,16 +136,27 @@ impl Battle {
     }
 
     pub fn details(&self, s: usize, i: usize) -> String {
-        let species = &self.dex.species(self.sides[s].mons[i].base_species).name;
+        let species = self.details_species(self.sides[s].mons[i].base_species);
         let mut d = String::with_capacity(species.len() + 16);
         self.write_details(s, i, &mut d);
         d
     }
 
+    /// The species name `getUpdatedDetails` shows: Greninja-Bond and Rockruff-Dusk show as their
+    /// base species (hard-coded in Showdown's `pokemon.ts`).
+    pub(crate) fn details_species(&self, id: SpeciesId) -> &str {
+        let sp = self.dex.species(id);
+        if matches!(sp.name.as_str(), "Greninja-Bond" | "Rockruff-Dusk") {
+            &sp.base_species
+        } else {
+            &sp.name
+        }
+    }
+
     /// `details` appended to `d`.
     pub(crate) fn write_details(&self, s: usize, i: usize, d: &mut String) {
         let m = &self.sides[s].mons[i];
-        let species = &self.dex.species(m.base_species).name;
+        let species = self.details_species(m.base_species);
         d.push_str(species);
         if m.level != 100 {
             d.push_str(", L");
