@@ -112,7 +112,7 @@ jobs:
           NINJASK_FORMAT: gen9championsvgc2026regmd
         run: |
           failed=0
-          for id in dragonsmaw transistor toxicboost specialorder download costar slowstart; do
+          for id in dragonsmaw transistor toxicboost specialorder download costar slowstart colorchange; do
             echo "== $id"
             .venv/bin/python scripts/check_reference.py --synthetic --require "$id" --games 300 --workers 4 || failed=1
           done
