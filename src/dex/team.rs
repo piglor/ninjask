@@ -158,11 +158,21 @@ pub(crate) fn mega_ability(dex: &Dex, set: &MonSet) -> Option<AbilityId> {
     dex.ability_id(ability)
 }
 
+/// What a refusal by `refuse_unported` starts with: callers that route such a battle to Showdown
+/// match it with `is_unported_refusal`, not on the rest of the text.
+pub const UNPORTED_REFUSAL_PREFIX: &str = "unsupported ability";
+
+/// Whether an error from starting a battle is a refusal by `refuse_unported`.
+pub fn is_unported_refusal(err: &str) -> bool {
+    err.starts_with(UNPORTED_REFUSAL_PREFIX)
+}
+
 /// A team the engine refuses to play, whatever else is supported: Commander
 /// (a Tatsugiri that hides inside its Dondozo) is not ported, and a battle
 /// that left it out would play a different game from Showdown's. The caller
 /// routes such a battle to Showdown. Dondozo alone, and Order Up with no
-/// commanding Tatsugiri, are not refused.
+/// commanding Tatsugiri, are not refused. Every way to start a battle from teams applies it
+/// (`Battle::new`, `from_sets`, `from_sets_rng`, the batch's team cache).
 pub fn refuse_unported(dex: &Dex, sets: &[MonSet]) -> Result<(), String> {
     let Some(commander) = dex.ability_id("commander") else {
         return Ok(());
@@ -170,7 +180,7 @@ pub fn refuse_unported(dex: &Dex, sets: &[MonSet]) -> Result<(), String> {
     for s in sets {
         if s.ability == commander || mega_ability(dex, s) == Some(commander) {
             return Err(format!(
-                "unsupported ability commander ({}): the engine does not simulate Commander",
+                "{UNPORTED_REFUSAL_PREFIX} commander ({}): the engine does not simulate Commander",
                 dex.species(s.species).name
             ));
         }

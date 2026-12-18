@@ -55,7 +55,8 @@ fn prepared_teams_play_like_their_sets() {
     for g in 0..40 {
         let (i, j) = (g % teams.len(), (g * 3 + 1) % teams.len());
         let names = ["Player 1", "Player 2"];
-        let from_sets = Battle::from_sets(dex.clone(), [&teams[i], &teams[j]], names, g as u64);
+        let from_sets =
+            Battle::from_sets(dex.clone(), [&teams[i], &teams[j]], names, g as u64).unwrap();
         let from_teams =
             Battle::from_teams(dex.clone(), [&prepared[i], &prepared[j]], names, g as u64);
         assert_eq!(

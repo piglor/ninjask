@@ -53,7 +53,8 @@ fn calc_leaves_the_battle_unchanged_and_orders_make_sense() {
             [&teams[g % teams.len()], &teams[(g * 3 + 1) % teams.len()]],
             ["a", "b"],
             g as u64,
-        );
+        )
+        .unwrap();
         b.log_enabled = false;
         b.choose_team(0, vec![0, 1, 2, 3]);
         b.choose_team(1, vec![0, 1, 2, 3]);
@@ -132,7 +133,8 @@ fn grouped_calculations_match_single_ones() {
             [&teams[g % teams.len()], &teams[(g * 5 + 2) % teams.len()]],
             ["a", "b"],
             100 + g as u64,
-        );
+        )
+        .unwrap();
         b.log_enabled = false;
         b.choose_team(0, vec![0, 1, 2, 3]);
         b.choose_team(1, vec![0, 1, 2, 3]);

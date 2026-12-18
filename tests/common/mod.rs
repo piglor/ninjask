@@ -34,6 +34,10 @@ pub fn format_export(id: &str) -> Option<String> {
             return Some(text);
         }
     }
+    assert!(
+        std::env::var_os("NINJASK_REQUIRE_EXPORT").is_none(),
+        "NINJASK_REQUIRE_EXPORT is set but there is no format export {id}.json"
+    );
     eprintln!("skipped: no format export {id}.json (see README, Working from source)");
     None
 }
