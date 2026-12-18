@@ -7,6 +7,7 @@ mod common;
 use std::sync::Arc;
 
 use ninjask::tracker::Tracker;
+use ninjask::world::{Assumptions, World};
 use ninjask::Dex;
 
 const LOG: &[&str] = &[
@@ -63,4 +64,31 @@ fn the_activation_line_marks_the_holder_and_the_projection_carries_it() {
         })
         .collect();
     assert_eq!(flags, [true, true], "{state}");
+}
+
+#[test]
+fn a_benched_greninja_bond_that_triggered_is_rebuilt_spent() {
+    let Some(json) = common::format_export("gen9championsvgc2026regmd") else {
+        return;
+    };
+    let dex = Arc::new(Dex::from_json(&json).expect("the format export loads"));
+    let mut t = Tracker::new(dex, 0);
+    for l in LOG {
+        t.feed(l);
+    }
+    for l in [
+        "|upkeep",
+        "|turn|2",
+        "|switch|p2a: Umbreon|Umbreon, L50, M|100/100",
+    ] {
+        t.feed(l);
+    }
+    let b = World::from_view(&t, &Assumptions::default()).expect("the view builds a world");
+    let m = b.sides[1]
+        .mons
+        .iter()
+        .find(|m| m.name == "Greninja")
+        .expect("the foe's Greninja is in the world");
+    assert!(!m.is_active, "it is benched");
+    assert!(m.bond_triggered);
 }
