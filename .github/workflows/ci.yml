@@ -202,7 +202,7 @@ jobs:
         continue-on-error: true
         env:
           NINJASK_FORMAT: gen9championsvgc2026regmd
-        run: .venv/bin/python scripts/check_reference.py --synthetic --require choiceband,choicespecs,assaultvest,flameorb,toxicorb,weaknesspolicy,adrenalineorb --games 1000 --workers 4
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require choiceband,choicespecs,assaultvest,flameorb,toxicorb,weaknesspolicy,adrenalineorb --games 1000 --workers 4
 
       - name: Pairs of the items new to Regulation M-D with the mechanics they meet
         if: ${{ !cancelled() }}

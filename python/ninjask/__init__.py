@@ -232,7 +232,9 @@ def supported_test_team(
     implemented = set(d.implemented_moves())
     abilities = set(d.supported_abilities()) - {"noability"}
     items = set(d.supported_items())
-    regmc = load("gen9championsvgc2026regmc")
+    # The species, learnsets and moves of the format's own export for Regulation M-D (whose species
+    # Regulation M-C does not have); every other format keeps drawing from Regulation M-C's.
+    regmc = load(format_id if format_id.endswith("regmd") else "gen9championsvgc2026regmc")
     known = set(d.species_ids())
     pool = species_pool or sorted(regmc.team_legal_species & known)
     held = sorted(i for i in items if not regmc.items.get(i, {}).get("megaStone"))
