@@ -312,7 +312,7 @@ harness on a few games.
   Down. They belong only to formes that are not legal in Reg M-C
   (Cramorant-Gulping and -Gorging, Eiscue-Noice, Minior-Meteor);
   `Dex.team_problems` names them if a team uses them.
-- **One pinned Showdown.** Parity is with commit `71f3f31` (smogon/pokemon-showdown of 2026-12-16, the Regulation M-D data; the fork's Revival Blessing patch is added at the next pin; upstream Ninjask: `3a766f2`).
+- **One pinned Showdown.** Parity is with commit `a2eddd7` (piglor/pokemon-showdown: `71f3f31` of 2026-12-16, the Regulation M-D data, plus the Revival Blessing fix; upstream Ninjask: `3a766f2`).
   Changes Showdown makes after it are not followed until the pin moves. The
   tracker reads logs from the live server, which may run a newer version.
 - **A trap on a No Retreat user whose trapper is hidden is a guess.** The world
