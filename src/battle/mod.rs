@@ -239,6 +239,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         moves,
         vol: Volatiles::default(),
         last_move: None,
+        last_move_used_type: None,
         last_move_target_loc: 0,
         move_this_turn_result: None,
         move_last_turn_result: None,

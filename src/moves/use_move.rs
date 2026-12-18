@@ -748,6 +748,8 @@ impl Battle {
             None => mv,
         };
         self.active_move.used_type = Some((move_id, move_type));
+        // `useMoveInner` sets `lastMoveUsed` (a reference: its type is the one after ModifyType).
+        self.mon_mut(r).last_move_used_type = Some(move_type);
         if kind == MoveKind::Struggle {
             let ident = self.ident(r);
             log_line!(self, "|-activate|{ident}|move: Struggle");

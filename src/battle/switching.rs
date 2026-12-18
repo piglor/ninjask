@@ -338,6 +338,7 @@ impl Battle {
                 m.speed = m.stats[Stat::Spe as usize] as i32;
                 m.ability = m.base_ability;
                 m.last_move = None;
+                m.last_move_used_type = None;
                 m.move_this_turn_result = None;
                 m.move_last_turn_result = None;
                 // And the switch flags: a U-turn user Red Card dragged out
@@ -402,6 +403,7 @@ impl Battle {
             m.attacked_by.clear();
             m.hurt_this_turn = None;
             m.last_move = None;
+            m.last_move_used_type = None;
             m.move_this_turn_result = None;
             m.move_last_turn_result = None;
             m.moved_this_turn = false;
@@ -526,6 +528,7 @@ impl Battle {
             m.boosts = [0; 7];
             m.ability = m.base_ability;
             m.last_move = None;
+            m.last_move_used_type = None;
             m.move_this_turn_result = None;
             m.move_last_turn_result = None;
             self.clear_volatile_on_faint(r);
