@@ -289,3 +289,12 @@ def test_differences_lists_what_moved():
         "/d: recorded 3, found '<none>'",
         "/e: recorded '<none>', found 4",
     ]
+
+
+def test_no_ability_sets_a_move_flag_that_the_export_probe_did_not_see():
+    """`modifyMoveFlags` (refsim/export_format.js) lists the flags an ability's `onModifyMove` sets on a bare move. A
+    handler that assigns a flag the probe did not see (one behind a condition) is marked `modifyMoveFlagsUnseen`: the
+    engine would read no flag from the export where Showdown sets one, so a new one must be handled before it lands."""
+    for format_id in sorted(PROVENANCE["export"]["formats"]):
+        unseen = [a for a, ability in formats.load(format_id).abilities.items() if ability.get("modifyMoveFlagsUnseen")]
+        assert unseen == [], (format_id, unseen)

@@ -322,3 +322,15 @@ jobs:
         env:
           NINJASK_FORMAT: gen9championsvgc2026regmd
         run: timeout 2400 .venv/bin/python scripts/check_pairs.py --ids choiceband,choicespecs,assaultvest,flameorb,toxicorb,weaknesspolicy,adrenalineorb,trick,uturn,partingshot,intimidate,encore,knockoff,taunt --games-per-pair 4 --seed 7 --workers 4
+
+  # The one check to require for the fidelity matrix: it fails when any part failed or was cancelled.
+  fidelity-ok:
+    needs: fidelity
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every part of the fidelity matrix passed
+        env:
+          RESULT: ${{ needs.fidelity.result }}
+        run: test "$RESULT" = success
