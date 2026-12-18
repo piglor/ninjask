@@ -33,7 +33,7 @@ fn dex() -> Option<Arc<Dex>> {
 }
 
 fn holder(species: &str, item: &str) -> String {
-    format!("{species}||{item}|noability|protect,tackle|Adamant|||||50|")
+    format!("{species}||{item}|noability|protect|Adamant|||||50|")
 }
 
 fn problems(dex: &Dex, packed: &str) -> Vec<String> {
