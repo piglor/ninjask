@@ -31,7 +31,8 @@ fn mon(species: &str, ability: &str, moves: &[&str], gender: &str) -> String {
 
 const IDLE: [&str; 4] = ["Teatime", "BodySlam", "Protect", "Detect"];
 
-/// The damage p1a's first move does to p2a (a Slowbro) in one turn, with p1a as given.
+/// The damage p1a's first move does to p2a (a Snorlax, whose HP the hit does not exhaust) in one
+/// turn, with p1a as given.
 fn damage(dex: &Arc<Dex>, species: &str, ability: &str, mv: &str, poisoned: bool) -> u32 {
     let a = [
         mon(species, ability, &[mv, "Protect"], "M"),
@@ -41,10 +42,10 @@ fn damage(dex: &Arc<Dex>, species: &str, ability: &str, mv: &str, poisoned: bool
     ]
     .join("]");
     let b = [
-        mon("Slowbro", "oblivious", &IDLE, "M"),
+        mon("Snorlax", "immunity", &IDLE, "M"),
         mon("Pikachu", "static", &IDLE, "M"),
         mon("Clefable", "magicguard", &IDLE, "F"),
-        mon("Snorlax", "immunity", &IDLE, "M"),
+        mon("Slowbro", "oblivious", &IDLE, "M"),
     ]
     .join("]");
     let mut battle = Battle::new(dex.clone(), [&a, &b], ["p1", "p2"], 11).unwrap();
@@ -55,7 +56,9 @@ fn damage(dex: &Arc<Dex>, species: &str, ability: &str, mv: &str, poisoned: bool
     }
     let target = &battle.sides[1].mons[0];
     let before = target.hp as u32;
-    battle.choose(0, "move 1 1, move 1").unwrap();
+    // A spread move has no target to choose.
+    let first = if mv == "HyperVoice" { "move 1" } else { "move 1 1" };
+    battle.choose(0, &format!("{first}, move 1")).unwrap();
     battle.choose(1, "move 1, move 1").unwrap();
     before - battle.sides[1].mons[0].hp as u32
 }
