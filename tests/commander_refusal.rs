@@ -15,7 +15,8 @@ const TATSUGIRI: &str = "Tatsugiri||sitrusberry|commander|muddywater,protect|Tim
 const STORM_DRAIN_TATSUGIRI: &str =
     "Tatsugiri||sitrusberry|stormdrain|muddywater,protect|Timid||||||50|";
 const DONDOZO: &str = "Dondozo||sitrusberry|unaware|orderup,protect|Adamant||||||50|";
-const MEGA_TATSUGIRI: &str = "Tatsugiri||tatsugirinite|stormdrain|muddywater,protect|Timid||||||50|";
+const MEGA_TATSUGIRI: &str =
+    "Tatsugiri||tatsugirinite|stormdrain|muddywater,protect|Timid||||||50|";
 
 fn setup() -> Option<(Arc<Dex>, String)> {
     let json = common::format_export("gen9championsvgc2026regmd")?;
@@ -39,7 +40,10 @@ fn a_commander_team_is_played_not_refused() {
     let commander = parse_packed(&dex, &team).unwrap();
     assert_eq!(refuse_unported(&dex, &commander), Ok(()));
     let problems = ninjask::dex::support::team_problems(&dex, TATSUGIRI).unwrap();
-    assert!(!problems.iter().any(|p| p.contains("commander")), "{problems:?}");
+    assert!(
+        !problems.iter().any(|p| p.contains("commander")),
+        "{problems:?}"
+    );
 }
 
 #[test]
@@ -55,7 +59,10 @@ fn the_machinery_refuses_an_ability_by_id_and_names_the_species() {
     assert!(is_unported_refusal(&err));
     assert!(!is_unported_refusal("unknown species"));
     // Another ability, one no set has, and an id the format lacks refuse nothing.
-    assert_eq!(refuse_abilities(&dex, &team, &["intimidate", "no-such"]), Ok(()));
+    assert_eq!(
+        refuse_abilities(&dex, &team, &["intimidate", "no-such"]),
+        Ok(())
+    );
     let plain = parse_packed(&dex, &format!("{DONDOZO}]{STORM_DRAIN_TATSUGIRI}")).unwrap();
     assert_eq!(refuse_abilities(&dex, &plain, &["commander"]), Ok(()));
 }

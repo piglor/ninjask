@@ -21,7 +21,8 @@ fn start() -> Option<Battle> {
     let json = common::format_export("gen9championsvgc2026regmd")?;
     let dex = Arc::new(Dex::from_json(&json).expect("the format export loads"));
     let team = format!("{TATSUGIRI}]{DONDOZO}]{IDLE}");
-    let mut b = Battle::new(dex, [team.as_str(), IDLE], ["p1", "p2"], 5).expect("a Commander team plays");
+    let mut b =
+        Battle::new(dex, [team.as_str(), IDLE], ["p1", "p2"], 5).expect("a Commander team plays");
     b.choose(0, "team 1234").unwrap();
     b.choose(1, "team 1234").unwrap();
     Some(b)
@@ -35,7 +36,11 @@ fn the_leads_start_the_command_and_the_request_flags_it() {
     assert!(log.iter().any(|l| l == activation), "{log:#?}");
     let request = b.request_json(0).expect("a request");
     let flags: Vec<bool> = (0..2)
-        .map(|i| request["side"]["pokemon"][i]["commanding"].as_bool().unwrap())
+        .map(|i| {
+            request["side"]["pokemon"][i]["commanding"]
+                .as_bool()
+                .unwrap()
+        })
         .collect();
     assert_eq!(flags, [true, false], "{request}");
 }
@@ -43,7 +48,10 @@ fn the_leads_start_the_command_and_the_request_flags_it() {
 #[test]
 fn the_commanding_slot_passes_and_the_choice_may_name_only_the_other_slot() {
     let Some(mut b) = start() else { return };
-    assert!(b.choose(0, "move 1 1, move 1 1").is_err(), "a part too many");
+    assert!(
+        b.choose(0, "move 1 1, move 1 1").is_err(),
+        "a part too many"
+    );
     assert!(b.choose(0, "move 1 1").is_ok());
 }
 
@@ -52,6 +60,14 @@ fn the_projection_names_both_volatiles() {
     let Some(b) = start() else { return };
     let state = b.projection();
     let mons = &state["sides"][0]["pokemon"];
-    assert!(mons[0]["volatiles"].get("commanding").is_some(), "{}", mons[0]);
-    assert!(mons[1]["volatiles"].get("commanded").is_some(), "{}", mons[1]);
+    assert!(
+        mons[0]["volatiles"].get("commanding").is_some(),
+        "{}",
+        mons[0]
+    );
+    assert!(
+        mons[1]["volatiles"].get("commanded").is_some(),
+        "{}",
+        mons[1]
+    );
 }

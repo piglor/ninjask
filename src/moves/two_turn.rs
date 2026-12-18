@@ -84,10 +84,10 @@ impl Battle {
         // `commanding`'s onInvulnerability (false) goes before No Guard's.
         self.mon(t).vol.commanding
             || self.semi_invulnerable(t)
-            && !self.charging_move_lets_through(t, move_id)
-            && !self.living_no_guard(r)
-            && !self.living_no_guard(t)
-            && !self.lock_on_source_invulnerability(r, t)
+                && !self.charging_move_lets_through(t, move_id)
+                && !self.living_no_guard(r)
+                && !self.living_no_guard(t)
+                && !self.lock_on_source_invulnerability(r, t)
     }
 
     /// `isSemiInvulnerable`: charging Phantom Force. The terrains leave such

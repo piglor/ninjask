@@ -159,7 +159,10 @@ impl Battle {
 
     /// Commander's `onAnySwitchIn` handler of `h`'s ability.
     pub(crate) fn commander_on_any_switch_in(&mut self, h: MonRef) {
-        if self.mon(h).fainted || !self.mon(h).is_active || !self.has_ability(h, AbilityKind::Commander) {
+        if self.mon(h).fainted
+            || !self.mon(h).is_active
+            || !self.has_ability(h, AbilityKind::Commander)
+        {
             return;
         }
         self.commander_on_update(h);

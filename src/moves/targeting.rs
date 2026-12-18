@@ -238,9 +238,7 @@ impl Battle {
                         .filter_map(|sl| self.active(t.0, sl))
                         .find(|&x| x != t && !self.mon(x).fainted && !self.mon(t).fainted);
                     match ally {
-                        Some(a)
-                            if a != r && self.mon(a).hp > 0 && !self.mon(a).vol.commanding =>
-                        {
+                        Some(a) if a != r && self.mon(a).hp > 0 && !self.mon(a).vol.commanding => {
                             list = if self.mon(t).hp == 0 || self.mon(t).vol.commanding {
                                 [a].into_iter().collect()
                             } else {
