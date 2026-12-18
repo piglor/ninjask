@@ -106,6 +106,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: .venv/bin/python scripts/check_reference.py --synthetic --require noretreat --games 200 --workers 4
 
+      - name: Exact agreement with Showdown, the Regulation M-D abilities (300 synthetic games each)
+        if: ${{ !cancelled() }}
+        env:
+          NINJASK_FORMAT: gen9championsvgc2026regmd
+        run: |
+          failed=0
+          for id in dragonsmaw transistor toxicboost; do
+            echo "== $id"
+            .venv/bin/python scripts/check_reference.py --synthetic --require "$id" --games 300 --workers 4 || failed=1
+          done
+          exit $failed
+
       - name: Python tests
         if: ${{ !cancelled() }}
         run: .venv/bin/pytest -q
