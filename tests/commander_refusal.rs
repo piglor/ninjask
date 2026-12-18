@@ -52,5 +52,8 @@ fn dondozo_and_a_tatsugiri_without_commander_are_not_refused() {
 fn the_support_report_names_the_unported_commander() {
     let Some((dex, _)) = setup() else { return };
     let problems = ninjask::dex::support::team_problems(&dex, TATSUGIRI).unwrap();
-    assert!(problems.iter().any(|p| p.contains("commander")), "{problems:?}");
+    assert!(
+        problems.iter().any(|p| p.contains("commander")),
+        "{problems:?}"
+    );
 }
