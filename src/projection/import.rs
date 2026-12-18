@@ -394,6 +394,7 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
         attacked_by: Battle::import_attacked_by(dex, v),
         stats_raised_this_turn: v["statsRaisedThisTurn"].as_bool().unwrap_or(false),
         stats_lowered_this_turn: v["statsLoweredThisTurn"].as_bool().unwrap_or(false),
+        bond_triggered: v["bondTriggered"].as_bool().unwrap_or(false),
         set_species: v["setSpecies"]
             .as_str()
             .and_then(|s| dex.species_id(s))

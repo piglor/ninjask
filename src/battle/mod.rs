@@ -267,6 +267,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         attacked_by: Vec::new(),
         stats_raised_this_turn: false,
         stats_lowered_this_turn: false,
+        bond_triggered: false,
         set_species: set.species,
     }
 }

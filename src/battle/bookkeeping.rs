@@ -101,8 +101,38 @@ impl Battle {
                 self.boost(s, &b, Some(s), EffectRef::Ability(a), false, false);
             } else if self.has_ability(s, AbilityKind::Eelevate) {
                 self.eelevate_on_source_after_faint(s, queue.len());
+            } else if self.has_ability(s, AbilityKind::BattleBond) {
+                self.battle_bond_on_source_after_faint(s);
             }
         }
+    }
+
+    /// Battle Bond's `onSourceAfterFaint`: once per battle (`bondTriggered` stays through switching),
+    /// Greninja-Bond itself (not transformed, still standing) with a foe left raises Attack, Special
+    /// Attack and Speed by one; the `-activate` line follows the boosts. The ability's `cantsuppress`
+    /// flag is handled generically through the dex (`cant_suppress`), and Neutralizing Gas is not
+    /// obtainable in this format.
+    fn battle_bond_on_source_after_faint(&mut self, s: MonRef) {
+        let m = self.mon(s);
+        if m.bond_triggered
+            || m.hp == 0
+            || m.transformed.is_some()
+            || self.dex.species(m.species).id != "greninjabond"
+            || self.sides[1 - s.0].pokemon_left == 0
+        {
+            return;
+        }
+        let mut b = [0i8; 7];
+        b[Boost::Atk as usize] = 1;
+        b[Boost::Spa as usize] = 1;
+        b[Boost::Spe as usize] = 1;
+        let a = m.ability;
+        self.boost(s, &b, Some(s), EffectRef::Ability(a), false, false);
+        if self.log_enabled {
+            let ident = self.ident(s);
+            log_line!(self, "|-activate|{ident}|ability: Battle Bond");
+        }
+        self.mon_mut(s).bond_triggered = true;
     }
 
     /// The attack's source as a Pokémon, by its side and name.
