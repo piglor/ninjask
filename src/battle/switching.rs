@@ -330,6 +330,8 @@ impl Battle {
                 let types = self.dex.species(side.mons[o].species).types;
                 let m = &mut side.mons[o];
                 m.vol = Volatiles::default();
+                // `clearVolatile` always ends the disguise, even when the ability was lost.
+                m.illusion = None;
                 m.boosts = [0; 7];
                 m.types = types;
                 m.added_type = NO_TYPE;
@@ -699,12 +701,12 @@ impl Battle {
         if src.0 == r.0 || self.turn_state.future_move_kills.contains(&r) {
             return;
         }
-        let ri = self.ident(r);
-        log_line!(self, "|-activate|{ri}|move: Destiny Bond");
-        let m = self.mon(src);
-        if m.fainted || m.faint_queued {
+        // `onFaint`: `if (!source?.hp ...) return` comes before the message.
+        if self.mon(src).hp == 0 {
             return;
         }
+        let ri = self.ident(r);
+        log_line!(self, "|-activate|{ri}|move: Destiny Bond");
         self.mon_mut(src).hp = 0;
         self.queue_faint(src);
     }
