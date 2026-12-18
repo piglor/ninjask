@@ -511,6 +511,11 @@ impl Battle {
             // The ability's End, then the forme reverts (Showdown faintMessages).
             self.air_lock_on_end(r);
             self.supreme_overlord_on_end(r);
+            // Slow Start's onEnd: silent, whether or not its turns have run out.
+            if self.raw_ability_kind(r) == AbilityKind::SlowStart && self.slow_start_active(r) {
+                let ri = self.ident(r);
+                log_line!(self, "|-end|{ri}|Slow Start|[silent]");
+            }
             // Opportunist's onEnd forgets the boosts it was holding.
             if self.raw_ability_kind(r) == AbilityKind::Opportunist {
                 self.mon_mut(r).ability_state.opp_boosts = None;
