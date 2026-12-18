@@ -51,7 +51,7 @@ fn the_activation_line_marks_the_holder_and_the_projection_carries_it() {
         let m = t.sides[s]
             .mons
             .iter()
-            .find(|m| m.name == "Greninja")
+            .find(|m| &*m.name == "Greninja")
             .unwrap();
         assert!(m.bond_triggered, "side {s}");
     }
@@ -87,7 +87,7 @@ fn a_benched_greninja_bond_that_triggered_is_rebuilt_spent() {
     let m = b.sides[1]
         .mons
         .iter()
-        .find(|m| m.name == "Greninja")
+        .find(|m| &*m.name == "Greninja")
         .expect("the foe's Greninja is in the world");
     assert!(!m.is_active, "it is benched");
     assert!(m.bond_triggered);
