@@ -281,6 +281,13 @@ impl Battle {
                 });
                 (!waiting).then_some((5325, 4096))
             }
+            // Toxic Boost (Champions): x2 while poisoned, physical moves only.
+            AbilityKind::ToxicBoost
+                if mv.category == Category::Physical
+                    && matches!(self.mon(src).status, Status::Psn | Status::Tox) =>
+            {
+                Some((2, 1))
+            }
             // Rivalry (priority 24): both genders known, x1.25 if alike, else x0.75.
             AbilityKind::Rivalry => {
                 let (a, d) = (&self.mon(src).gender, &self.mon(tgt).gender);
@@ -366,6 +373,8 @@ impl Battle {
             AbilityKind::PlusMinus if !physical && self.plus_minus_ally(src) => {
                 chain = chain.then(3, 2)
             }
+            AbilityKind::DragonsMaw if type_name == "Dragon" => chain = chain.then(3, 2),
+            AbilityKind::Transistor if type_name == "Electric" => chain = chain.then(5325, 4096),
             _ => {}
         }
         if m.vol.flash_fire

@@ -342,6 +342,12 @@ pub enum AbilityKind {
     Stench,
     /// Tangled Feet: x0.5 accuracy against it while it is confused.
     TangledFeet,
+    /// Dragon's Maw: Dragon moves x1.5 Attack and Special Attack.
+    DragonsMaw,
+    /// Transistor (Champions): Electric moves x1.3 Attack and Special Attack.
+    Transistor,
+    /// Toxic Boost (Champions): x2 physical power while poisoned.
+    ToxicBoost,
     Unsupported,
 }
 
@@ -595,6 +601,9 @@ impl AbilityKind {
             "steadfast" => Steadfast,
             "stench" => Stench,
             "tangledfeet" => TangledFeet,
+            "dragonsmaw" => DragonsMaw,
+            "transistor" => Transistor,
+            "toxicboost" => ToxicBoost,
             _ => Unsupported,
         }
     }
