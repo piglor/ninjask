@@ -19,6 +19,7 @@ const { showdownPath, sourceCommit, resolveFormat } = require('./showdown_path')
 const PS = showdownPath();
 const { Dex, TeamValidator, toID } = require(path.join(PS, 'dist', 'sim'));
 const { exportBanner } = require('./export_banner');
+const { unseenMoveFlags: scanMoveFlags } = require('./move_flag_scan');
 
 const formatId = process.argv[2];
 if (!formatId) {
@@ -179,7 +180,7 @@ const given = Object.entries(movesGive)
 // version does not): found by running the handler on a bare move, so the engine reads which formats
 // have it from the data instead of naming a format. The probe only sees flags set unconditionally on a bare
 // move. A handler that assigns a flag (`flags.x = 1`) that the bare move did not show (a flag behind a condition) is listed in
-// `modifyMoveFlagsUnseen`, which tests/python/test_pin_provenance.py requires to be empty in every bundled format.
+// `modifyMoveFlagsUnseen` (names, or `*`), which tests/python/test_pin_provenance.py requires to be empty in every bundled format.
 function modifyMoveFlags(a) {
 	if (typeof a.onModifyMove !== 'function') return [];
 	const move = { flags: {}, target: 'normal', type: 'Normal', category: 'Physical', basePower: 50 };
@@ -193,12 +194,18 @@ function modifyMoveFlags(a) {
 	return Object.keys(move.flags).sort();
 }
 
+// Every `onModifyMove`, whatever the probe saw: the flags its source assigns that the probe did not see (refsim/move_flag_scan.js).
+function unseenMoveFlags(a, seen) {
+	return typeof a.onModifyMove === 'function' ? scanMoveFlags(a.onModifyMove.toString(), seen) : [];
+}
+
 const abilities = [...[...abilityIds].sort(), ...given].map(id => {
 	const a = dex.abilities.get(id);
 	const out = { ...dataFields(a), id, callbacks: callbacks(a), callbackHashes: callbackHashes(a), coreRef: coreIds.has(id) };
 	const flags = modifyMoveFlags(a);
 	if (flags.length) out.modifyMoveFlags = flags;
-	else if (typeof a.onModifyMove === 'function' && /flags(\.\w+|\[[^\]]+\])\s*=[^=]/.test(a.onModifyMove.toString())) out.modifyMoveFlagsUnseen = true;
+	const unseen = unseenMoveFlags(a, flags);
+	if (unseen.length) out.modifyMoveFlagsUnseen = unseen;
 	return out;
 });
 
