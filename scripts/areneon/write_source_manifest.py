@@ -2,9 +2,11 @@
 """Write tests/fixtures/areneon/SOURCE.json: which Areneon sources the candidate enumerator was ported from and the
 fixtures were taken from, by commit and SHA-256.
 
-    python3 scripts/areneon/write_source_manifest.py /path/to/areneon [REF]
+    python3 scripts/areneon/write_source_manifest.py /path/to/areneon [REF [CORPUS_DIR]]
 
-REF (default origin/main) is read with `git show`, so the working tree of the checkout does not matter. The manifest
+REF (default origin/main) is read with `git show`, so the working tree of the checkout does not matter. With CORPUS_DIR
+the corpus files are hashed from that directory instead (a capture made at a newer Showdown pin than the one REF
+names, not yet committed in Areneon). The manifest
 names the Areneon commit, the reference enumerator (`packages/showdown-bridge/src/choices.ts`), the engine-request
 schema its input follows (`packages/schema/contracts/v1/engine-request.schema.json`) and every file of the golden
 choice corpus (`fixtures/showdown/<format>/choices/`). tests/python/test_n1_source.py holds the committed fixtures
@@ -41,8 +43,12 @@ def main():
         return git(root, "log", "-1", "--format=%H", ref, "--", path).decode().strip()
 
     corpus = {}
-    for name in git(root, "ls-tree", "--name-only", ref, CORPUS + "/").decode().split():
-        corpus[Path(name).name] = sha(git(root, "show", f"{ref}:{name}"))
+    if len(sys.argv) > 3:
+        for p in sorted(Path(sys.argv[3]).glob("*.json")):
+            corpus[p.name] = sha(p.read_bytes())
+    else:
+        for name in git(root, "ls-tree", "--name-only", ref, CORPUS + "/").decode().split():
+            corpus[Path(name).name] = sha(git(root, "show", f"{ref}:{name}"))
     manifest = {
         "areneon_commit": commit,
         "format": FORMAT,
