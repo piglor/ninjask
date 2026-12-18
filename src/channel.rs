@@ -49,6 +49,10 @@ pub struct Banner {
     pub after_teampreview: Vec<LogEntry>,
     /// After `|start`.
     pub after_start: Vec<LogEntry>,
+    /// A format that forces the team sheets open: where, in `after_teampreview`, the two
+    /// `|showteam|` lines go (the banner does not hold them: they are the teams'). `None` for a
+    /// format that does not force them.
+    pub sheets_at: Option<usize>,
 }
 
 impl Banner {
@@ -80,11 +84,22 @@ impl Banner {
                 })
                 .collect()
         };
+        let after_teampreview = part("after_teampreview")?;
+        let sheets_at = match &v["sheets_at"] {
+            Value::Null => None,
+            at => Some(
+                at.as_u64()
+                    .filter(|at| *at as usize <= after_teampreview.len())
+                    .ok_or("banner.sheets_at is not an index into after_teampreview")?
+                    as usize,
+            ),
+        };
         Ok(Banner {
             after_player: part("after_player")?,
             after_tier: part("after_tier")?,
-            after_teampreview: part("after_teampreview")?,
+            after_teampreview,
             after_start: part("after_start")?,
+            sheets_at,
         })
     }
 }
@@ -349,7 +364,15 @@ impl Channel {
                         from: start,
                         to: i + 1,
                     });
-                    self.place(Seg::Entries(self.banner.after_teampreview.clone()));
+                    let mut after = self.banner.after_teampreview.clone();
+                    if let Some(at) = self.banner.sheets_at {
+                        // Force Open Team Sheets: `showOpenTeamSheets`, the sets of both sides.
+                        let sheets = battle.sides.iter().map(|side| {
+                            LogEntry::Plain(format!("|showteam|{}|{}", side.id(), side.sheet))
+                        });
+                        after.splice(at..at, sheets);
+                    }
+                    self.place(Seg::Entries(after));
                     start = i + 1;
                     self.stage = Stage::Start;
                 }
@@ -534,6 +557,15 @@ mod tests {
             assert!(Banner::from_json(&bad).is_err());
         }
         assert!(Banner::from_json(&json!({})).is_err());
+        assert_eq!(banner.sheets_at, None);
+        // `sheets_at`: an index into `after_teampreview` (its end included), or absent.
+        let mut forced = ok.clone();
+        forced["sheets_at"] = json!(1);
+        assert_eq!(Banner::from_json(&forced).unwrap().sheets_at, Some(1));
+        for bad_at in [json!(2), json!(-1), json!("0")] {
+            forced["sheets_at"] = bad_at;
+            assert!(Banner::from_json(&forced).is_err());
+        }
     }
 
     #[test]
