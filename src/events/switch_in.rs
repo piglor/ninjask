@@ -42,7 +42,7 @@ pub(crate) fn switch_in_priority_of_ability(kind: AbilityKind) -> Option<i32> {
             AbilityKind::Klutz => Some(1),
             AbilityKind::Mimicry => Some(-1),
             AbilityKind::SupremeOverlord => Some(0),
-            AbilityKind::SpecialOrder | AbilityKind::Download => Some(0),
+            AbilityKind::SpecialOrder | AbilityKind::Download | AbilityKind::SlowStart => Some(0),
             // Costar's `onSwitchInPriority`.
             AbilityKind::Costar => Some(-2),
             _ => None,
@@ -181,6 +181,11 @@ impl Battle {
                     self.boost(r, &b, Some(r), EffectRef::Ability(ability), false, false);
                 }
                 AbilityKind::Download => self.download(r),
+                AbilityKind::SlowStart => {
+                    let ri = self.ident(r);
+                    log_line!(self, "|-start|{ri}|ability: Slow Start");
+                    self.mon_mut(r).ability_state.cud_counter = Some(5);
+                }
                 AbilityKind::Costar => self.costar(r),
                 AbilityKind::SupremeOverlord
                     // Counts the fallen allies.
@@ -213,6 +218,11 @@ impl Battle {
             AbilityKind::Unburden => self.mon_mut(r).vol.unburden = false,
             AbilityKind::Unnerve => self.mon_mut(r).ability_state.unnerved = Some(false),
             AbilityKind::SupremeOverlord => self.supreme_overlord_on_end(r),
+            // Slow Start's onEnd: silent, and not when the Pokémon is being switched out.
+            AbilityKind::SlowStart if !self.turn_state.called_back && self.slow_start_active(r) => {
+                let ri = self.ident(r);
+                log_line!(self, "|-end|{ri}|Slow Start|[silent]");
+            }
             AbilityKind::SuppressWeather => self.air_lock_on_end(r),
             AbilityKind::Opportunist => self.mon_mut(r).ability_state.opp_boosts = None,
             // Illusion's onEnd (its ability replaced or suppressed: Simple
@@ -361,6 +371,28 @@ impl Battle {
         let (ri, fi) = (self.ident(r), self.ident(f));
         let name = self.dex.mv(m).name.clone();
         log_line!(self, "|-activate|{ri}|ability: Forewarn|{name}|[of] {fi}");
+    }
+
+    /// Slow Start's counter (the `counter` of its ability state, which Cud
+    /// Chew uses too) is running: its holder's Attack and Speed are halved.
+    pub(crate) fn slow_start_active(&self, r: MonRef) -> bool {
+        self.mon(r).ability_state.cud_counter.is_some_and(|c| c > 0)
+    }
+
+    /// Slow Start's `onResidual` (order 28, subOrder 2): a turn passes once
+    /// the Pokémon has been out for a turn, and at the fifth it ends.
+    pub(crate) fn slow_start_residual(&mut self, r: MonRef) {
+        if self.mon(r).active_turns == 0 || !self.slow_start_active(r) {
+            return;
+        }
+        let left = self.mon(r).ability_state.cud_counter.unwrap_or(0) - 1;
+        if left > 0 {
+            self.mon_mut(r).ability_state.cud_counter = Some(left);
+        } else {
+            self.mon_mut(r).ability_state.cud_counter = None;
+            let ri = self.ident(r);
+            log_line!(self, "|-end|{ri}|Slow Start");
+        }
     }
 
     /// Download's `onStart`: +1 Special Attack when the foes' Defense (boosted,
