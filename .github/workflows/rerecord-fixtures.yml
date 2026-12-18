@@ -61,14 +61,16 @@ jobs:
           python-version: "3.12"
 
       - name: Build Pokémon Showdown at the pinned commit
-        run: NINJASK_SHOWDOWN="$PWD/third_party/pokemon-showdown" ./scripts/setup_showdown.sh
+        run: |
+          echo "NINJASK_SHOWDOWN=$RUNNER_TEMP/showdown" >> "$GITHUB_ENV"
+          NINJASK_SHOWDOWN="$RUNNER_TEMP/showdown" ./scripts/setup_showdown.sh
 
       - name: Point Areneon at that Showdown and install its packages
         run: |
           pin=$(tr -d '[:space:]' < refsim/SHOWDOWN_COMMIT)
-          test "$(git -C third_party/pokemon-showdown rev-parse HEAD)" = "$pin"
+          test "$(git -C "$NINJASK_SHOWDOWN" rev-parse HEAD)" = "$pin"
           rm -rf areneon-src/vendor/pokemon-showdown
-          ln -s "$PWD/third_party/pokemon-showdown" areneon-src/vendor/pokemon-showdown
+          ln -s "$NINJASK_SHOWDOWN" areneon-src/vendor/pokemon-showdown
           sed -i "s/^export const PINNED_SHOWDOWN_COMMIT = \".*\";/export const PINNED_SHOWDOWN_COMMIT = \"$pin\";/" areneon-src/packages/showdown-bridge/src/engine.ts
           grep -n '^export const PINNED_SHOWDOWN_COMMIT' areneon-src/packages/showdown-bridge/src/engine.ts
           npm install -g pnpm@10
@@ -81,7 +83,7 @@ jobs:
           ls "$corpus" | wc -l
           rm -f tests/fixtures/areneon/choices/*.json
           cp "$corpus"/*.json tests/fixtures/areneon/choices/
-          NINJASK_SHOWDOWN="$PWD/third_party/pokemon-showdown" node scripts/areneon/pack_cases.cjs tests/fixtures/areneon/choices > tests/fixtures/areneon/choices-packed.json
+          node scripts/areneon/pack_cases.cjs tests/fixtures/areneon/choices > tests/fixtures/areneon/choices-packed.json
           python scripts/areneon/write_source_manifest.py areneon-src HEAD tests/fixtures/areneon/choices
 
       - name: Battles with the reference enumerator
@@ -95,7 +97,7 @@ jobs:
                   raw = subprocess.run(["git", "show", f"{commit}:tests/fixtures/areneon/{name}.jsonl.gz"], check=True, capture_output=True).stdout
                   f.write(gzip.decompress(raw).decode())
           PY
-          export AREONEON_ROOT="$PWD/areneon-src" NINJASK_SHOWDOWN="$PWD/third_party/pokemon-showdown"
+          export AREONEON_ROOT="$PWD/areneon-src"
           node scripts/areneon/rerecord_with_enumerator.ts "$old" "$RUNNER_TEMP/rec.jsonl.gz" $BATTLES $GAP
           node scripts/areneon/record_draws.cjs "$RUNNER_TEMP/rec.jsonl.gz" "$RUNNER_TEMP/draws.jsonl.gz"
           python scripts/areneon/merge_rerecorded.py "$RUNNER_TEMP/rec.jsonl.gz" "$RUNNER_TEMP/draws.jsonl.gz" --gap "$GAP"
