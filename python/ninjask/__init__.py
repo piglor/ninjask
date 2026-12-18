@@ -299,7 +299,7 @@ def supported_test_team(
             i = max(range(6), key=lambda k: points[k])
             points[i] -= 2
         evs = ",".join(str(p) if p else "" for p in points)
-        moves_str = ",".join(regmc.moves[m]["name"].replace(" ", "").replace("-", "") for m in moves)
+        moves_str = ",".join(spec.moves[m]["name"].replace(" ", "").replace("-", "") for m in moves)
         packed = f"{name}||{item}|{ability}|{moves_str}|{rng.choice(natures)}|{evs}||||50|"
         if d.team_problems(packed):
             continue
