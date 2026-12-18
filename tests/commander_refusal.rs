@@ -35,7 +35,9 @@ fn a_team_with_a_commander_pokemon_is_refused_on_either_side() {
     let Some((dex, other)) = setup() else { return };
     let team = format!("{DONDOZO}]{TATSUGIRI}");
     for (a, b) in [(&team, &other), (&other, &team)] {
-        let err = start(&dex, a, b).err().expect("refused");
+        let Err(err) = start(&dex, a, b) else {
+            panic!("a Commander team is refused");
+        };
         assert!(err.contains("unsupported ability commander"), "{err}");
         assert!(err.contains("Tatsugiri"), "{err}");
     }
