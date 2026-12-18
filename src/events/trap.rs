@@ -69,10 +69,7 @@ impl Battle {
         if draw && all.len() > 1 {
             self.speed_sort_by(&mut all, compare_mod);
         }
-        let ty = self.types_of(r);
-        let immune = ty
-            .iter()
-            .any(|&t| self.dex.trapping_immune(t));
+        let immune = self.trapping_immune_mon(r);
         // `tryTrap()` checks `runTrappingImmunity` (a Ghost): no Immunity event, so no sort.
         let own_tag = self.has_ability(r, AbilityKind::ShadowTag);
         if !tags.is_empty() && !own_tag && !immune {
@@ -152,6 +149,11 @@ impl Battle {
                 self.mon_mut(r).maybe_trapped = true;
             }
         }
+    }
+
+    /// Showdown `runTrappingImmunity()` is false for the Pokémon: it is a Ghost type.
+    pub(crate) fn trapping_immune_mon(&self, r: MonRef) -> bool {
+        self.types_of(r).iter().any(|&t| self.dex.trapping_immune(t))
     }
 
     /// `addVolatile('trapped', source, move, 'trapper')`: fails for a

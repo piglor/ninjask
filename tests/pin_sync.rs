@@ -143,7 +143,7 @@ fn no_retreat_by_a_pokemon_that_is_already_trapped_starts_silently() {
 }
 
 #[test]
-fn no_retreat_by_a_ghost_type_starts_silently_and_does_not_trap() {
+fn no_retreat_by_a_ghost_type_starts_but_does_not_trap() {
     let Some(dex) = dex() else { return };
     let gengar = mon(
         "Gengar",
@@ -163,10 +163,10 @@ fn no_retreat_by_a_ghost_type_starts_silently_and_does_not_trap() {
         assert!(lines
             .iter()
             .any(|l| l.starts_with("|-boost|p1a: Gengar|atk|")));
-        assert!(!lines.iter().any(|l| {
-            (l.starts_with("|-activate|") || l.starts_with("|-start|"))
-                && (l.contains("trapped") || l.contains("No Retreat"))
-        }));
+        // `addVolatile('trapped')` has no typechart immunity since the pin: the volatile starts
+        // (and shows), but `tryTrap` never holds a Ghost.
+        assert!(lines.iter().any(|l| l == "|-activate|p1a: Gengar|trapped"));
+        assert!(lines.iter().any(|l| l == "|-start|p1a: Gengar|move: No Retreat"));
         assert!(b.sides[0].mons[0].vol.no_retreat);
         assert!(request_active(&b, 0, 0).get("trapped").is_none());
     }

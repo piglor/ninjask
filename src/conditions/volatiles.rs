@@ -175,8 +175,8 @@ impl Battle {
             // Champions' condition (Showdown d12b9c1e9): onStart adds the
             // `trapped` volatile (`|-activate|..|trapped`) and, only if that
             // worked, announces the start. It returns nothing otherwise, so
-            // the volatile stays: an already trapped or Ghost-type user has
-            // `noretreat` and prints nothing. Its onTry already failed a
+            // the volatile stays: an already trapped user has `noretreat` and prints
+            // nothing (a Ghost type gets the `trapped` volatile too, and is never held). Its onTry already failed a
             // user that has it; the condition has no `onTrapPokemon`.
             "noretreat" => {
                 if self.mon(t).vol.no_retreat {
@@ -832,8 +832,7 @@ impl Battle {
         if self.dex.move_kind[m as usize] != MoveKind::SpiritShackle {
             return false;
         }
-        if self.mon(src).is_active && !self.types_of(t).iter().any(|&x| self.dex.trapping_immune(x))
-        {
+        if self.mon(src).is_active && !self.trapping_immune_mon(t) {
             self.add_trapped(t, src);
         }
         true
