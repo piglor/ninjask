@@ -87,6 +87,7 @@ def team(*mons):
 PREVIEW = "team 1234"
 IDLE = ("Recover", "Protect")
 SPENT = ("Teatime", "Detect")
+GRENINJA = mon("Greninja-Bond", "battlebond", ("AerialAce", "Protect", "Teatime", "Detect"), "choiceband", "Adamant")
 BENCH = (mon("Snorlax", "thickfat", IDLE), mon("Clefable", "magicguard", IDLE), mon("Umbreon", "synchronize", IDLE))
 # Two Aerial Aces from a Choice Band Adamant Greninja-Bond knock out a Grass type (Whimsicott, Venusaur).
 FOES = team(
