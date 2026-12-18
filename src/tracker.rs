@@ -125,6 +125,8 @@ pub struct MonView {
     /// `statsRaisedThisTurn` / `statsLoweredThisTurn`).
     pub stats_raised_this_turn: bool,
     pub stats_lowered_this_turn: bool,
+    /// Battle Bond has boosted (Showdown `bondTriggered`): for the battle, kept through switching.
+    pub bond_triggered: bool,
     /// Ate a berry that Cud Chew, if it has it, eats again.
     pub cud_chew: bool,
     /// Has no move left to make this turn: it moved, couldn't move, or
@@ -233,6 +235,7 @@ impl MonView {
         self.hurt_this_turn = src.hurt_this_turn;
         self.stats_raised_this_turn = src.stats_raised_this_turn;
         self.stats_lowered_this_turn = src.stats_lowered_this_turn;
+        self.bond_triggered = src.bond_triggered;
         self.cud_chew = src.cud_chew;
     }
     /// Effects that end when the Pokémon leaves the field; a copied ability
@@ -2322,6 +2325,12 @@ impl Tracker {
                 }
             }
         }
+        // "-activate|GRENINJA|ability: Battle Bond": its once-per-battle boost is spent.
+        if l.kind == "-activate" && effect == "ability: Battle Bond" {
+            if let Some(m) = self.mon_mut(&who) {
+                m.bond_triggered = true;
+            }
+        }
         // Mean Look, Block, Spirit Shackle and Jaw Lock: "-activate|X|trapped".
         // The trapper is the move's user, or for Jaw Lock's own trap the
         // target; the trap ends silently when it leaves the field.
@@ -2931,6 +2940,7 @@ impl Tracker {
                 "shedShell": shed,
                 "statsRaisedThisTurn": m.stats_raised_this_turn,
                 "statsLoweredThisTurn": m.stats_lowered_this_turn,
+                "bondTriggered": m.bond_triggered,
                 "cudChew": m.cud_chew,
                 "illusionBroken": m.illusion_broken,
                 "shownAs": m.shown_as,

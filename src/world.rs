@@ -575,6 +575,7 @@ impl<'a> Builder<'a> {
         mon.hurt_this_turn = m.hurt_this_turn.then_some(1);
         mon.stats_raised_this_turn = m.stats_raised_this_turn;
         mon.stats_lowered_this_turn = m.stats_lowered_this_turn;
+        mon.bond_triggered = m.bond_triggered;
         if own {
             mon.illusion = m.shown_as.clone();
         }

@@ -109,7 +109,9 @@ impl Battle {
 
     /// Battle Bond's `onSourceAfterFaint`: once per battle (`bondTriggered` stays through switching),
     /// Greninja-Bond itself (not transformed, still standing) with a foe left raises Attack, Special
-    /// Attack and Speed by one; the `-activate` line follows the boosts.
+    /// Attack and Speed by one; the `-activate` line follows the boosts. The ability's `cantsuppress`
+    /// flag is handled generically through the dex (`cant_suppress`), and Neutralizing Gas is not
+    /// obtainable in this format.
     fn battle_bond_on_source_after_faint(&mut self, s: MonRef) {
         let m = self.mon(s);
         if m.bond_triggered
