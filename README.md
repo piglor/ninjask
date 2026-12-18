@@ -419,8 +419,8 @@ cargo run --release --example fingerprint -- data/derived/format/gen9championsvg
 ```
 
 On the bundled fixture teams (`tests/fixtures/regmc_teams.txt`) the fingerprint is
-`91fb64fa6e58900a`. A change that preserves behaviour must leave it unchanged. With
-`--skip-sort-entries` the draws entry leaves the `# sort` trace entries out (`1269806311788d01` on the
+`1d2b384e1a263774`. A change that preserves behaviour must leave it unchanged. With
+`--skip-sort-entries` the draws entry leaves the `# sort` trace entries out (`e2ea1a9f63e21d01` on the
 fixture teams, equal on `main` and on the N1 branch): it tells a change that only completes a sorted
 list from one that moves a draw.
 

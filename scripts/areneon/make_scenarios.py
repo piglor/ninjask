@@ -234,7 +234,7 @@ scenarios = [
     },
     {
         "id": "turn-overflow-wish-futuresight",
-        "purpose": "From the 253rd turn on the engine's turn count (an 8-bit counter since Gen 8) overflows: a Future Sight used on turn 253 and a Wish used on turn 256 never resolve, and Showdown says so. The first 252 turns are both sides swapping their two active Pokémon",
+        "purpose": "From the 255th turn on the engine's turn count (an 8-bit counter since Gen 8) overflows: a Future Sight used on turn 255 and a Wish used on turn 256 never resolve, and Showdown says so. The first 254 turns are both sides swapping their two active Pokémon",
         "seed": "sodium,0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
         "turn_limit": 400,
         "teams": {
@@ -242,8 +242,8 @@ scenarios = [
                        *fillers("Umbreon", "Snorlax")),
             "p2": team(*fillers("Kingambit", "Incineroar", "Dragonite", "Garchomp")),
         },
-        "choices": rounds(*[("switch 3, switch 4", "switch 3, switch 4")] * 252, ("move 1 1, move 3", "move 3, move 3"),
-                          ("move 3, move 3", "move 3, move 3"), ("move 3, move 3", "move 3, move 3"), ("move 3, move 1", "move 3, move 3")),
+        "choices": rounds(*[("switch 3, switch 4", "switch 3, switch 4")] * 254, ("move 1 1, move 3", "move 3, move 3"),
+                          ("move 3, move 1", "move 3, move 3")),
         "must_contain": [HINT + "In Gen 8+, Future attacks will never resolve when used on the 255th turn or later.",
                          HINT + "In Gen 8+, Wish will never resolve when used on the 256th turn."],
     },
@@ -328,7 +328,7 @@ scenarios = [
     },
     {
         "id": "switchin-already-in-emergency-exit",
-        "purpose": "A switch chosen for a Pokemon that is in by the time its action runs: Stealth Rock takes Golisopod (Emergency Exit) below half on its way in, Showdown asks for a switch in the middle of the switch phase, the player names the Pokemon whose switch is still queued for the other slot, and that queued switch fails with a hint and leaves the slot as it was",
+        "purpose": "A switch chosen for a Pokemon whose own switch is still queued: Stealth Rock takes Golisopod (Emergency Exit) below half on its way in, Showdown asks for a switch in the middle of the switch phase, and the player names the Pokemon whose switch is still queued for the other slot; the choice is refused (it can only switch in once), where it was accepted and failed with a hint before the pin of Regulation M-D, and the slot stays as it was",
         "seed": "sodium,0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
         "teams": {
             "p1": team(mon("Talonflame", FILLER, spe=252), mon("Golisopod", FILLER, ability="Emergency Exit"), mon("Snorlax", FILLER), mon("Clefable", FILLER)),
@@ -338,8 +338,9 @@ scenarios = [
         # T1: Golisopod takes a Night Shade, Stealth Rock goes up. T2: Golisopod out for Snorlax.
         # T3: a double switch, Golisopod in first, Clefable second; then the forced switch names Clefable.
         "choices": rounds(("move 2, move 2", "move 1, move 1 2"), ("move 2, switch 3", "move 2, move 3"), ("switch 3, switch 4", "move 2, move 3"), ("switch 4", None)),
-        "must_contain": [HINT + "A switch failed because the Pok\u00e9mon trying to switch in is already in."],
-        "must_not_contain": ["|switch|p1b: Golisopod|Golisopod, L50, M|66/154", "|switch|p1b: Golisopod|Golisopod, L50, F|66/154"],
+        "must_contain": ["|-activate|p1a: Golisopod|ability: Emergency Exit"],
+        "must_not_contain": [HINT + "A switch failed because the Pok\u00e9mon trying to switch in is already in.",
+                             "|switch|p1b: Golisopod|Golisopod, L50, M|66/154", "|switch|p1b: Golisopod|Golisopod, L50, F|66/154"],
     },
     {
         "id": "stockpile-def-capped",
