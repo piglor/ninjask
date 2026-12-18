@@ -199,6 +199,11 @@ pub struct Volatiles {
     pub type_unknown: bool,
     /// Torment: the last move can't be chosen again.
     pub torment: bool,
+    /// `commanding` (Commander): a Tatsugiri hiding inside its Dondozo.
+    pub commanding: bool,
+    /// `commanded`: a Dondozo with a Tatsugiri in its mouth, and that Tatsugiri
+    /// (`effectState.source`; Order Up reads it while it is still on the field).
+    pub commanded: Option<(usize, usize)>,
     /// When each volatile with a residual handler was added (a battle-wide
     /// counter). Showdown keeps a Pokémon's volatiles in insertion order,
     /// and that order decides how ties shuffle in the residual sort.

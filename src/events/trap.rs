@@ -47,6 +47,10 @@ impl Battle {
         ];
         let mut all: Small<ModHandler> = smallvec::smallvec![ModHandler::new(0, m.speed, 2); own.iter().filter(|&&on| on).count()];
         all.extend(tags.iter().copied());
+        // `commanding` and `commanded`: `onTrapPokemon` at priority -11 (after Shed Shell's -10).
+        if self.commander_traps(r) {
+            all.push(ModHandler::new(-11, self.mon(r).speed, 2));
+        }
         // Fairy Lock, a pseudo-weather: no speed, subOrder 2.
         if self.field.fairy_lock > 0 {
             all.push(ModHandler::new(0, 0, 2));
@@ -136,14 +140,17 @@ impl Battle {
         }
         // Shed Shell and Run Away (Champions): `onTrapPokemon` and
         // `onMaybeTrapPokemon` (priority -10) clear `trapped` and
-        // `maybeTrapped` after everything but the Commander volatiles (not in
-        // the engine) set them.
+        // `maybeTrapped` after everything but the Commander volatiles set them.
         if self.item_kind(r) == Some(ItemKind::ShedShell)
             || self.has_ability(r, AbilityKind::RunAway)
         {
             let m = self.mon_mut(r);
             m.trapped = Trapped::No;
             m.maybe_trapped = false;
+        }
+        // The Commander volatiles trap whatever the types or Shed Shell say (priority -11).
+        if self.commander_traps(r) {
+            self.mon_mut(r).trapped = Trapped::Yes;
         }
         // Switches would be given away if a foe might have a trapping
         // ability: for each ability its species (as shown, under Illusion)

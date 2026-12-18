@@ -3,6 +3,7 @@
 //! events where Showdown runs them. Callers in moves/, conditions/, events/ and
 //! items/ invoke these at the matching points.
 
+mod commander;
 mod copy;
 mod forms;
 mod illusion;

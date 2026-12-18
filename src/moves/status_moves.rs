@@ -326,6 +326,10 @@ impl Battle {
     /// `runEvent('DragOut')`: Guard Dog and Suction Cups, then Ingrain, hold
     /// the Pokémon in place (each announcing itself).
     pub(crate) fn drag_out_blocked(&mut self, t: MonRef) -> bool {
+        // `commanding` and `commanded` (priority 2) refuse before every other handler.
+        if self.commander_traps(t) {
+            return true;
+        }
         if matches!(
             self.ability_kind(t),
             crate::kinds::AbilityKind::GuardDog | crate::kinds::AbilityKind::SuctionCups
@@ -931,7 +935,7 @@ impl Battle {
             MoveKind::BatonPass => {
                 // onHit fails (NOT_FAIL) with nothing to switch to; then
                 // selfSwitch makes the move fail.
-                if !self.can_switch_side(r.0) {
+                if !self.can_switch_side(r.0) || self.is_commanded(r) {
                     self.fail_move(r);
                     return false;
                 }
@@ -1307,7 +1311,7 @@ impl Battle {
     pub(crate) fn shed_tail(&mut self, r: MonRef, t: MonRef, mv: &Move) -> bool {
         let ti = self.ident(t);
         let m = self.mon(t);
-        if !self.can_switch_side(r.0) {
+        if !self.can_switch_side(r.0) || self.is_commanded(r) {
             log_line!(self, "|-fail|{ti}");
             return false;
         }

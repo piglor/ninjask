@@ -639,6 +639,14 @@ impl Tracker {
             "-transform" => self.on_transform(&l),
             "cant" => self.on_cant(&l),
             "faint" => {
+                // A Dondozo's faint ends its Tatsugiri's `commanding`, silently, at the next Update.
+                if let Some((s, k)) = self.mon_index(l.arg(0)) {
+                    if self.sides[s].mons[k].has_volatile("commanded") {
+                        for m in self.sides[s].mons.iter_mut() {
+                            m.remove_volatile("commanding");
+                        }
+                    }
+                }
                 if let Some(m) = self.mon_mut(l.arg(0)) {
                     m.fainted = true;
                     m.hp = 0;
@@ -2062,6 +2070,10 @@ impl Tracker {
         if m.slot.is_none() {
             return (false, shed);
         }
+        // `commanding` and `commanded` trap whatever its types, and no Shed Shell frees it.
+        if m.has_volatile("commanding") || m.has_volatile("commanded") {
+            return (true, false);
+        }
         let dex = &self.dex;
         let ghost = self
             .current_types(m)
@@ -2297,6 +2309,17 @@ impl Tracker {
             if let Some(m) = self.mon_mut(&who) {
                 m.remove_volatile("twoturnmove");
                 m.remove_volatile("magnetrise");
+            }
+        }
+        // "-activate|TATSUGIRI|ability: Commander|[of] DONDOZO": the Tatsugiri hides inside it.
+        if l.kind == "-activate" && effect == "ability: Commander" {
+            if let Some(m) = self.mon_mut(&who) {
+                m.add_volatile("commanding");
+            }
+            if let Some(of) = l.tag("of") {
+                if let Some(m) = self.mon_mut(of) {
+                    m.add_volatile("commanded");
+                }
             }
         }
         // Mean Look, Block, Spirit Shackle and Jaw Lock: "-activate|X|trapped".

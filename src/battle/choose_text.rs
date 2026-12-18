@@ -199,9 +199,10 @@ impl Reader<'_> {
         self.b.active(self.s, slot)
     }
 
-    fn fainted(&self, slot: usize) -> bool {
+    /// A slot that passes by itself in a move request: fainted, or hiding inside its Dondozo.
+    fn passes_alone(&self, slot: usize) -> bool {
         self.mon_ref(slot)
-            .map(|r| self.b.mon(r).fainted)
+            .map(|r| self.b.mon(r).fainted || self.b.mon(r).vol.commanding)
             .unwrap_or(true)
     }
 
@@ -321,7 +322,7 @@ impl Reader<'_> {
         if !is_pass {
             match self.state {
                 RequestState::Move => {
-                    while index < self.n && self.fainted(index) {
+                    while index < self.n && self.passes_alone(index) {
                         self.actions.push(SlotChoice::Pass);
                         index += 1;
                     }
@@ -373,7 +374,7 @@ impl Reader<'_> {
                 }
             }
             RequestState::Move => {
-                if !self.fainted(index) {
+                if !self.passes_alone(index) {
                     let name = self.name(index);
                     return self.err(format!(
                         "Can't pass: Your {name} must make a move (or switch)"
