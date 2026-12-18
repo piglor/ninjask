@@ -7,13 +7,18 @@
 Each row's seed, packed teams and submitted choices are played again with scenario.cjs; the row keeps its id, mix and
 other fields, and takes the new channels, omniscient log, request hashes, refusals and draws. A request's `legal` list
 (the candidates of the reference enumerator, which no tool here can produce) and any other field of it is carried over
-from the old row for a request whose hash is unchanged. A battle that has a request whose hash changed, or whose choices play differently
+from the old row for a request whose hash is unchanged, except for a switch request (`forceSwitch`): the rule that a Pokemon already queued to
+switch in cannot be chosen again changes the candidates without changing the request text, so the list of a switch
+request is made again by the engine (`engine_legal`; the candidates test then checks it against the recording of
+Showdown's choices). That limit holds for any rule that changes legality and not the request: an equal hash does not
+mean an equal list. A battle that has a request whose hash changed, or whose choices play differently
 (a refusal appears or goes), is not written: it needs a new recording with the enumerator
 (`record_battles.ts`); the ids left out are printed. Needs node and a built Showdown checkout at the pin.
 """
 import argparse
 import gzip
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -32,7 +37,38 @@ def turns_and_winner(omniscient):
     return turn, win
 
 
-def rerecord(old_rows, new_rows, traces):
+def engine_legal(row, dex):
+    """{(viewer, request_seq): {"choices": [...], "pending": [...]}} of every request of `row` that is a switch request,
+    as the engine enumerates them while it plays the row's choices (the last request of each viewer's drain is the
+    one pending, as in check_recorded.py)."""
+    import ninjask
+
+    names = ("p1", "p2")
+    batch = ninjask.Batch(dex, 1, names=names, channels=True)
+    if row.get("turn_limit"):
+        batch.turn_limit = row["turn_limit"]
+    batch.reset(0, row["packed"]["p1"], row["packed"]["p2"], row["seed"])
+    seen, seq, out = {"p1": 0, "p2": 0}, {"p1": 0, "p2": 0}, {}
+
+    def drain():
+        for s, viewer in enumerate(names):
+            new = batch.channel(0, viewer, seen[viewer])
+            seen[viewer] += len(new)
+            requests = [line for line in new if line.startswith("|request|")]
+            for i, line in enumerate(requests):
+                if i == len(requests) - 1 and '"forceSwitch"' in line:
+                    got = batch.candidates(0, s)
+                    out[(viewer, seq[viewer])] = {"choices": [c for c, p in got if not p], "pending": [c for c, p in got if p]}
+                seq[viewer] += 1
+
+    drain()
+    for c in row["choices"]:
+        batch.choose([(0, names.index(c["player"]), c["choice"])])
+        drain()
+    return out
+
+
+def rerecord(old_rows, new_rows, traces, dex=None):
     out, left_out = [], []
     for old, new, trace in zip(old_rows, new_rows, traces):
         assert old["id"] == new["id"], (old["id"], new["id"])
@@ -52,6 +88,10 @@ def rerecord(old_rows, new_rows, traces):
             left_out.append(old["id"])
             continue
         row = {**old, "choices": new["choices"], "channels": new["channels"], "omniscient": new["omniscient"], "requests": requests}
+        if dex is not None:
+            for (viewer, i), legal in engine_legal(row, dex).items():
+                if "legal" in requests[viewer][i]:
+                    requests[viewer][i]["legal"] = legal
         turn, win = turns_and_winner(new["omniscient"])
         if "turns" in old:
             row["turns"] = turn
@@ -76,7 +116,9 @@ def main():
         if done.returncode:
             return done.returncode
         new_rows, traces = rows_of(new_path), rows_of(trace_path)
-    kept, left_out = rerecord(old_rows, new_rows, traces)
+    import ninjask
+
+    kept, left_out = rerecord(old_rows, new_rows, traces, ninjask.dex(os.environ.get("NINJASK_FORMAT", "gen9championsvgc2026regmc")))
     with gzip.open(args.out, "wt") as f:
         for row, trace in kept:
             if args.embed_draws:
