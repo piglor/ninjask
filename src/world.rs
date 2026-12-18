@@ -553,6 +553,8 @@ impl<'a> Builder<'a> {
             }
         }
         mon.last_move = m.last_move;
+        // Battle Bond's flag lasts the battle, on the bench too.
+        mon.bond_triggered = m.bond_triggered;
         // `lastMoveUsed` is not observed: the type of the last move stands in for it. An approximation: Conversion 2
         // should read the type of the move as it was used, which differs for a called move (Metronome, Copycat),
         // for a type a ModifyType effect changed, and is `None` here when there is no `last_move`.
@@ -575,7 +577,6 @@ impl<'a> Builder<'a> {
         mon.hurt_this_turn = m.hurt_this_turn.then_some(1);
         mon.stats_raised_this_turn = m.stats_raised_this_turn;
         mon.stats_lowered_this_turn = m.stats_lowered_this_turn;
-        mon.bond_triggered = m.bond_triggered;
         if own {
             mon.illusion = m.shown_as.clone();
         }
