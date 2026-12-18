@@ -368,15 +368,18 @@ impl Battle {
             }
             _ => {}
         }
+        // Flash Fire's volatile boosts Fire moves; where the ability is permanent (Champions Reg
+        // M-C onward: `condition.onModifyAtk` has no `hasAbility`) the user need not still have it.
         if m.vol.flash_fire
             && type_name == "Fire"
-            && matches!(
-                self.ability_kind(src),
-                AbilityKind::Absorb {
-                    effect: AbsorbEffect::FlashFire,
-                    ..
-                }
-            )
+            && (self.flash_fire_permanent()
+                || matches!(
+                    self.ability_kind(src),
+                    AbilityKind::Absorb {
+                        effect: AbsorbEffect::FlashFire,
+                        ..
+                    }
+                ))
         {
             chain = chain.then(3, 2);
         }

@@ -2068,7 +2068,7 @@ impl Tracker {
             .into_iter()
             .flatten()
             .chain(m.added_type)
-            .any(|t| dex.type_immune_to_effect(t, "trapped"));
+            .any(|t| dex.trapping_immune(t));
         if ghost {
             return (false, shed);
         }

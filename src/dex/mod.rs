@@ -175,6 +175,9 @@ pub struct Ability {
     pub cant_suppress: bool,
     /// The `notransform` flag: a transformed Pokémon's copy of it does nothing.
     pub no_transform: bool,
+    /// The move flags the ability's `onModifyMove` sets (found by the export on a bare move):
+    /// Champions Stalwart sets `bypasssub`.
+    pub modify_move_flags: Vec<String>,
     /// Showdown's rating of the ability's strength (-1 to 5).
     pub rating: f32,
     pub callbacks: Vec<String>,
@@ -310,6 +313,8 @@ pub struct Dex {
     pub format: FormatInfo,
     pub type_names: Vec<String>,
     type_index: IdMap<TypeId>,
+    /// The Ghost type, resolved once (`trapping_immune`).
+    ghost_type: Option<TypeId>,
     /// `taken[defender][attacker]`: Showdown damageTaken code (0 normal, 1 weak, 2 resist, 3 immune).
     taken: Vec<Vec<u8>>,
     /// `immune[defender_type]` to these effect ids (brn, par, psn, tox, frz, sandstorm, hail, powder, prankster, trapped).
@@ -695,6 +700,7 @@ impl Dex {
                 breakable: has_flag("breakable"),
                 cant_suppress: has_flag("cantsuppress"),
                 no_transform: has_flag("notransform"),
+                modify_move_flags: strings(&a["modifyMoveFlags"]),
                 flags,
                 rating: a["rating"].as_f64().unwrap_or(0.0) as f32,
                 callbacks: strings(&a["callbacks"]),
@@ -711,6 +717,7 @@ impl Dex {
                 breakable: false,
                 cant_suppress: false,
                 no_transform: false,
+                modify_move_flags: vec![],
                 rating: 0.0,
                 callbacks: vec![],
                 nums: vec![],
@@ -850,6 +857,7 @@ impl Dex {
         };
         let mut dex = Dex {
             format,
+            ghost_type: type_index.get("Ghost").copied(),
             type_index,
             type_names,
             taken,
@@ -970,6 +978,13 @@ impl Dex {
     }
 
     /// Whether a defending type is immune to an effect such as "brn" or "sandstorm".
+    /// Showdown `runTrappingImmunity` (generation 6 and later, the only ones the engine plays): a
+    /// Ghost type cannot be trapped. Showdown hard-codes it since the typechart's `trapped`
+    /// immunity was removed (`a99ea8717`).
+    pub fn trapping_immune(&self, defend: TypeId) -> bool {
+        defend != NO_TYPE && self.ghost_type == Some(defend)
+    }
+
     pub fn type_immune_to_effect(&self, defend: TypeId, effect: &str) -> bool {
         defend != NO_TYPE
             && self.type_effect_immunity[defend as usize]
