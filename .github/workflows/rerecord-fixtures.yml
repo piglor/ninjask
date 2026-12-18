@@ -7,6 +7,9 @@ name: Re-record the Areneon fixtures
 # after review. Nothing is pushed from here. Run it from the branch that holds this file (--ref).
 
 on:
+  push:
+    branches: [md-resync-rerecord]
+    paths: [.github/workflows/rerecord-fixtures.yml]
   workflow_dispatch:
     inputs:
       areneon_ref:
@@ -29,6 +32,11 @@ on:
 permissions:
   contents: read
 
+env:
+  BATTLES: ${{ inputs.battles || 'rl-2000-b:1274 pf-500-b:419 illusion-200:75 pf-500-a:232 rl-2000-a:1131 rl-2000-a:821 ua-500-a:132 ua-500-b:440' }}
+  GAP: ${{ inputs.gap || 'illusion-200:149' }}
+  OLD_ROWS_COMMIT: ${{ inputs.old_rows_commit || '7ae1609^' }}
+
 jobs:
   record:
     runs-on: ubuntu-latest
@@ -42,7 +50,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: piglor/areneon
-          ref: ${{ inputs.areneon_ref }}
+          ref: ${{ inputs.areneon_ref || '8139ec2213aafa38451aa33a4b51d2451d72878d' }}
           path: areneon-src
           fetch-depth: 0
           persist-credentials: false
@@ -82,7 +90,7 @@ jobs:
       - name: Battles with the reference enumerator
         run: |
           old=$RUNNER_TEMP/old-rows.jsonl.gz
-          python - "$old" "${{ inputs.old_rows_commit }}" <<'PY'
+          python - "$old" "$OLD_ROWS_COMMIT" <<'PY'
           import gzip, subprocess, sys
           out, commit = sys.argv[1:3]
           with gzip.open(out, "wt") as f:
@@ -91,9 +99,9 @@ jobs:
                   f.write(gzip.decompress(raw).decode())
           PY
           export AREONEON_ROOT="$PWD/areneon-src" NINJASK_SHOWDOWN="$PWD/third_party/pokemon-showdown"
-          node scripts/areneon/rerecord_with_enumerator.ts "$old" "$RUNNER_TEMP/rec.jsonl.gz" ${{ inputs.battles }} ${{ inputs.gap }}
+          node scripts/areneon/rerecord_with_enumerator.ts "$old" "$RUNNER_TEMP/rec.jsonl.gz" $BATTLES $GAP
           node scripts/areneon/record_draws.cjs "$RUNNER_TEMP/rec.jsonl.gz" "$RUNNER_TEMP/draws.jsonl.gz"
-          python scripts/areneon/merge_rerecorded.py "$RUNNER_TEMP/rec.jsonl.gz" "$RUNNER_TEMP/draws.jsonl.gz" --gap "${{ inputs.gap }}"
+          python scripts/areneon/merge_rerecorded.py "$RUNNER_TEMP/rec.jsonl.gz" "$RUNNER_TEMP/draws.jsonl.gz" --gap "$GAP"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
