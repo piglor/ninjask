@@ -645,10 +645,14 @@ impl Battle {
 
     fn can_switch(&self, s: usize) -> bool {
         let side = &self.sides[s];
-        side.mons
-            .iter()
-            .enumerate()
-            .any(|(i, m)| i >= side.n_active && !m.fainted)
+        // `possibleSwitches`: a Pokémon already queued to switch in is not one.
+        side.mons.iter().enumerate().any(|(i, m)| {
+            i >= side.n_active
+                && !m.fainted
+                && !self.queue.iter().any(|a| {
+                    matches!(a.kind, ActionKind::Switch { side: qs, target, .. } if qs == s && target == i)
+                })
+        })
     }
 
     /// Showdown `getStat(stat, unboosted=false, unmodified=false)` for battle stats.
@@ -955,15 +959,19 @@ impl Battle {
         if self.ended {
             return true;
         }
+        // More replacements to bring in first: no Update and no Emergency Exit yet
+        // (`nextAction?.choice !== 'instaswitch'`), but the switch requests below
+        // still run.
+        let next_is_insta = matches!(
+            self.queue.front().map(|a| a.kind),
+            Some(ActionKind::Switch { insta: true, .. })
+        );
         if self.queue.is_empty() {
             self.check_fainted();
-        } else if matches!(self.queue[0].kind, ActionKind::Switch { insta: true, .. }) {
-            // More replacements to bring in first (Showdown returns early).
-            return false;
         }
         // Gen 5+: eachEvent('Update') after every action but the start; then
         // Emergency Exit for damage taken in the residual phase.
-        if !matches!(action.kind, ActionKind::Start) {
+        if !matches!(action.kind, ActionKind::Start) && !next_is_insta {
             self.run_update();
             for (r, hp) in residual_hp {
                 self.emergency_exit(r, hp);
@@ -1009,17 +1017,24 @@ impl Battle {
                     flags = [false; 2];
                 }
             } else if need {
-                // BeforeSwitchOut runs now for a Pokémon leaving on its own
-                // (U-turn, Eject Button...), and not again when it switches.
-                // No supported effect handles it.
+                // `runPursuitActivation` for a Pokémon leaving on its own (U-turn,
+                // Eject Button...): BeforeSwitchOut (no supported effect handles it)
+                // and eachEvent('Update'), once: the switch skips it afterwards
+                // (`skipPursuit`; Baton Pass and Shed Tail set it already).
                 for slot in 0..self.sides[s].n_active {
                     if let Some(r) = self.active(s, slot) {
                         // Not for Revival Blessing's fake switch.
                         let revival = self.sides[s].revival[slot];
-                        let m = self.mon_mut(r);
-                        if m.hp > 0 && m.switch_flag && !revival {
-                            m.skip_before_switch_out = true;
+                        let m = self.mon(r);
+                        if m.hp > 0 && m.switch_flag && !revival && !m.skip_before_switch_out {
+                            self.run_update();
+                            if self.ended {
+                                return true;
+                            }
                         }
+                        let m = self.mon_mut(r);
+                        // The switch was cancelled (Emergency Exit): the flag is cleared.
+                        m.skip_before_switch_out = m.hp > 0 && m.switch_flag && !revival;
                     }
                 }
             }
@@ -1059,9 +1074,14 @@ impl Battle {
         false
     }
 
-    /// Showdown `checkFainted`: fainted actives must be replaced.
+    /// Showdown `checkFainted`: fainted actives must be replaced. A side with
+    /// nobody left to switch in is skipped (`if (!this.canSwitch(side)) continue`):
+    /// its fainted actives get neither the `fnt` status nor a switch flag.
     fn check_fainted(&mut self) {
         for s in 0..2 {
+            if !self.can_switch(s) {
+                continue;
+            }
             for slot in 0..self.sides[s].n_active {
                 if let Some(r) = self.active(s, slot) {
                     if self.mon(r).fainted {
