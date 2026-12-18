@@ -1059,9 +1059,14 @@ impl Battle {
         false
     }
 
-    /// Showdown `checkFainted`: fainted actives must be replaced.
+    /// Showdown `checkFainted`: fainted actives must be replaced. A side with
+    /// nobody left to switch in is skipped (`if (!this.canSwitch(side)) continue`):
+    /// its fainted actives get neither the `fnt` status nor a switch flag.
     fn check_fainted(&mut self) {
         for s in 0..2 {
+            if !self.can_switch(s) {
+                continue;
+            }
             for slot in 0..self.sides[s].n_active {
                 if let Some(r) = self.active(s, slot) {
                     if self.mon(r).fainted {
