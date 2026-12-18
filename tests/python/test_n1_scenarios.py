@@ -65,8 +65,8 @@ def test_the_pokemon_whose_switch_is_still_queued_cannot_be_chosen_again():
     row, _ = next(c for c in CASES if c[0]["id"] == "switchin-already-in-emergency-exit")
     batch = ninjask.Batch(dex(), 1, names=("p1", "p2"), channels=True)
     batch.reset(0, row["packed"]["p1"], row["packed"]["p2"], row["seed"])
-    flags = [batch.choose([(0, ("p1", "p2").index(c["player"]), c["choice"])])[0] & 1 for c in row["choices"]]
-    assert flags[-1] == 1 and not any(flags[:-1])
+    flags = [batch.choose([(0, ("p1", "p2").index(c["player"]), c["choice"])])[0] & 5 for c in row["choices"]]
+    assert flags[-1] == 4 and not any(flags[:-1])
     log = batch.channel(0, "omniscient")
     assert not any("switch failed" in line for line in log)
     emergency_exit = log.index("|-activate|p1a: Golisopod|ability: Emergency Exit")
