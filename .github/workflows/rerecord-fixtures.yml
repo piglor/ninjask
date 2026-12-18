@@ -7,9 +7,6 @@ name: Re-record the Areneon fixtures
 # after review. Nothing is pushed from here. Run it from the branch that holds this file (--ref).
 
 on:
-  push:
-    branches: [md-resync-rerecord]
-    paths: [.github/workflows/rerecord-fixtures.yml]
   workflow_dispatch:
     inputs:
       areneon_ref:
