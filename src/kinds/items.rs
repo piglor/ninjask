@@ -62,6 +62,18 @@ pub enum ItemKind {
     Seed(Terrain),
     WhiteHerb,
     ChoiceScarf,
+    /// Choice Band and Choice Specs: the Choice lock, with x1.5 Attack or Special Attack.
+    ChoiceBand,
+    ChoiceSpecs,
+    /// x1.5 Special Defense; its holder cannot use status moves.
+    AssaultVest,
+    /// End of turn: the holder is burned (Flame Orb) or badly poisoned (Toxic Orb).
+    FlameOrb,
+    ToxicOrb,
+    /// Used up on a super-effective hit: +2 Attack and Special Attack.
+    WeaknessPolicy,
+    /// Used up when Intimidate reaches its holder: +1 Speed.
+    AdrenalineOrb,
     RockyHelmet,
     AirBalloon,
     ScopeLens,
@@ -185,6 +197,13 @@ impl ItemKind {
             "mistyseed" => ItemKind::Seed(Terrain::Misty),
             "whiteherb" => ItemKind::WhiteHerb,
             "choicescarf" => ItemKind::ChoiceScarf,
+            "choiceband" => ItemKind::ChoiceBand,
+            "choicespecs" => ItemKind::ChoiceSpecs,
+            "assaultvest" => ItemKind::AssaultVest,
+            "flameorb" => ItemKind::FlameOrb,
+            "toxicorb" => ItemKind::ToxicOrb,
+            "weaknesspolicy" => ItemKind::WeaknessPolicy,
+            "adrenalineorb" => ItemKind::AdrenalineOrb,
             "rockyhelmet" => ItemKind::RockyHelmet,
             "airballoon" => ItemKind::AirBalloon,
             "scopelens" => ItemKind::ScopeLens,
@@ -221,6 +240,9 @@ impl ItemKind {
     }
 
     pub fn is_choice(self) -> bool {
-        self == ItemKind::ChoiceScarf
+        matches!(
+            self,
+            ItemKind::ChoiceScarf | ItemKind::ChoiceBand | ItemKind::ChoiceSpecs
+        )
     }
 }
