@@ -50,8 +50,7 @@ fn the_commanding_slot_passes_and_the_choice_may_name_only_the_other_slot() {
 #[test]
 fn the_projection_names_both_volatiles() {
     let Some(b) = start() else { return };
-    let text = b.projection();
-    let state: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let state = b.projection();
     let mons = &state["sides"][0]["pokemon"];
     assert!(mons[0]["volatiles"].get("commanding").is_some(), "{}", mons[0]);
     assert!(mons[1]["volatiles"].get("commanded").is_some(), "{}", mons[1]);

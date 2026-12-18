@@ -219,11 +219,11 @@ jobs:
 
       - name: Reference mode, Commander and Order Up (1000 games)
         if: ${{ !cancelled() }}
-        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require commander,orderup --games 1000 --workers 4
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require commander,orderup --games 1000 --workers 4 --show 40
 
       - name: Reference mode, a Tatsugiri that commands its Dondozo (1000 games)
         if: ${{ !cancelled() }}
-        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require "commander&orderup" --games 1000 --workers 4
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require "commander&orderup" --games 1000 --workers 4 --show 40
 
       - name: Pairs of the Tatsugiri line, Dondozo and the targeting moves
         if: ${{ !cancelled() }}

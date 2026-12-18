@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use ninjask::dex::support::{move_support, team_problems};
 use ninjask::dex::types::Support;
-use ninjask::{Battle, Dex};
+use ninjask::Dex;
 
 /// Ported with a handler of their own.
 const IMPLEMENTED: [&str; 8] = [

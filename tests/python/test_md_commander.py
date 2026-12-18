@@ -109,8 +109,11 @@ def mine(tatsugiri=TATSUGIRI, dondozo=DONDOZO):
     return team(tatsugiri, dondozo, *BENCH)
 
 
-def damaged(log, who):
-    return [line for line in log if line.startswith(f"|-damage|{who}|")]
+def damaged(log, who, turns=2):
+    """The damage lines of `who` in the scripted turns (random play follows them)."""
+    end = f"|turn|{turns + 1}"
+    scripted = log[: log.index(end)] if end in log else log
+    return [line for line in scripted if line.startswith(f"|-damage|{who}|")]
 
 
 @needs_showdown
@@ -187,11 +190,11 @@ def test_spread_moves_skip_the_commanding_tatsugiri(cr, capsys):
 @needs_showdown
 def test_a_random_target_move_skips_the_commanding_tatsugiri(cr, capsys):
     # Outrage picks a target at random on each of its turns.
-    script = [PREVIEW, PREVIEW, (PASS, r"move 2"), (r"move 4", r"move 3"), (PASS, r"move 2"), (r"move 4", r"move 1")]
+    script = [PREVIEW, PREVIEW, (PASS, r"move 2"), (r"move 4", r"move 3"), (PASS, r"move 2"), (r"move 4", r"move .*")]
     log = play(cr, mine(), OPPONENTS, script, 8, capsys)
     assert ACTIVATION in log
     assert [line for line in log if "|Outrage|" in line and line.startswith("|move|p2b")]
-    assert not damaged(log, "p1a: Tatsugiri")
+    assert not damaged(log, "p1a: Tatsugiri", turns=3)
 
 
 @needs_showdown
@@ -199,7 +202,7 @@ def test_the_commanding_tatsugiri_is_out_of_reach_of_its_ally_s_spread_move(cr, 
     script = [PREVIEW, PREVIEW, (PASS, r"move 4"), IDLE_TURN]
     log = play(cr, mine(), OPPONENTS, script, 9, capsys)
     assert ACTIVATION in log
-    assert not damaged(log, "p1a: Tatsugiri")
+    assert not damaged(log, "p1a: Tatsugiri", turns=1)
 
 
 @needs_showdown
