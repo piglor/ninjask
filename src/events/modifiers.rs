@@ -7,7 +7,7 @@ use crate::dex::events::{Event, Role};
 use crate::dex::types::*;
 use crate::dex::Move;
 use crate::kinds::MoveKind;
-use crate::kinds::{AbilityKind, ItemKind};
+use crate::kinds::{AbilityKind, AbsorbEffect, ItemKind};
 use crate::moves::damage::{self, Chain};
 use crate::state::*;
 
@@ -368,9 +368,19 @@ impl Battle {
             }
             _ => {}
         }
-        // Champions Flash Fire: the volatile's boost no longer asks for the ability
-        // (`condition.onModifyAtk` has no `hasAbility`), and nothing ends it but `clearVolatile`.
-        if m.vol.flash_fire && type_name == "Fire" {
+        // Flash Fire's volatile boosts Fire moves; where the ability is permanent (Champions Reg
+        // M-C onward: `condition.onModifyAtk` has no `hasAbility`) the user need not still have it.
+        if m.vol.flash_fire
+            && type_name == "Fire"
+            && (self.flash_fire_permanent()
+                || matches!(
+                    self.ability_kind(src),
+                    AbilityKind::Absorb {
+                        effect: AbsorbEffect::FlashFire,
+                        ..
+                    }
+                ))
+        {
             chain = chain.then(3, 2);
         }
         if self.has_ability(tgt, AbilityKind::ThickFat) && matches!(type_name, "Fire" | "Ice") {
