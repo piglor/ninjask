@@ -7,6 +7,7 @@ mod common;
 
 use std::sync::Arc;
 
+use ninjask::dex::team::{is_unported_refusal, parse_packed, UNPORTED_REFUSAL_PREFIX};
 use ninjask::{Battle, Dex};
 
 const TATSUGIRI: &str = "Tatsugiri||sitrusberry|commander|muddywater,protect|Timid||||||50|";
@@ -58,4 +59,44 @@ fn the_support_report_names_the_unported_commander() {
         problems.iter().any(|p| p.contains("commander")),
         "{problems:?}"
     );
+}
+
+#[test]
+fn the_parsed_team_entry_points_refuse_a_commander_team_too() {
+    let Some((dex, other)) = setup() else { return };
+    let commander = parse_packed(&dex, &format!("{DONDOZO}]{TATSUGIRI}")).unwrap();
+    let plain = parse_packed(&dex, &other).unwrap();
+    for teams in [[&commander[..], &plain[..]], [&plain[..], &commander[..]]] {
+        let Err(err) = Battle::from_sets(dex.clone(), teams, ["p1", "p2"], 1) else {
+            panic!("from_sets refuses a Commander team");
+        };
+        assert!(is_unported_refusal(&err), "{err}");
+        let rng = ninjask::rng::Rng::new(1);
+        let Err(err) = Battle::from_sets_rng(dex.clone(), teams, ["p1", "p2"], rng) else {
+            panic!("from_sets_rng refuses a Commander team");
+        };
+        assert!(is_unported_refusal(&err), "{err}");
+    }
+    assert!(Battle::from_sets(dex, [&plain, &plain], ["p1", "p2"], 1).is_ok());
+}
+
+#[test]
+fn a_refusal_is_told_apart_from_other_start_errors_by_its_prefix() {
+    let Some((dex, other)) = setup() else { return };
+    let Err(err) = start(&dex, &format!("{DONDOZO}]{TATSUGIRI}"), &other) else {
+        panic!("a Commander team is refused");
+    };
+    assert!(err.starts_with(UNPORTED_REFUSAL_PREFIX), "{err}");
+    assert!(is_unported_refusal(&err));
+    assert!(!is_unported_refusal("unknown species"));
+}
+
+#[test]
+fn a_missing_export_fails_when_it_is_required() {
+    // `format_export` skips without an export, and fails under NINJASK_REQUIRE_EXPORT.
+    let result = std::panic::catch_unwind(|| common::format_export("no-such-format-id"));
+    match std::env::var_os("NINJASK_REQUIRE_EXPORT") {
+        Some(_) => assert!(result.is_err()),
+        None => assert!(matches!(result, Ok(None))),
+    }
 }
