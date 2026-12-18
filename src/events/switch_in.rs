@@ -42,6 +42,9 @@ pub(crate) fn switch_in_priority_of_ability(kind: AbilityKind) -> Option<i32> {
             AbilityKind::Klutz => Some(1),
             AbilityKind::Mimicry => Some(-1),
             AbilityKind::SupremeOverlord => Some(0),
+            AbilityKind::SpecialOrder | AbilityKind::Download => Some(0),
+            // Costar's `onSwitchInPriority`.
+            AbilityKind::Costar => Some(-2),
             _ => None,
         }
     }
@@ -172,6 +175,13 @@ impl Battle {
                         }
                     }
                 }
+                AbilityKind::SpecialOrder => {
+                    let mut b = [0i8; 7];
+                    b[Boost::Spa as usize] = 1;
+                    self.boost(r, &b, Some(r), EffectRef::Ability(ability), false, false);
+                }
+                AbilityKind::Download => self.download(r),
+                AbilityKind::Costar => self.costar(r),
                 AbilityKind::SupremeOverlord
                     // Counts the fallen allies.
                     if self.sides[r.0].total_fainted > 0 => {
@@ -351,6 +361,40 @@ impl Battle {
         let (ri, fi) = (self.ident(r), self.ident(f));
         let name = self.dex.mv(m).name.clone();
         log_line!(self, "|-activate|{ri}|ability: Forewarn|{name}|[of] {fi}");
+    }
+
+    /// Download's `onStart`: +1 Special Attack when the foes' Defense (boosted,
+    /// unmodified) totals at least their Special Defense, else +1 Attack.
+    pub(crate) fn download(&mut self, r: MonRef) {
+        let (mut total_def, mut total_spd) = (0u32, 0u32);
+        for f in self.foes_of(r) {
+            total_def += self.stat_after_boost_event(f, Stat::Def);
+            total_spd += self.stat_after_boost_event(f, Stat::Spd);
+        }
+        let mut b = [0i8; 7];
+        if total_def != 0 && total_def >= total_spd {
+            b[Boost::Spa as usize] = 1;
+        } else if total_spd != 0 {
+            b[Boost::Atk as usize] = 1;
+        } else {
+            return;
+        }
+        let a = self.mon(r).ability;
+        self.boost(r, &b, Some(r), EffectRef::Ability(a), false, false);
+    }
+
+    /// Costar's `onStart`: the first ally's stat stages and critical-hit
+    /// volatiles (the holder's own are removed first), then `-copyboost`.
+    pub(crate) fn costar(&mut self, r: MonRef) {
+        let Some(ally) = self.allies_of(r).first().copied() else {
+            return;
+        };
+        let boosts = self.mon(ally).boosts;
+        self.mon_mut(r).boosts = boosts;
+        let theirs = self.mon(ally).vol;
+        self.clear_crit_volatiles(r, &theirs);
+        let (ri, ai) = (self.ident(r), self.ident(ally));
+        log_line!(self, "|-copyboost|{ri}|{ai}|[from] ability: Costar");
     }
 
     /// Plus and Minus: another living active Pokémon on its side has Plus

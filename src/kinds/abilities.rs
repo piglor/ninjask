@@ -348,6 +348,12 @@ pub enum AbilityKind {
     Transistor,
     /// Toxic Boost (Champions): x2 physical power while poisoned.
     ToxicBoost,
+    /// Special Order: +1 Special Attack on switching in.
+    SpecialOrder,
+    /// Download: +1 Special Attack or Attack on switching in, by the foes' defenses.
+    Download,
+    /// Costar: copies an ally's stat stages and critical-hit volatiles on switching in.
+    Costar,
     Unsupported,
 }
 
@@ -604,6 +610,9 @@ impl AbilityKind {
             "dragonsmaw" => DragonsMaw,
             "transistor" => Transistor,
             "toxicboost" => ToxicBoost,
+            "specialorder" => SpecialOrder,
+            "download" => Download,
+            "costar" => Costar,
             _ => Unsupported,
         }
     }
