@@ -166,7 +166,9 @@ fn no_retreat_by_a_ghost_type_starts_but_does_not_trap() {
         // `addVolatile('trapped')` has no typechart immunity since the pin: the volatile starts
         // (and shows), but `tryTrap` never holds a Ghost.
         assert!(lines.iter().any(|l| l == "|-activate|p1a: Gengar|trapped"));
-        assert!(lines.iter().any(|l| l == "|-start|p1a: Gengar|move: No Retreat"));
+        assert!(lines
+            .iter()
+            .any(|l| l == "|-start|p1a: Gengar|move: No Retreat"));
         assert!(b.sides[0].mons[0].vol.no_retreat);
         assert!(request_active(&b, 0, 0).get("trapped").is_none());
     }

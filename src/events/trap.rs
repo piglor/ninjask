@@ -153,7 +153,9 @@ impl Battle {
 
     /// Showdown `runTrappingImmunity()` is false for the Pokémon: it is a Ghost type.
     pub(crate) fn trapping_immune_mon(&self, r: MonRef) -> bool {
-        self.types_of(r).iter().any(|&t| self.dex.trapping_immune(t))
+        self.types_of(r)
+            .iter()
+            .any(|&t| self.dex.trapping_immune(t))
     }
 
     /// `addVolatile('trapped', source, move, 'trapper')`: fails for a

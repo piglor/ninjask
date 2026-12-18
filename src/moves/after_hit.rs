@@ -602,8 +602,12 @@ impl Battle {
         if kind == MoveKind::JawLock {
             // Jaw Lock's onHit: nothing when either is a Ghost or already trapped; else the user
             // is trapped by the target, then the target by the user.
-            let trapped = |x: MonRef| self.mon(x).vol.trapped.is_some() || self.mon(x).vol.trapped_free;
-            if self.trapping_immune_mon(r) || self.trapping_immune_mon(t) || trapped(r) || trapped(t)
+            let trapped =
+                |x: MonRef| self.mon(x).vol.trapped.is_some() || self.mon(x).vol.trapped_free;
+            if self.trapping_immune_mon(r)
+                || self.trapping_immune_mon(t)
+                || trapped(r)
+                || trapped(t)
             {
                 return;
             }
