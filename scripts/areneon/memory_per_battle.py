@@ -28,7 +28,7 @@ def rss_kib() -> int:
 
 
 def run(n: int, steps: int, mode: str) -> tuple[float, float]:
-    dex = ninjask.Dex.load(str(FIX / "dex-gen9championsvgc2026regmc-27c735b6.json"))
+    dex = ninjask.Dex.load(str(FIX / "dex-gen9championsvgc2026regmc-a2eddd7d.json"))
     pool = [t for t in (FIX / "teams.txt").read_text().split("\n") if t]
     rnd = random.Random(5)
     start = rss_kib()

@@ -34,6 +34,9 @@ pub(crate) enum HandlerKind {
     /// so that equal ones tie (and are shuffled) the same way.
     Volatile(MonRef, DurationVolatile),
     Leftovers(MonRef),
+    /// Flame Orb and Toxic Orb: the status they give, and the item as the holder had it when
+    /// the handlers were collected.
+    StatusOrb(MonRef, Status, ItemId),
     WhiteHerb(MonRef),
     SpeedBoost(MonRef),
     ThroatChop(MonRef),
@@ -419,6 +422,17 @@ impl Battle {
         // The item.
         let item = match self.item_kind(r) {
             Some(ItemKind::Leftovers) => Some((HandlerKind::Leftovers(r), 5, 4)),
+            // `onResidualOrder: 28`, `onResidualSubOrder: 3`.
+            Some(k @ (ItemKind::FlameOrb | ItemKind::ToxicOrb)) => {
+                let st = if k == ItemKind::FlameOrb {
+                    Status::Brn
+                } else {
+                    Status::Tox
+                };
+                self.mon(r)
+                    .item
+                    .map(|i| (HandlerKind::StatusOrb(r, st, i), 28, 3))
+            }
             Some(ItemKind::WhiteHerb) => Some((HandlerKind::WhiteHerb(r), 29, 8)),
             _ => None,
         };
@@ -619,6 +633,7 @@ impl Battle {
                 | HandlerKind::Status(r, _)
                 | HandlerKind::Volatile(r, _)
                 | HandlerKind::Leftovers(r)
+                | HandlerKind::StatusOrb(r, _, _)
                 | HandlerKind::WhiteHerb(r)
                 | HandlerKind::SpeedBoost(r)
                 | HandlerKind::ThroatChop(r)
@@ -774,6 +789,17 @@ impl Battle {
                     let amount = (self.mon(r).maxhp as u32 / 16).max(1);
                     self.ripen_on_try_heal_leftovers(r);
                     self.heal(r, amount, "|[from] item: Leftovers");
+                }
+                false
+            }
+            // `pokemon.trySetStatus('brn' | 'tox', pokemon)` with the orb as the effect. Like
+            // Leftovers, it runs while the orb is still held or was taken (the state stays),
+            // not once another item replaced it.
+            HandlerKind::StatusOrb(r, st, item) => {
+                let taken =
+                    self.mon(r).item.is_none() && !self.mon(r).revived && !self.ignoring_item(r);
+                if taken || (self.mon(r).item == Some(item) && self.item_kind(r).is_some()) {
+                    self.try_set_status(r, st, r, EffectRef::Item(item), false);
                 }
                 false
             }

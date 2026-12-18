@@ -1,6 +1,6 @@
 //! `examples/fingerprint --skip-sort-entries` hashes the numbers drawn without the `# sort` trace
 //! entries, so "the draws are unchanged" between two builds is reproducible from committed code
-//! (N1: `main` and this branch print the same draws hash that way, `1269806311788d01`).
+//! (N1: `main` and this branch print the same draws hash that way, `e2ea1a9f63e21d01`).
 
 use std::process::Command;
 
@@ -49,6 +49,6 @@ fn skipping_sort_entries_leaves_logs_and_requests_and_pins_the_numbers_drawn() {
         line(&skip, "draws "),
         "the flag must change the draws entry"
     );
-    assert_eq!(line(&skip, "draws "), "draws 1269806311788d01");
+    assert_eq!(line(&skip, "draws "), "draws e2ea1a9f63e21d01");
     assert_ne!(line(&full, "fingerprint "), line(&skip, "fingerprint "));
 }

@@ -381,15 +381,18 @@ impl Battle {
             }
             _ => {}
         }
+        // Flash Fire's volatile boosts Fire moves; where the ability is permanent (Champions Reg
+        // M-C onward: `condition.onModifyAtk` has no `hasAbility`) the user need not still have it.
         if m.vol.flash_fire
             && type_name == "Fire"
-            && matches!(
-                self.ability_kind(src),
-                AbilityKind::Absorb {
-                    effect: AbsorbEffect::FlashFire,
-                    ..
-                }
-            )
+            && (self.flash_fire_permanent()
+                || matches!(
+                    self.ability_kind(src),
+                    AbilityKind::Absorb {
+                        effect: AbsorbEffect::FlashFire,
+                        ..
+                    }
+                ))
         {
             chain = chain.then(3, 2);
         }
@@ -410,7 +413,7 @@ impl Battle {
         if self.has_ability(tgt, AbilityKind::PurifyingSalt) && type_name == "Ghost" {
             chain = chain.then(1, 2);
         }
-        if let Some((n, d)) = self.item_attack_mod(src) {
+        if let Some((n, d)) = self.item_attack_mod(src, physical) {
             chain = chain.then(n, d);
         }
         chain.apply(value)
@@ -459,7 +462,14 @@ impl Battle {
             }
             _ => defense,
         };
-        // Then the chained modifiers: Fur Coat, Grass Pelt, Marvel Scale.
+        // Then the chained modifiers: Assault Vest (`onModifySpD`), Fur Coat, Grass Pelt,
+        // Marvel Scale.
+        if stat == Stat::Spd {
+            return match self.item_kind(tgt) {
+                Some(ItemKind::AssaultVest) => Chain::ONE.then(3, 2).apply(defense),
+                _ => defense,
+            };
+        }
         if stat != Stat::Def {
             return defense;
         }

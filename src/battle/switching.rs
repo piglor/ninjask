@@ -330,6 +330,8 @@ impl Battle {
                 let types = self.dex.species(side.mons[o].species).types;
                 let m = &mut side.mons[o];
                 m.vol = Volatiles::default();
+                // `clearVolatile` always ends the disguise, even when the ability was lost.
+                m.illusion = None;
                 m.boosts = [0; 7];
                 m.types = types;
                 m.added_type = NO_TYPE;
@@ -338,6 +340,7 @@ impl Battle {
                 m.speed = m.stats[Stat::Spe as usize] as i32;
                 m.ability = m.base_ability;
                 m.last_move = None;
+                m.last_move_used_type = None;
                 m.move_this_turn_result = None;
                 m.move_last_turn_result = None;
                 // And the switch flags: a U-turn user Red Card dragged out
@@ -402,6 +405,7 @@ impl Battle {
             m.attacked_by.clear();
             m.hurt_this_turn = None;
             m.last_move = None;
+            m.last_move_used_type = None;
             m.move_this_turn_result = None;
             m.move_last_turn_result = None;
             m.moved_this_turn = false;
@@ -477,6 +481,10 @@ impl Battle {
             if side.total_fainted < 100 {
                 side.total_fainted += 1;
             }
+            // Not ported on purpose: Showdown's `faintMessages` skips the `detailschange` line of a
+            // forme regression when an Illusion was up (`battle.ts`: `if (!illusion) this.add(...)`).
+            // The engine shows no `detailschange` on a faint at all (`revert_forme` is silent), so
+            // there is nothing to skip until `formeRegression` is modelled.
             // Illusion's onFaint drops the disguise silently, unless the
             // ability is suppressed (Gastro Acid passed by Baton Pass): then
             // its End, which is never suppressed, shows the real Pokémon.
@@ -526,6 +534,7 @@ impl Battle {
             m.boosts = [0; 7];
             m.ability = m.base_ability;
             m.last_move = None;
+            m.last_move_used_type = None;
             m.move_this_turn_result = None;
             m.move_last_turn_result = None;
             self.clear_volatile_on_faint(r);
@@ -558,7 +567,7 @@ impl Battle {
         }
     }
 
-    fn win(&mut self, side: Option<usize>) {
+    pub(super) fn win(&mut self, side: Option<usize>) {
         // The queue keeps the actions that will not run, as Showdown's does.
         self.ended = true;
         self.winner = side;
@@ -699,12 +708,12 @@ impl Battle {
         if src.0 == r.0 || self.turn_state.future_move_kills.contains(&r) {
             return;
         }
-        let ri = self.ident(r);
-        log_line!(self, "|-activate|{ri}|move: Destiny Bond");
-        let m = self.mon(src);
-        if m.fainted || m.faint_queued {
+        // `onFaint`: `if (!source?.hp ...) return` comes before the message.
+        if self.mon(src).hp == 0 {
             return;
         }
+        let ri = self.ident(r);
+        log_line!(self, "|-activate|{ri}|move: Destiny Bond");
         self.mon_mut(src).hp = 0;
         self.queue_faint(src);
     }

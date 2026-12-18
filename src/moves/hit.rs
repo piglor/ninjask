@@ -414,6 +414,8 @@ impl Battle {
         t != src
             && self.mon(t).vol.substitute_halves > 0
             && !mv.has(MoveFlag::BypassSub)
+            // An ability whose `onModifyMove` sets `flags.bypasssub` (Champions Stalwart; not Reg M-B's).
+            && !self.ability_sets_move_flag(src, "bypasssub")
             && !self.infiltrates(src)
             && !self.ally_puff_on_try_hit(src, &[t], self.dex.move_kind[mv.idx as usize])
     }
@@ -521,6 +523,8 @@ impl Battle {
         let kings_rock = self.kings_rock_flinch(r, mv);
         let hp_before: PerActive<u16> = targets.iter().map(|&t| self.mon(t).hp).collect();
         let mut total_damage = 0u32;
+        // Struggle recoils even when it did no damage (`struggleRecoil` in `spreadMoveHit`).
+        let mut zero_damage = false;
         let mut self_dropped = false;
         let mut hit_count = 0;
         // The targets the last hit damaged (Showdown `moveDamage`).
@@ -626,6 +630,7 @@ impl Battle {
                 }
                 self.note_hit_damage(t, dealt);
                 total_damage += dealt;
+                zero_damage |= dealt == 0;
                 if let (Some((n, d)), true) = (mv.drain, dealt > 0) {
                     let amount = ((dealt as f64 * n as f64 / d as f64) + 0.5).floor() as u32;
                     if amount > 0 {
@@ -825,7 +830,7 @@ impl Battle {
             let first = self.ident(targets[0]);
             log_line!(self, "|-hitcount|{first}|{hit_count}");
         }
-        if total_damage > 0 {
+        if total_damage > 0 || (kind == MoveKind::Struggle && zero_damage) {
             self.recoil(r, mv, kind, total_damage);
         }
         if hit_count > 0 && mv.ohko.is_some() && self.mon(targets[0]).hp == 0 {
@@ -1220,6 +1225,7 @@ impl Battle {
     pub(crate) fn begin_damaging_move(&mut self, mv: &Move, smart: bool) {
         let m = &mut self.active_move;
         m.crit.clear();
+        m.super_effective.clear();
         m.hit_damage.clear();
         m.total_damage = 0;
         m.multihit = mv.multihit.is_some();
@@ -1261,6 +1267,14 @@ impl Battle {
         self.active_move.crit.retain(|&x| x != t);
         if crit {
             self.active_move.crit.push(t);
+        }
+    }
+
+    /// `getDamage`'s `moveHit.typeMod` for this target (only whether it is above 0).
+    pub(crate) fn note_hit_type_mod(&mut self, t: MonRef, type_mod: i32) {
+        self.active_move.super_effective.retain(|&x| x != t);
+        if type_mod > 0 {
+            self.active_move.super_effective.push(t);
         }
     }
 

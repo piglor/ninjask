@@ -173,30 +173,33 @@ def generic_test_team(
 ) -> str:
     """A packed team the engine fully supports: No Ability, no item, generic moves.
 
-    Species come from Reg M-C's legal list unless given; moves are drawn from
+    Species come from the format's legal list unless given; moves are drawn from
     each species' learnset restricted to moves the engine treats as generic.
     """
     d = dex(format_id)
     generic = set(d.generic_moves())
-    regmc = load("gen9championsvgc2026regmc")
+    # The format's own data (its legal species, learnsets, items): a Reg M-D team draws from Reg M-D. What the
+    # engine supports (`known`, the supported abilities, items and moves, `team_problems`) bounds the draw, so
+    # an id the engine has not ported yet is never chosen and a port widens the draw by itself.
+    spec = load(format_id)
     known = set(d.species_ids())
-    pool = species_pool or sorted(regmc.team_legal_species & known)
+    pool = species_pool or sorted(spec.team_legal_species & known)
     natures = ["Adamant", "Modest", "Jolly", "Timid", "Bold", "Careful", "Hardy", "Brave", "Quiet"]
     sets = []
     chosen: set[str] = set()
     while len(sets) < size:
         sp = rng.choice(pool)
         # Species Clause: one of each base species (formes share a name).
-        base = to_id(regmc.species[sp]["baseSpecies"]) if sp in regmc.species else sp
+        base = to_id(spec.species[sp]["baseSpecies"]) if sp in spec.species else sp
         if base in chosen:
             continue
-        learn = sorted(set(regmc.learnset(sp)) & generic)
-        damaging = [m for m in learn if regmc.moves[m]["category"] != "Status"]
+        learn = sorted(set(spec.learnset(sp)) & generic)
+        damaging = [m for m in learn if spec.moves[m]["category"] != "Status"]
         if len(damaging) < 2:
             continue
         moves = rng.sample(damaging, min(moves_per_mon, len(damaging)))
         chosen.add(base)
-        name = regmc.species[sp]["name"]
+        name = spec.species[sp]["name"]
         points = [0] * 6
         for stat in rng.sample(range(6), 3):
             points[stat] = rng.choice([2, 16, 32])
@@ -204,7 +207,7 @@ def generic_test_team(
             i = max(range(6), key=lambda k: points[k])
             points[i] -= 2
         evs = ",".join(str(p) if p else "" for p in points)
-        moves_str = ",".join(regmc.moves[m]["name"].replace(" ", "").replace("-", "") for m in moves)
+        moves_str = ",".join(spec.moves[m]["name"].replace(" ", "").replace("-", "") for m in moves)
         sets.append(f"{name}|||noability|{moves_str}|{rng.choice(natures)}|{evs}||||50|")
     return "]".join(sets)
 
@@ -232,28 +235,31 @@ def supported_test_team(
     implemented = set(d.implemented_moves())
     abilities = set(d.supported_abilities()) - {"noability"}
     items = set(d.supported_items())
-    regmc = load("gen9championsvgc2026regmc")
+    # The format's own data (its legal species, learnsets, items): a Reg M-D team draws from Reg M-D. What the
+    # engine supports (`known`, the supported abilities, items and moves, `team_problems`) bounds the draw, so
+    # an id the engine has not ported yet is never chosen and a port widens the draw by itself.
+    spec = load(format_id)
     known = set(d.species_ids())
-    pool = species_pool or sorted(regmc.team_legal_species & known)
-    held = sorted(i for i in items if not regmc.items.get(i, {}).get("megaStone"))
+    pool = species_pool or sorted(spec.team_legal_species & known)
+    held = sorted(i for i in items if not spec.items.get(i, {}).get("megaStone"))
     natures = ["Adamant", "Modest", "Jolly", "Timid", "Bold", "Careful", "Hardy", "Brave", "Quiet"]
     sets: list[str] = []
     chosen: set[str] = set()
     while len(sets) < size:
         sp = rng.choice(pool)
         # Species Clause: one of each base species (formes share a name).
-        base = to_id(regmc.species[sp]["baseSpecies"]) if sp in regmc.species else sp
+        base = to_id(spec.species[sp]["baseSpecies"]) if sp in spec.species else sp
         if base in chosen:
             continue
-        learn = set(regmc.learnset(sp))
-        damaging = sorted(m for m in learn & generic if regmc.moves[m]["category"] != "Status")
+        learn = set(spec.learnset(sp))
+        damaging = sorted(m for m in learn & generic if spec.moves[m]["category"] != "Status")
         usable = sorted(learn & (generic | implemented))
         # A species with few attacks (Ditto knows only Transform) comes only
         # when it carries a focus move or ability.
-        own_abilities = {to_id(a) for a in regmc.species[sp]["abilities"].values()}
+        own_abilities = {to_id(a) for a in spec.species[sp]["abilities"].values()}
         if len(damaging) < 2 and not (usable and (learn & focus or own_abilities & focus)):
             continue
-        status = sorted(m for m in learn & generic if regmc.moves[m]["category"] == "Status")
+        status = sorted(m for m in learn & generic if spec.moves[m]["category"] == "Status")
         special = sorted(learn & implemented)
         focus_moves = sorted(learn & focus & (implemented | generic))
         moves = rng.sample(focus_moves, min(len(focus_moves), 2))
@@ -266,15 +272,15 @@ def supported_test_team(
         moves += rng.sample(damaging, min(4 - len(moves), len(damaging)))
         if not moves:
             moves.append(rng.choice(usable))
-        name = regmc.species[sp]["name"]
-        options = [to_id(a) for a in regmc.species[sp]["abilities"].values() if to_id(a) in abilities]
+        name = spec.species[sp]["name"]
+        options = [to_id(a) for a in spec.species[sp]["abilities"].values() if to_id(a) in abilities]
         focus_abilities = [a for a in options if a in focus]
         if focus_abilities:
             ability = rng.choice(focus_abilities)
         else:
             ability = rng.choice(options) if options and rng.random() < 0.8 else "noability"
         stones = sorted(
-            i for i, it in regmc.items.items() if i in items and name in (it.get("megaStone") or {})
+            i for i, it in spec.items.items() if i in items and name in (it.get("megaStone") or {})
         )
         focus_items = [i for i in held + stones if i in focus]
         roll = rng.random()
@@ -293,7 +299,7 @@ def supported_test_team(
             i = max(range(6), key=lambda k: points[k])
             points[i] -= 2
         evs = ",".join(str(p) if p else "" for p in points)
-        moves_str = ",".join(regmc.moves[m]["name"].replace(" ", "").replace("-", "") for m in moves)
+        moves_str = ",".join(spec.moves[m]["name"].replace(" ", "").replace("-", "") for m in moves)
         packed = f"{name}||{item}|{ability}|{moves_str}|{rng.choice(natures)}|{evs}||||50|"
         if d.team_problems(packed):
             continue

@@ -2,7 +2,7 @@
   "export": {
     "formats": {
       "gen9championsdoublescustomgame": {
-        "bytes": 829501,
+        "bytes": 829533,
         "mod_chain": [
           "champions",
           "base"
@@ -10,7 +10,7 @@
         "sections": {
           "abilities": {
             "count": 238,
-            "sha256": "691d54440295e3938749788c7accd0467f459adcdf674a88d56492cfb71e2716"
+            "sha256": "1f5680fb75e15d480a9973c2d66fee19590e5ff1ed2765284f49b208041930d0"
           },
           "conditions": {
             "count": 111,
@@ -45,7 +45,7 @@
             "sha256": "84643b394a0d97090cedaa2a11cf2760e6bc42af2479e259caa39807d4e33c27"
           }
         },
-        "sha256": "f72c8b199a38098bdc85b44a186a88e360bbd96fe413d59f5c4bc15c41a728fb"
+        "sha256": "bae9649a2d399107078093798cda6dca15d2b2cbac37a517d3b0f31e41bd62b8"
       },
       "gen9championsvgc2026regmb": {
         "bytes": 736034,
@@ -95,7 +95,7 @@
         "sha256": "1156a8770422fa71dc8891fa58bd9b851b8a06905ff66f3654542caaaf6f5570"
       },
       "gen9championsvgc2026regmc": {
-        "bytes": 789409,
+        "bytes": 789441,
         "mod_chain": [
           "champions",
           "base"
@@ -103,7 +103,7 @@
         "sections": {
           "abilities": {
             "count": 224,
-            "sha256": "b306096a3a645c4a6f8cf3af2e993844ef90c05dc4996e4624d8be65d4462142"
+            "sha256": "c4edb332246b0c853330f7eef9c926e203cdf7fbe11bc288ad3d921f39414ee9"
           },
           "conditions": {
             "count": 111,
@@ -138,10 +138,10 @@
             "sha256": "84643b394a0d97090cedaa2a11cf2760e6bc42af2479e259caa39807d4e33c27"
           }
         },
-        "sha256": "547f90f631fafd316f0614a0b6785f2f1dd604f1e033f3928893a1e79eb5b714"
+        "sha256": "fa593a669a14462c3d5ec24025a3619a6f347abd5f5c353ebaf56ef58e8d37bc"
       },
       "gen9championsvgc2026regmcots": {
-        "bytes": 829262,
+        "bytes": 829294,
         "mod_chain": [
           "champions",
           "base"
@@ -149,7 +149,7 @@
         "sections": {
           "abilities": {
             "count": 236,
-            "sha256": "a6a8c3c8aaaa2499a505ba87961e45c4ca474d6333425ed20fc01bcf54377df3"
+            "sha256": "e96c6e4cc82c62fef5ad9eee9394cac47e60418a37735963da0abe08127587b5"
           },
           "conditions": {
             "count": 111,
@@ -184,10 +184,10 @@
             "sha256": "84643b394a0d97090cedaa2a11cf2760e6bc42af2479e259caa39807d4e33c27"
           }
         },
-        "sha256": "7189642e9e1ea1b651402a291aad2a9ce001835a5341632590a3967367e7de1a"
+        "sha256": "2ff1db14bb1ed437fb493333ae2926eee02ae48845bcbaae0bb9057f4da0ca60"
       },
       "gen9championsvgc2026regmd": {
-        "bytes": 830194,
+        "bytes": 830226,
         "mod_chain": [
           "champions",
           "base"
@@ -195,7 +195,7 @@
         "sections": {
           "abilities": {
             "count": 236,
-            "sha256": "a6a8c3c8aaaa2499a505ba87961e45c4ca474d6333425ed20fc01bcf54377df3"
+            "sha256": "e96c6e4cc82c62fef5ad9eee9394cac47e60418a37735963da0abe08127587b5"
           },
           "conditions": {
             "count": 111,
@@ -230,12 +230,12 @@
             "sha256": "84643b394a0d97090cedaa2a11cf2760e6bc42af2479e259caa39807d4e33c27"
           }
         },
-        "sha256": "c8f68f1f40e889682c89c3a93c7b5e13a15e291f5401f80d8ade7f724c405f0f"
+        "sha256": "e32356a20a9364da298454ce7b3705ac7edbb31e1282a14a95e19ab25d40de5f"
       }
     },
     "tool_files": {
       "refsim/export_banner.js": "dd0d5492743fc0132a7baff12a110f7e794b55a57522c09e16fc56d0b4908d12",
-      "refsim/export_format.js": "54be25eeb7606e446dbea456d9145a052c0b7e9aa9d4b999328324b32bf88814",
+      "refsim/export_format.js": "21e4c7e27bb3fff83fb60b38553efc0b1166efb99a992685939001b91f8ff927",
       "refsim/package.json": "f0f7ba239fa46fd4e973fc40e7a88d6daca4d55ed67fe83f1d23101fbf6dbf26",
       "refsim/showdown_path.js": "72f410216902cedec4eba25766c3ed19f814450d38e4060e417fe5c1f1bbe6b8",
       "refsim/source_files.js": "0e65ddd321f5ddc401945029b9041709d81f84414332a922e64f1b550ba456eb"

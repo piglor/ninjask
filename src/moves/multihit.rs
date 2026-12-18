@@ -86,6 +86,7 @@ impl Battle {
             || mv.category == Category::Status
             || mv.multihit.is_some()
             || spread
+            || mv.ohko.is_some()
             || mv.has(MoveFlag::NoParentalBond)
             || mv.has(MoveFlag::Charge)
             || mv.has(MoveFlag::FutureMove)

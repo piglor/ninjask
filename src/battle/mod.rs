@@ -40,6 +40,10 @@ use crate::state::*;
 use log::LogEntry;
 use queue::Resolution;
 
+/// Showdown `MAX_SWITCH_REQUESTS_PER_TURN`: a repeatable forced switch (Emergency Exit healed back
+/// above half by Regenerator) would otherwise loop without end.
+const MAX_SWITCH_REQUESTS_PER_TURN: u32 = 100;
+
 /// A reference to a Pokémon: (side, index in side.mons).
 pub type MonRef = (usize, usize);
 
@@ -68,6 +72,8 @@ pub struct Battle {
     pub request: RequestState,
     /// Request counter, sent as `rqid`.
     pub rqid: u32,
+    /// Switch requests made so far this turn (Showdown `switchRequestsThisTurn`).
+    pub switch_requests_this_turn: u32,
     /// Which slots need a switch in the current switch request.
     force_switch: [[bool; 2]; 2],
     pub ended: bool,
@@ -233,6 +239,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         moves,
         vol: Volatiles::default(),
         last_move: None,
+        last_move_used_type: None,
         last_move_target_loc: 0,
         move_this_turn_result: None,
         move_last_turn_result: None,
@@ -285,13 +292,17 @@ impl Battle {
     ) -> Result<Battle, String> {
         let a = parse_packed(&dex, teams[0])?;
         let b = parse_packed(&dex, teams[1])?;
-        refuse_unported(&dex, &a)?;
-        refuse_unported(&dex, &b)?;
-        Ok(Battle::from_sets_rng(dex, [&a, &b], names, rng))
+        Battle::from_sets_rng(dex, [&a, &b], names, rng)
     }
 
-    /// Create a battle at team preview from parsed teams.
-    pub fn from_sets(dex: Arc<Dex>, teams: [&[MonSet]; 2], names: [&str; 2], seed: u64) -> Battle {
+    /// Create a battle at team preview from parsed teams. A team the engine does not simulate
+    /// (see `refuse_unported`) is refused.
+    pub fn from_sets(
+        dex: Arc<Dex>,
+        teams: [&[MonSet]; 2],
+        names: [&str; 2],
+        seed: u64,
+    ) -> Result<Battle, String> {
         Battle::from_sets_rng(dex, teams, names, Rng::new(seed))
     }
 
@@ -300,9 +311,12 @@ impl Battle {
         teams: [&[MonSet]; 2],
         names: [&str; 2],
         rng: Rng,
-    ) -> Battle {
+    ) -> Result<Battle, String> {
+        for sets in teams {
+            refuse_unported(&dex, sets)?;
+        }
         let teams = teams.map(|sets| Team::new(&dex, sets));
-        Battle::from_team_parts(dex, teams, names, rng)
+        Ok(Battle::from_team_parts(dex, teams, names, rng))
     }
 
     /// Create a battle at team preview from prepared teams: the same
@@ -399,6 +413,7 @@ impl Battle {
             last_fainted_side: None,
             force_switch: [[false; 2]; 2],
             rqid: 1,
+            switch_requests_this_turn: 0,
             last_move_line: None,
             vol_stamp: 0,
             move_hit: 0,
@@ -488,6 +503,7 @@ impl Battle {
             last_fainted_side: None,
             force_switch: [[false; 2]; 2],
             rqid: 1,
+            switch_requests_this_turn: 0,
             last_move_line: None,
             vol_stamp: 0,
             move_hit: 0,
@@ -643,16 +659,28 @@ impl Battle {
         self.can_switch(s)
     }
 
-    fn can_switch(&self, s: usize) -> bool {
+    /// The team slots of side `s` that a queued switch action brings in (`queue.getSwitches(side)`).
+    pub(crate) fn queued_switch_targets(&self, s: usize) -> Vec<usize> {
+        self.queue
+            .iter()
+            .filter_map(|a| match a.kind {
+                ActionKind::Switch { side, target, .. } if side == s => Some(target),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// `possibleSwitches(side).length`: the benched Pokémon that are not fainted and not already queued to switch in.
+    pub(crate) fn possible_switches(&self, s: usize) -> usize {
         let side = &self.sides[s];
-        // `possibleSwitches`: a Pokémon already queued to switch in is not one.
-        side.mons.iter().enumerate().any(|(i, m)| {
-            i >= side.n_active
-                && !m.fainted
-                && !self.queue.iter().any(|a| {
-                    matches!(a.kind, ActionKind::Switch { side: qs, target, .. } if qs == s && target == i)
-                })
-        })
+        let queued = self.queued_switch_targets(s);
+        (side.n_active..side.mons.len())
+            .filter(|&i| !side.mons[i].fainted && !queued.contains(&i))
+            .count()
+    }
+
+    fn can_switch(&self, s: usize) -> bool {
+        self.possible_switches(s) > 0
     }
 
     /// Showdown `getStat(stat, unboosted=false, unmodified=false)` for battle stats.
@@ -1051,6 +1079,16 @@ impl Battle {
             any |= need;
         }
         if any {
+            // Showdown `makeRequest`: past the limit the turn can never end, so the battle is a tie.
+            self.switch_requests_this_turn += 1;
+            if self.switch_requests_this_turn > MAX_SWITCH_REQUESTS_PER_TURN {
+                log_line!(
+                    self,
+                    "|message|More than {MAX_SWITCH_REQUESTS_PER_TURN} switches were forced this turn. The battle cannot progress!"
+                );
+                self.win(None);
+                return true;
+            }
             self.request = RequestState::Switch;
             self.rqid += 1;
             return true;
@@ -1106,6 +1144,7 @@ impl Battle {
     /// Showdown `endTurn` (the parts that matter so far) and a move request.
     fn end_turn(&mut self) {
         self.turn += 1;
+        self.switch_requests_this_turn = 0;
         let turn = self.turn;
         for s in 0..2 {
             for slot in 0..self.sides[s].n_active {
@@ -1174,6 +1213,19 @@ impl Battle {
         for f in self.foes_of(r) {
             if self.mon(f).vol.imprison {
                 keys.push(ModHandler::new(0, self.mon(f).speed, 2));
+            }
+        }
+        // The holder's item (Assault Vest) is collected even where its holder ignores it.
+        if let Some(i) = m.item {
+            if let Some(p) = self.dex.item_handlers[i as usize].priority(
+                crate::dex::events::Event::DisableMove,
+                crate::dex::events::Role::Own,
+            ) {
+                keys.push(ModHandler::new(
+                    p,
+                    m.speed,
+                    crate::abilities::SUB_ORDER_ITEM,
+                ));
             }
         }
         // Gravity's `onDisableMove` (a pseudo-weather: no speed, subOrder 5) is in the list too; it

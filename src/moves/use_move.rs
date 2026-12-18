@@ -94,6 +94,16 @@ impl Battle {
         let m = self.mon(r);
         let ms = &m.moves[idx];
         let v = &m.vol;
+        // Assault Vest's `onDisableMove`: every status move but Me First. A fainted Pokémon is
+        // not active, so `runEvent` collects no item handler for it.
+        if m.item.is_some()
+            && !m.fainted
+            && self.item_kind(r) == Some(crate::kinds::ItemKind::AssaultVest)
+            && self.dex.mv(ms.id).category == Category::Status
+            && self.dex.mv(ms.id).id != "mefirst"
+        {
+            return true;
+        }
         // Usually no volatile disables anything and Gravity is off: only
         // the move's own conditions remain.
         if v.choice_lock.is_none()
@@ -142,12 +152,16 @@ impl Battle {
         self.move_disabled_by_itself(m, ms)
     }
 
-    /// The move's own `DisableMove` conditions: `cantusetwice` (Gigaton
+    /// The move's own `DisableMove` conditions: Last Resort's (Champions), `cantusetwice` (Gigaton
     /// Hammer, Blood Moon) right after itself, and Fake Out or First
     /// Impression after the Pokémon's first action.
     #[inline(always)]
     fn move_disabled_by_itself(&self, m: &Mon, ms: &MoveSlot) -> bool {
-        (m.last_move == Some(ms.id) && self.dex.mv(ms.id).has(MoveFlag::CantUseTwice))
+        // Champions Last Resort `onDisableMove`: disabled with fewer than two moves or while another
+        // move is still unused.
+        (self.dex.move_kind[ms.id as usize] == MoveKind::LastResort
+            && (m.moves.len() < 2 || m.moves.iter().any(|o| !o.used && o.id != ms.id)))
+            || (m.last_move == Some(ms.id) && self.dex.mv(ms.id).has(MoveFlag::CantUseTwice))
             || (m.active_move_actions > 0
                 && matches!(
                     self.dex.move_kind[ms.id as usize],
@@ -748,6 +762,8 @@ impl Battle {
             None => mv,
         };
         self.active_move.used_type = Some((move_id, move_type));
+        // `useMoveInner` sets `lastMoveUsed` (a reference: its type is the one after ModifyType).
+        self.mon_mut(r).last_move_used_type = Some(move_type);
         if kind == MoveKind::Struggle {
             let ident = self.ident(r);
             log_line!(self, "|-activate|{ident}|move: Struggle");
@@ -1919,6 +1935,17 @@ impl Battle {
     /// Stalwart's `onModifyMove`: the move tracks its target (no redirection).
     pub(crate) fn stalwart_on_modify_move(&self, r: MonRef) -> bool {
         self.has_ability(r, AbilityKind::Stalwart)
+    }
+
+    /// Whether the user's ability, in play, sets `flag` on the moves it uses (`onModifyMove`; the
+    /// export lists the flags each ability adds).
+    pub(crate) fn ability_sets_move_flag(&self, r: MonRef, flag: &str) -> bool {
+        self.dex
+            .ability(self.mon(r).ability)
+            .modify_move_flags
+            .iter()
+            .any(|f| f == flag)
+            && !self.ability_ignored(r)
     }
 
     /// `getTarget` for a `tracksTarget` move (Snipe Shot) or a Stalwart

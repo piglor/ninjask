@@ -657,7 +657,17 @@ impl Battle {
     /// the target's berry; Jaw Lock traps both.
     pub(crate) fn move_on_hit(&mut self, r: MonRef, t: MonRef, mv: &Move, kind: MoveKind) {
         if kind == MoveKind::JawLock {
-            // The user is trapped by the target, then the target by the user.
+            // Jaw Lock's onHit: nothing when either is a Ghost or already trapped; else the user
+            // is trapped by the target, then the target by the user.
+            let trapped =
+                |x: MonRef| self.mon(x).vol.trapped.is_some() || self.mon(x).vol.trapped_free;
+            if self.trapping_immune_mon(r)
+                || self.trapping_immune_mon(t)
+                || trapped(r)
+                || trapped(t)
+            {
+                return;
+            }
             self.add_trapped(r, t);
             self.add_trapped(t, r);
             return;
