@@ -51,3 +51,12 @@ def test_a_fainted_active_with_nobody_to_switch_in_keeps_its_status(reference):
     status and no switch flag (at the pin, 1146 of 1297 divergent synthetic games differed here)."""
     wrong = [d for d in _divergences(reference, range(40)) if 'showdown null, engine "fnt"' in d[1]]
     assert not wrong, [g for g, _ in wrong]
+
+
+@needs_showdown
+def test_a_switch_request_runs_the_update_event_before_the_switch(reference):
+    """`runPursuitActivation` runs BeforeSwitchOut and eachEvent('Update') when the switch is
+    requested (U-turn, Eject Button), once; with a speed tie its sort draws before the request."""
+    games = [53, 101, 232, 264, 370]
+    wrong = [d for d in _divergences(reference, games) if "runPursuitActivation" in d[1]]
+    assert not wrong, [g for g, _ in wrong]
