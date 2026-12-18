@@ -47,7 +47,11 @@ fn the_activation_line_marks_the_holder_and_the_projection_carries_it() {
         t.feed(l);
     }
     for s in 0..2 {
-        let m = t.sides[s].mons.iter().find(|m| m.name == "Greninja").unwrap();
+        let m = t.sides[s]
+            .mons
+            .iter()
+            .find(|m| m.name == "Greninja")
+            .unwrap();
         assert!(m.bond_triggered, "side {s}");
     }
     let state = t.to_json();
