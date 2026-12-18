@@ -358,6 +358,8 @@ pub enum AbilityKind {
     SlowStart,
     /// Color Change: takes the type of a damaging move that hit it.
     ColorChange,
+    /// Commander: a Tatsugiri with an active Dondozo ally hides inside it.
+    Commander,
     Unsupported,
 }
 
@@ -619,6 +621,7 @@ impl AbilityKind {
             "costar" => Costar,
             "slowstart" => SlowStart,
             "colorchange" => ColorChange,
+            "commander" => Commander,
             _ => Unsupported,
         }
     }

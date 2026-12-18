@@ -21,6 +21,8 @@ pub struct Species {
     pub id: String,
     pub name: String,
     pub base_species: String,
+    /// The forme's name within its base species ("Droopy"), or "" for the base forme.
+    pub forme: String,
     pub types: [TypeId; 2],
     pub base_stats: [u16; 6],
     /// Ability names by slot ("0", "1", "H", "S").
@@ -510,6 +512,7 @@ impl Dex {
                 id: s(sp, "id"),
                 name: s(sp, "name"),
                 base_species: s(sp, "baseSpecies"),
+                forme: s(sp, "forme"),
                 types: [t0, t1],
                 base_stats,
                 abilities,

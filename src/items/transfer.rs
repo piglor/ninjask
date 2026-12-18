@@ -53,7 +53,11 @@ impl Battle {
         if !self.use_item_from(t, Some(src)) {
             return;
         }
-        // runEvent('DragOut', source): the abilities (priority 1), then Ingrain.
+        // runEvent('DragOut', source): the Commander volatiles (priority 2, silent), the abilities
+        // (priority 1), then Ingrain.
+        if self.commander_traps(src) {
+            return;
+        }
         if matches!(
             self.ability_kind(src),
             AbilityKind::GuardDog | AbilityKind::SuctionCups

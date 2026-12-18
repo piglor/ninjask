@@ -1963,7 +1963,7 @@ impl Battle {
         let (s, name) = original.as_ref()?;
         let i = self.sides[*s].mons.iter().position(|m| &m.name == name)?;
         let m = &self.sides[*s].mons[i];
-        (m.is_active && !m.fainted && !m.revived).then_some((*s, i))
+        (m.is_active && !m.fainted && !m.revived && !m.vol.commanding).then_some((*s, i))
     }
 
     /// The flinch volatile's `runEvent('Flinch')`: Steadfast raises Speed.

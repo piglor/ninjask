@@ -81,11 +81,13 @@ impl Battle {
     /// be hit, unless the user or the target has No Guard (its handler goes
     /// first and returns 0).
     pub(crate) fn invulnerable(&self, r: MonRef, t: MonRef, move_id: &str) -> bool {
-        self.semi_invulnerable(t)
-            && !self.charging_move_lets_through(t, move_id)
-            && !self.living_no_guard(r)
-            && !self.living_no_guard(t)
-            && !self.lock_on_source_invulnerability(r, t)
+        // `commanding`'s onInvulnerability (false) goes before No Guard's.
+        self.mon(t).vol.commanding
+            || self.semi_invulnerable(t)
+                && !self.charging_move_lets_through(t, move_id)
+                && !self.living_no_guard(r)
+                && !self.living_no_guard(t)
+                && !self.lock_on_source_invulnerability(r, t)
     }
 
     /// `isSemiInvulnerable`: charging Phantom Force. The terrains leave such

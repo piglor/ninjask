@@ -145,7 +145,7 @@ pub fn parse_packed(dex: &Dex, packed: &str) -> Result<Vec<MonSet>, String> {
 }
 
 /// The ability a set has after Mega Evolving, when it holds its Mega Stone.
-pub(crate) fn mega_ability(dex: &Dex, set: &MonSet) -> Option<AbilityId> {
+pub fn mega_ability(dex: &Dex, set: &MonSet) -> Option<AbilityId> {
     let item = set.item?;
     let base = &dex.species(set.species).name;
     let mega = dex
@@ -167,22 +167,32 @@ pub fn is_unported_refusal(err: &str) -> bool {
     err.starts_with(UNPORTED_REFUSAL_PREFIX)
 }
 
-/// A team the engine refuses to play, whatever else is supported: Commander
-/// (a Tatsugiri that hides inside its Dondozo) is not ported, and a battle
-/// that left it out would play a different game from Showdown's. The caller
-/// routes such a battle to Showdown. Dondozo alone, and Order Up with no
-/// commanding Tatsugiri, are not refused. Every way to start a battle from teams applies it
-/// (`Battle::new`, `from_sets`, `from_sets_rng`, the batch's team cache).
+/// The abilities whose teams the engine refuses to play, by id (none now: every ability a team
+/// of the format can carry is simulated).
+const REFUSED_ABILITIES: &[&str] = &[];
+
+/// A team the engine refuses to play, whatever else is supported: one with an ability it does
+/// not simulate would be played as a different game from Showdown's, and the caller routes such a
+/// battle to Showdown. Every way to start a battle from teams applies it (`Battle::new`,
+/// `from_sets`, `from_sets_rng`, the batch's team cache).
 pub fn refuse_unported(dex: &Dex, sets: &[MonSet]) -> Result<(), String> {
-    let Some(commander) = dex.ability_id("commander") else {
-        return Ok(());
-    };
-    for s in sets {
-        if s.ability == commander || mega_ability(dex, s) == Some(commander) {
-            return Err(format!(
-                "{UNPORTED_REFUSAL_PREFIX} commander ({}): the engine does not simulate Commander",
-                dex.species(s.species).name
-            ));
+    refuse_abilities(dex, sets, REFUSED_ABILITIES)
+}
+
+/// `refuse_unported` for the abilities named by id: a set that has one, or gets it by Mega
+/// Evolving, is refused with `UNPORTED_REFUSAL_PREFIX`.
+pub fn refuse_abilities(dex: &Dex, sets: &[MonSet], ids: &[&str]) -> Result<(), String> {
+    for id in ids {
+        let Some(ability) = dex.ability_id(id) else {
+            continue;
+        };
+        for s in sets {
+            if s.ability == ability || mega_ability(dex, s) == Some(ability) {
+                return Err(format!(
+                    "{UNPORTED_REFUSAL_PREFIX} {id} ({}): the engine does not simulate {id}",
+                    dex.species(s.species).name
+                ));
+            }
         }
     }
     Ok(())

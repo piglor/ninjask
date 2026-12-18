@@ -151,7 +151,7 @@ pub enum MoveKind {
     Conversion2,
     /// Copies the target's ability to the user and its ally.
     Doodle,
-    /// Plain damage: its boost needs a commanding Tatsugiri, and Commander is refused.
+    /// Damage, then +1 for a Dondozo with a Tatsugiri in its mouth (its forme names the stat).
     OrderUp,
     /// 20 more power per positive stat stage of the user.
     PowerTrip,

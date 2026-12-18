@@ -163,7 +163,7 @@ impl Battle {
             return true;
         }
         let ability = match self.raw_ability_kind(r) {
-            AbilityKind::Disguise => true,
+            AbilityKind::Disguise | AbilityKind::Commander => true,
             AbilityKind::StatusImmune(_)
             | AbilityKind::ThermalExchange
             | AbilityKind::WaterBubble => m.status != Status::None,
@@ -209,8 +209,13 @@ impl Battle {
                 | AbilityKind::WaterBubble
                 | AbilityKind::Trace
                 | AbilityKind::IntimidateImmune
+                | AbilityKind::Commander
         ) || self.ability_ignored(r)
         {
+            return;
+        }
+        if kind == AbilityKind::Commander {
+            self.commander_on_update(r);
             return;
         }
         let (oblivious, own_tempo) = {
