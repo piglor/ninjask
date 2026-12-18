@@ -970,6 +970,13 @@ impl Dex {
     }
 
     /// Whether a defending type is immune to an effect such as "brn" or "sandstorm".
+    /// Showdown `runTrappingImmunity` (generation 6 and later, the only ones the engine plays): a
+    /// Ghost type cannot be trapped. Showdown hard-codes it since the typechart's `trapped`
+    /// immunity was removed (`a99ea8717`).
+    pub fn trapping_immune(&self, defend: TypeId) -> bool {
+        defend != NO_TYPE && self.type_id("Ghost") == Some(defend)
+    }
+
     pub fn type_immune_to_effect(&self, defend: TypeId, effect: &str) -> bool {
         defend != NO_TYPE
             && self.type_effect_immunity[defend as usize]

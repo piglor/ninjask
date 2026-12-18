@@ -832,7 +832,8 @@ impl Battle {
         if self.dex.move_kind[m as usize] != MoveKind::SpiritShackle {
             return false;
         }
-        if self.mon(src).is_active {
+        if self.mon(src).is_active && !self.types_of(t).iter().any(|&x| self.dex.trapping_immune(x))
+        {
             self.add_trapped(t, src);
         }
         true
