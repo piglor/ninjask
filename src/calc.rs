@@ -1088,7 +1088,11 @@ pub fn sample_games(
     for _ in 0..games {
         let t1 = &teams[rng.random(teams.len() as u32) as usize];
         let t2 = &teams[rng.random(teams.len() as u32) as usize];
-        let mut b = Battle::from_sets(dex.clone(), [t1, t2], ["p1", "p2"], rng.next_u64());
+        // A team the engine does not play (Commander) has no games to sample.
+        let Ok(mut b) = Battle::from_sets(dex.clone(), [t1, t2], ["p1", "p2"], rng.next_u64())
+        else {
+            continue;
+        };
         b.log_enabled = false;
         b.damage_samples = Some(Box::default());
         for s in 0..2 {

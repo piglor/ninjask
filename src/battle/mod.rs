@@ -40,6 +40,10 @@ use crate::state::*;
 use log::LogEntry;
 use queue::Resolution;
 
+/// Showdown `MAX_SWITCH_REQUESTS_PER_TURN`: a repeatable forced switch (Emergency Exit healed back
+/// above half by Regenerator) would otherwise loop without end.
+const MAX_SWITCH_REQUESTS_PER_TURN: u32 = 100;
+
 /// A reference to a Pokémon: (side, index in side.mons).
 pub type MonRef = (usize, usize);
 
@@ -68,6 +72,8 @@ pub struct Battle {
     pub request: RequestState,
     /// Request counter, sent as `rqid`.
     pub rqid: u32,
+    /// Switch requests made so far this turn (Showdown `switchRequestsThisTurn`).
+    pub switch_requests_this_turn: u32,
     /// Which slots need a switch in the current switch request.
     force_switch: [[bool; 2]; 2],
     pub ended: bool,
@@ -285,13 +291,17 @@ impl Battle {
     ) -> Result<Battle, String> {
         let a = parse_packed(&dex, teams[0])?;
         let b = parse_packed(&dex, teams[1])?;
-        refuse_unported(&dex, &a)?;
-        refuse_unported(&dex, &b)?;
-        Ok(Battle::from_sets_rng(dex, [&a, &b], names, rng))
+        Battle::from_sets_rng(dex, [&a, &b], names, rng)
     }
 
-    /// Create a battle at team preview from parsed teams.
-    pub fn from_sets(dex: Arc<Dex>, teams: [&[MonSet]; 2], names: [&str; 2], seed: u64) -> Battle {
+    /// Create a battle at team preview from parsed teams. A team the engine does not simulate
+    /// (see `refuse_unported`) is refused.
+    pub fn from_sets(
+        dex: Arc<Dex>,
+        teams: [&[MonSet]; 2],
+        names: [&str; 2],
+        seed: u64,
+    ) -> Result<Battle, String> {
         Battle::from_sets_rng(dex, teams, names, Rng::new(seed))
     }
 
@@ -300,9 +310,12 @@ impl Battle {
         teams: [&[MonSet]; 2],
         names: [&str; 2],
         rng: Rng,
-    ) -> Battle {
+    ) -> Result<Battle, String> {
+        for sets in teams {
+            refuse_unported(&dex, sets)?;
+        }
         let teams = teams.map(|sets| Team::new(&dex, sets));
-        Battle::from_team_parts(dex, teams, names, rng)
+        Ok(Battle::from_team_parts(dex, teams, names, rng))
     }
 
     /// Create a battle at team preview from prepared teams: the same
@@ -399,6 +412,7 @@ impl Battle {
             last_fainted_side: None,
             force_switch: [[false; 2]; 2],
             rqid: 1,
+            switch_requests_this_turn: 0,
             last_move_line: None,
             vol_stamp: 0,
             move_hit: 0,
@@ -488,6 +502,7 @@ impl Battle {
             last_fainted_side: None,
             force_switch: [[false; 2]; 2],
             rqid: 1,
+            switch_requests_this_turn: 0,
             last_move_line: None,
             vol_stamp: 0,
             move_hit: 0,
@@ -1042,6 +1057,16 @@ impl Battle {
             any |= need;
         }
         if any {
+            // Showdown `makeRequest`: past the limit the turn can never end, so the battle is a tie.
+            self.switch_requests_this_turn += 1;
+            if self.switch_requests_this_turn > MAX_SWITCH_REQUESTS_PER_TURN {
+                log_line!(
+                    self,
+                    "|message|More than {MAX_SWITCH_REQUESTS_PER_TURN} switches were forced this turn. The battle cannot progress!"
+                );
+                self.win(None);
+                return true;
+            }
             self.request = RequestState::Switch;
             self.rqid += 1;
             return true;
@@ -1097,6 +1122,7 @@ impl Battle {
     /// Showdown `endTurn` (the parts that matter so far) and a move request.
     fn end_turn(&mut self) {
         self.turn += 1;
+        self.switch_requests_this_turn = 0;
         let turn = self.turn;
         for s in 0..2 {
             for slot in 0..self.sides[s].n_active {

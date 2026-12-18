@@ -558,7 +558,7 @@ impl Battle {
         }
     }
 
-    fn win(&mut self, side: Option<usize>) {
+    pub(super) fn win(&mut self, side: Option<usize>) {
         // The queue keeps the actions that will not run, as Showdown's does.
         self.ended = true;
         self.winner = side;

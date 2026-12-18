@@ -50,7 +50,10 @@ impl Prober {
         let rng = Rng::from_showdown_seed(SCENARIO_SEED)
             .map_err(|_| Abstain::new("state:scenario", "the scenario seed"))?;
         let mut b =
-            Battle::from_sets_rng(self.dex.clone(), [&teams[0], &teams[1]], ["p1", "p2"], rng);
+            Battle::from_sets_rng(self.dex.clone(), [&teams[0], &teams[1]], ["p1", "p2"], rng)
+                .map_err(|_| {
+                    Abstain::new("state:scenario", "the engine does not play this team")
+                })?;
         b.log_enabled = false;
         b.start_without_preview();
         if b.request != RequestState::Move || b.all_active().len() != 4 || b.ended {
