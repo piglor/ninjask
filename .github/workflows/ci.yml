@@ -250,3 +250,19 @@ jobs:
       - name: Protocol tracker (100 games)
         if: ${{ !cancelled() }}
         run: .venv/bin/python scripts/check_tracker.py --games 100
+
+      # The items new to Regulation M-D, on the M-D export. Other parts of the sync that are still open
+      # make games of that format diverge, so these two do not fail the job: read their output.
+      - name: Reference mode, the items new to Regulation M-D (1000 games)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          NINJASK_FORMAT: gen9championsvgc2026regmd
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require choiceband,choicespecs,assaultvest,flameorb,toxicorb,weaknesspolicy,adrenalineorb --games 1000 --workers 4
+
+      - name: Pairs of the items new to Regulation M-D with the mechanics they meet
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          NINJASK_FORMAT: gen9championsvgc2026regmd
+        run: timeout 2400 .venv/bin/python scripts/check_pairs.py --ids choiceband,choicespecs,assaultvest,flameorb,toxicorb,weaknesspolicy,adrenalineorb,trick,uturn,partingshot,intimidate,encore,knockoff,taunt --games-per-pair 4 --seed 7 --workers 4

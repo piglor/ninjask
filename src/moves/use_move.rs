@@ -94,6 +94,16 @@ impl Battle {
         let m = self.mon(r);
         let ms = &m.moves[idx];
         let v = &m.vol;
+        // Assault Vest's `onDisableMove`: every status move but Me First. A fainted Pokémon is
+        // not active, so `runEvent` collects no item handler for it.
+        if m.item.is_some()
+            && !m.fainted
+            && self.item_kind(r) == Some(crate::kinds::ItemKind::AssaultVest)
+            && self.dex.mv(ms.id).category == Category::Status
+            && self.dex.mv(ms.id).id != "mefirst"
+        {
+            return true;
+        }
         // Usually no volatile disables anything and Gravity is off: only
         // the move's own conditions remain.
         if v.choice_lock.is_none()
