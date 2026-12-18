@@ -230,7 +230,7 @@ def test_tatsugiri_moves_again_once_dondozo_is_gone(cr, capsys):
 def test_a_tatsugiri_that_mega_evolved_does_not_command(cr, capsys):
     tatsugiri = mon("Tatsugiri", "commander", ("MuddyWater", "Protect", "HelpingHand", "Surf"), item="tatsugirinite")
     t1 = team(tatsugiri, BENCH[0], DONDOZO, BENCH[1])
-    script = [PREVIEW, PREVIEW, (r"move 1 mega", r"move 1"), IDLE_TURN, (r"move 1", r"switch 3"), IDLE_TURN]
+    script = [PREVIEW, PREVIEW, (r"move 1 mega", r"move 1"), IDLE_TURN, (PASS, r"switch 3"), IDLE_TURN]
     log = play(cr, t1, OPPONENTS, script, 12, capsys)
     assert any("|detailschange|p1a: Tatsugiri" in line for line in log)
     assert ACTIVATION not in log
