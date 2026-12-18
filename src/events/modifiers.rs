@@ -375,6 +375,10 @@ impl Battle {
             }
             AbilityKind::DragonsMaw if type_name == "Dragon" => chain = chain.then(3, 2),
             AbilityKind::Transistor if type_name == "Electric" => chain = chain.then(5325, 4096),
+            // Slow Start: only while its counter runs (ModifyAtk).
+            AbilityKind::SlowStart if physical && self.slow_start_active(src) => {
+                chain = chain.then(1, 2)
+            }
             _ => {}
         }
         if m.vol.flash_fire
@@ -424,6 +428,7 @@ impl Battle {
             AbilityKind::Unburden if m.vol.unburden && m.item.is_none() => (2, 1),
             AbilityKind::QuickFeet if m.status != Status::None => (3, 2),
             AbilityKind::SurgeSurfer if self.field.terrain == Some(Terrain::Electric) => (2, 1),
+            AbilityKind::SlowStart if self.slow_start_active(r) => (1, 2),
             _ => return None,
         };
         (!self.ability_ignored(r)).then_some(modifier)

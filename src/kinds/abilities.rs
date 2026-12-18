@@ -354,6 +354,8 @@ pub enum AbilityKind {
     Download,
     /// Costar: copies an ally's stat stages and critical-hit volatiles on switching in.
     Costar,
+    /// Slow Start: Attack and Speed halved for its first five turns.
+    SlowStart,
     Unsupported,
 }
 
@@ -613,6 +615,7 @@ impl AbilityKind {
             "specialorder" => SpecialOrder,
             "download" => Download,
             "costar" => Costar,
+            "slowstart" => SlowStart,
             _ => Unsupported,
         }
     }
