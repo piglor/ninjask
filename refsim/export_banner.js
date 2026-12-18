@@ -17,9 +17,16 @@
  *   after_start       after `|start`, up to the first `|switch|`
  *
  * `ninjask::channel` puts them back where Showdown has them, so a player's
- * channel equals the stream Showdown sends that player. A format whose
- * banner depends on the teams (Force Open Team Sheets prints both sheets)
- * has none (`null`).
+ * channel equals the stream Showdown sends that player.
+ *
+ * A format that forces the team sheets open (Force Open Team Sheets) writes
+ * both sheets (`|showteam|p1|...`, `|showteam|p2|...`) at team preview. The
+ * sheets depend on the teams, so they are not part of the banner: it holds
+ * `sheets_at`, the index in `after_teampreview` where the two lines go as the
+ * capture has them (the engine writes them from the teams). The capture must
+ * have exactly the two lines, side by side and in the order p1, p2, in
+ * `after_teampreview`: anything else is an error. A format without the rule
+ * has no `sheets_at`.
  */
 'use strict';
 
@@ -29,7 +36,7 @@ const FILLER = 'Pikachu|||Static|Tackle|Hardy|||||50|';
 
 function exportBanner(PS, format) {
 	const { Battle, Teams } = require(path.join(PS, 'dist', 'sim'));
-	if (format.ruleset.some(r => /forceopenteamsheets/i.test(r.replace(/\s/g, '')))) return null;
+	const forced = format.ruleset.some(r => /forceopenteamsheets/i.test(r.replace(/\s/g, '')));
 	const size = 6;
 	const team = Teams.unpack(Array(size).fill(FILLER).join(']'));
 	const battle = new Battle({ format, formatid: format.id, seed: 'sodium,00000000000000000000000000000000', send() {} });
@@ -73,12 +80,29 @@ function exportBanner(PS, format) {
 	// The prompt lines after `|teampreview` end at the blank line that opens the first turn loop.
 	let previewEnd = preview + 1;
 	while (previewEnd < start && raw[previewEnd] !== '|') previewEnd++;
-	return {
+	const banner = {
 		after_player: entries(lastPlayer + 1, tier),
 		after_tier: entries(tier + 1, clear),
 		after_teampreview: entries(preview + 1, previewEnd),
 		after_start: entries(start + 1, firstSwitch),
 	};
+	const isSheet = e => typeof e === 'string' && e.startsWith('|showteam|');
+	const sheets = [];
+	banner.after_teampreview.forEach((e, i) => { if (isSheet(e)) sheets.push(i); });
+	const elsewhere = ['after_player', 'after_tier', 'after_start'].some(k => banner[k].some(isSheet));
+	if (!forced) {
+		if (sheets.length || elsewhere) throw new Error(`${format.id} writes team sheets but does not force them open`);
+		return banner;
+	}
+	const [first, second] = sheets;
+	if (elsewhere || sheets.length !== 2 || second !== first + 1 ||
+		!banner.after_teampreview[first].startsWith('|showteam|p1|') ||
+		!banner.after_teampreview[second].startsWith('|showteam|p2|')) {
+		throw new Error(`${format.id} forces the team sheets open, but its capture does not have |showteam|p1| and |showteam|p2| side by side in after_teampreview`);
+	}
+	banner.after_teampreview.splice(first, 2);
+	banner.sheets_at = first;
+	return banner;
 }
 
 module.exports = { exportBanner };
