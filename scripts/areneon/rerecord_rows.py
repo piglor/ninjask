@@ -110,6 +110,9 @@ def main():
     ap.add_argument("--embed-draws", action="store_true", help="put each write's draws in the row (battles.jsonl.gz)")
     ap.add_argument("--draws-out", help="write the draw traces here (gaps-draws.jsonl.gz)")
     args = ap.parse_args()
+    format_id = os.environ.get("NINJASK_FORMAT")
+    if not format_id:
+        sys.exit("set NINJASK_FORMAT to the format of the rows (the rows do not name it)")
     old_rows = rows_of(args.old)
     with tempfile.TemporaryDirectory() as tmp:
         new_path, trace_path = Path(tmp) / "rows.jsonl.gz", Path(tmp) / "draws.jsonl.gz"
@@ -120,9 +123,6 @@ def main():
         new_rows, traces = rows_of(new_path), rows_of(trace_path)
     import ninjask
 
-    format_id = os.environ.get("NINJASK_FORMAT")
-    if not format_id:
-        sys.exit("set NINJASK_FORMAT to the format of the rows (the rows do not name it)")
     kept, left_out = rerecord(old_rows, new_rows, traces, ninjask.dex(format_id))
     with gzip.open(args.out, "wt") as f:
         for row, trace in kept:

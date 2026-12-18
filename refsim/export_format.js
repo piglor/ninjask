@@ -19,6 +19,7 @@ const { showdownPath, sourceCommit, resolveFormat } = require('./showdown_path')
 const PS = showdownPath();
 const { Dex, TeamValidator, toID } = require(path.join(PS, 'dist', 'sim'));
 const { exportBanner } = require('./export_banner');
+const { unseenMoveFlags: scanMoveFlags } = require('./move_flag_scan');
 
 const formatId = process.argv[2];
 if (!formatId) {
@@ -179,7 +180,7 @@ const given = Object.entries(movesGive)
 // version does not): found by running the handler on a bare move, so the engine reads which formats
 // have it from the data instead of naming a format. The probe only sees flags set unconditionally on a bare
 // move. A handler that assigns a flag (`flags.x = 1`) that the bare move did not show (a flag behind a condition) is listed in
-// `modifyMoveFlagsUnseen`, which tests/python/test_pin_provenance.py requires to be empty in every bundled format.
+// `modifyMoveFlagsUnseen` (names, or `*`), which tests/python/test_pin_provenance.py requires to be empty in every bundled format.
 function modifyMoveFlags(a) {
 	if (typeof a.onModifyMove !== 'function') return [];
 	const move = { flags: {}, target: 'normal', type: 'Normal', category: 'Physical', basePower: 50 };
@@ -193,18 +194,9 @@ function modifyMoveFlags(a) {
 	return Object.keys(move.flags).sort();
 }
 
-// Every `onModifyMove`, whatever the probe saw: the flags its source assigns (`flags.x = 1`, `flags['x'] = 1`) that the
-// probe did not see, and `*` for a form whose names cannot be read (`move.flags = {...}`, `Object.assign(move.flags,
-// ...)`, a spread of `move.flags`).
+// Every `onModifyMove`, whatever the probe saw: the flags its source assigns that the probe did not see (refsim/move_flag_scan.js).
 function unseenMoveFlags(a, seen) {
-	if (typeof a.onModifyMove !== 'function') return [];
-	const src = a.onModifyMove.toString();
-	const names = new Set();
-	for (const m of src.matchAll(/flags\.(\w+)\s*=[^=]/g)) names.add(m[1]);
-	for (const m of src.matchAll(/flags\[\s*['"](\w+)['"]\s*\]\s*=[^=]/g)) names.add(m[1]);
-	const out = [...names].filter(n => !seen.includes(n));
-	if (/\.flags\s*=[^=]|Object\.assign\(\s*[\w.]*flags\b|\.\.\.\s*[\w.]*flags\b/.test(src)) out.push('*');
-	return out.sort();
+	return typeof a.onModifyMove === 'function' ? scanMoveFlags(a.onModifyMove.toString(), seen) : [];
 }
 
 const abilities = [...[...abilityIds].sort(), ...given].map(id => {
