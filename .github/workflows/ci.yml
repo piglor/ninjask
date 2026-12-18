@@ -123,6 +123,61 @@ jobs:
           command: check
           arguments: --all-features
 
+  # The moves Regulation M-D brings back, against Showdown at the pin: reference mode with a
+  # team built around each one (1000 synthetic games), then the pairs of them with the
+  # mechanics they interact with. A move the engine does not simulate stops the step.
+  md-moves:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      NINJASK_FORMAT: gen9championsvgc2026regmd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # pinned: rust-toolchain.toml
+        with:
+          toolchain: 1.97.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the package
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e '.[test]'
+
+      - name: Build Pokémon Showdown at the pinned commit
+        run: ./scripts/setup_showdown.sh
+
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
+
+      - name: Reference mode, each new move (1000 games each)
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          for id in magmastorm thundercage crushgrip conversion conversion2 doodle orderup lusterpurge mistball dragonenergy; do
+            echo "::group::$id"
+            .venv/bin/python scripts/check_reference.py --synthetic --require "$id" --games 1000 --workers 4 || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: Pairs of the new moves with the mechanics they meet (1000+ games)
+        # Only after the step above: an id the engine does not simulate kills the pool's worker and the run hangs.
+        if: ${{ success() }}
+        timeout-minutes: 25
+        run: .venv/bin/python scripts/check_pairs.py --ids magmastorm,thundercage,crushgrip,conversion,conversion2,doodle,orderup,skillswap,roleplay,entrainment,gastroacid,trick,substitute,protect,imprison,meanlook,firespin --games-per-pair 8 --seed 7 --workers 4
+
   # A larger comparison with Showdown at the pin (10 to 15 minutes): reference mode on
   # synthetic and real teams, the chaos teams in three mixes, refused and repeated choices,
   # and the protocol tracker. Every check compares the two simulators after every input.
