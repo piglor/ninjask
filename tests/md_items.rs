@@ -27,11 +27,13 @@ const STONES: [(&str, &str); 4] = [
 
 fn dex() -> Option<Arc<Dex>> {
     let json = common::format_export("gen9championsvgc2026regmd")?;
-    Some(Arc::new(Dex::from_json(&json).expect("the format export loads")))
+    Some(Arc::new(
+        Dex::from_json(&json).expect("the format export loads"),
+    ))
 }
 
 fn holder(species: &str, item: &str) -> String {
-    format!("{species}||{item}|noability|protect,tackle|Adamant|||||50|")
+    format!("{species}||{item}|noability|protect|Adamant|||||50|")
 }
 
 fn problems(dex: &Dex, packed: &str) -> Vec<String> {
