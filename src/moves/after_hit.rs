@@ -20,6 +20,7 @@ enum SecondaryHandler {
     Pickpocket,
     RedCard,
     Berserk,
+    ColorChange,
 }
 
 /// `comparePriority` for (holder, handler, priority, speed, subOrder).
@@ -145,6 +146,9 @@ impl Battle {
             if self.raw_ability_kind(t) == AbilityKind::Berserk {
                 handlers.push((t, SecondaryHandler::Berserk, 0, speed, 7));
             }
+            if self.raw_ability_kind(t) == AbilityKind::ColorChange {
+                handlers.push((t, SecondaryHandler::ColorChange, 0, speed, 7));
+            }
         }
         self.speed_sort_by(&mut handlers, compare_secondary_handlers);
         for &(t, h, ..) in handlers.iter() {
@@ -167,6 +171,7 @@ impl Battle {
                 }
                 SecondaryHandler::RedCard => self.red_card(src, t, mv),
                 SecondaryHandler::Berserk => self.berserk_on_after_move_secondary(src, t),
+                SecondaryHandler::ColorChange => self.color_change(t, mv),
             }
         }
     }
@@ -215,6 +220,58 @@ impl Battle {
             b[Boost::Spa as usize] = 1;
             let a = self.mon(t).ability;
             self.boost(t, &b, Some(t), EffectRef::Ability(a), false, false);
+        }
+    }
+
+    /// Color Change's `onAfterMoveSecondary`: a damaging move's type, when the holder
+    /// (still up) lacks it, becomes its only type.
+    fn color_change(&mut self, t: MonRef, mv: &Move) {
+        if !self.has_ability(t, AbilityKind::ColorChange)
+            || self.mon(t).hp == 0
+            || !self.mon(t).is_active
+            || mv.category == Category::Status
+        {
+            return;
+        }
+        let ty = self
+            .active_move
+            .used_type
+            .map_or(mv.type_, |(_, used)| used);
+        if ty == NO_TYPE
+            || Some(ty) == self.dex.ids.types.typeless
+            || self.has_type_of(t, ty)
+            // setType: Arceus and Silvally keep their types.
+            || matches!(
+                self.dex.species(self.mon(t).species).base_species.as_str(),
+                "Arceus" | "Silvally"
+            )
+        {
+            return;
+        }
+        self.set_type(t, [ty, NO_TYPE]);
+        let (ti, name) = (self.ident(t), self.dex.type_names[ty as usize].clone());
+        log_line!(
+            self,
+            "|-start|{ti}|typechange|{name}|[from] ability: Color Change"
+        );
+        // The Curse glitch: on the right-hand Pokémon of a doubles side, a Curse it
+        // will still use points at its ally.
+        if self.sides[t.0].n_active == 2 && self.mon(t).position == 1 && !self.mon(t).fainted {
+            let curse = self.dex.ids.moves.curse;
+            let queued = self
+                .queue
+                .iter_mut()
+                .find(|a| matches!(a.kind, ActionKind::Move { side, mon, .. } if (side, mon) == t));
+            if let Some(a) = queued {
+                if let ActionKind::Move {
+                    id, ref mut target, ..
+                } = a.kind
+                {
+                    if Some(id) == curse {
+                        *target = -1;
+                    }
+                }
+            }
         }
     }
 

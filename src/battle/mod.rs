@@ -700,6 +700,15 @@ impl Battle {
         v
     }
 
+    /// `getStat(stat, false, true)` as Showdown runs it: the boosted, unmodified stat, whose
+    /// `ModifyBoost` event sorts the `onAnyModifyBoost` handlers (Unaware) and so draws on a tie.
+    pub(crate) fn stat_after_boost_event(&mut self, r: MonRef, stat: Stat) -> u32 {
+        if self.collects_handlers(r) {
+            self.sort_unaware_handlers();
+        }
+        self.get_stat(r, stat, true, false)
+    }
+
     /// Champions `getActionSpeed`: speed, negated under Trick Room (no underflow).
     pub fn action_speed(&self, r: MonRef) -> i32 {
         let speed = self.get_stat(r, Stat::Spe, true, true) as i32;

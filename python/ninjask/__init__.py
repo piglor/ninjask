@@ -378,12 +378,25 @@ def focus_teams(
             return spec.species[species]["name"] in stone
         if item:
             return True
-        return r in {_key(a) for a in spec.species[species]["abilities"].values()}
+        if r in {_key(a) for a in spec.species[species]["abilities"].values()}:
+            return True
+        # An ability only the Mega forme has (Special Order): the species holds its Mega Stone.
+        return any(spec.species[species]["name"] in (spec.items[i].get("megaStone") or {}) for i in mega_stones(r))
+
+    def mega_stones(r: str) -> frozenset[str]:
+        """The Mega Stones whose Mega forme has the ability `r` (none for a move or an item)."""
+        found = set()
+        for i, it in spec.items.items():
+            for mega in (it.get("megaStone") or {}).values():
+                forme = spec.species.get(_key(mega))
+                if forme and r in {_key(a) for a in forme["abilities"].values()}:
+                    found.add(i)
+        return frozenset(found)
 
     def has_all(team_set: str, g: tuple[str, ...]) -> bool:
         fields = team_set.split("|")
         own = {_key(m) for m in fields[4].split(",")} | {_key(fields[2]), _key(fields[3])}
-        return all(i in own for i in g)
+        return all(i in own or bool(mega_stones(i) & own) for i in g)
 
     for e in entries:
         capable = [[s for s in legal if all(can_have(s, r) for r in g)] for g in e]
@@ -392,7 +405,10 @@ def focus_teams(
             if made >= synthetic or not all(capable):
                 break
             ids = frozenset(i for g in e for i in g)
-            members = [supported_test_team(format_id, rng, size=1, species_pool=c, focus=frozenset(g)) for c, g in zip(capable, e)]
+            members = [
+                supported_test_team(format_id, rng, size=1, species_pool=c, focus=frozenset(g).union(*map(mega_stones, g)))
+                for c, g in zip(capable, e)
+            ]
             if not all(has_all(m, g) for m, g in zip(members, e)):
                 continue
             rest = supported_test_team(format_id, rng, size=4 - len(members), focus=ids)
