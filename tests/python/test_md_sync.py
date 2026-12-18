@@ -60,3 +60,12 @@ def test_a_switch_request_runs_the_update_event_before_the_switch(reference):
     games = [53, 101, 232, 264, 370]
     wrong = [d for d in _divergences(reference, games) if "runPursuitActivation" in d[1]]
     assert not wrong, [g for g, _ in wrong]
+
+
+@needs_showdown
+def test_a_bench_pokemon_queued_to_switch_in_is_not_a_switch_option(reference):
+    """`possibleSwitches` leaves out the Pokémon already queued to switch in: with both sides
+    replacing a fainted active, the side that passed has nobody left to switch in, so no second
+    switch request is made (the battle used to stop after the first replacement)."""
+    games = [92, 399, 502, 719, 748]
+    assert _divergences(reference, games) == []
