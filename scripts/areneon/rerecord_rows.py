@@ -55,8 +55,10 @@ def engine_legal(row, dex):
             new = batch.channel(0, viewer, seen[viewer])
             seen[viewer] += len(new)
             requests = [line for line in new if line.startswith("|request|")]
+            if len(requests) > 1:
+                raise ValueError(f"{viewer} got {len(requests)} requests from one choice: the candidates of the earlier ones cannot be read")
             for i, line in enumerate(requests):
-                if i == len(requests) - 1 and '"forceSwitch"' in line:
+                if '"forceSwitch"' in line:
                     got = batch.candidates(0, s)
                     out[(viewer, seq[viewer])] = {"choices": [c for c, p in got if not p], "pending": [c for c, p in got if p]}
                 seq[viewer] += 1
@@ -118,7 +120,10 @@ def main():
         new_rows, traces = rows_of(new_path), rows_of(trace_path)
     import ninjask
 
-    kept, left_out = rerecord(old_rows, new_rows, traces, ninjask.dex(os.environ.get("NINJASK_FORMAT", "gen9championsvgc2026regmc")))
+    format_id = os.environ.get("NINJASK_FORMAT")
+    if not format_id:
+        sys.exit("set NINJASK_FORMAT to the format of the rows (the rows do not name it)")
+    kept, left_out = rerecord(old_rows, new_rows, traces, ninjask.dex(format_id))
     with gzip.open(args.out, "wt") as f:
         for row, trace in kept:
             if args.embed_draws:

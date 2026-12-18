@@ -193,12 +193,27 @@ function modifyMoveFlags(a) {
 	return Object.keys(move.flags).sort();
 }
 
+// Every `onModifyMove`, whatever the probe saw: the flags its source assigns (`flags.x = 1`, `flags['x'] = 1`) that the
+// probe did not see, and `*` for a form whose names cannot be read (`move.flags = {...}`, `Object.assign(move.flags,
+// ...)`, a spread of `move.flags`).
+function unseenMoveFlags(a, seen) {
+	if (typeof a.onModifyMove !== 'function') return [];
+	const src = a.onModifyMove.toString();
+	const names = new Set();
+	for (const m of src.matchAll(/flags\.(\w+)\s*=[^=]/g)) names.add(m[1]);
+	for (const m of src.matchAll(/flags\[\s*['"](\w+)['"]\s*\]\s*=[^=]/g)) names.add(m[1]);
+	const out = [...names].filter(n => !seen.includes(n));
+	if (/\.flags\s*=[^=]|Object\.assign\(\s*[\w.]*flags\b|\.\.\.\s*[\w.]*flags\b/.test(src)) out.push('*');
+	return out.sort();
+}
+
 const abilities = [...[...abilityIds].sort(), ...given].map(id => {
 	const a = dex.abilities.get(id);
 	const out = { ...dataFields(a), id, callbacks: callbacks(a), callbackHashes: callbackHashes(a), coreRef: coreIds.has(id) };
 	const flags = modifyMoveFlags(a);
 	if (flags.length) out.modifyMoveFlags = flags;
-	else if (typeof a.onModifyMove === 'function' && /flags(\.\w+|\[[^\]]+\])\s*=[^=]/.test(a.onModifyMove.toString())) out.modifyMoveFlagsUnseen = true;
+	const unseen = unseenMoveFlags(a, flags);
+	if (unseen.length) out.modifyMoveFlagsUnseen = unseen;
 	return out;
 });
 
