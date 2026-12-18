@@ -176,9 +176,9 @@ def test_struggle_recoils_when_it_does_no_damage(capsys):
     """Struggle's recoil at 0 damage (`struggleRecoil` in `spreadMoveHit`): a Taunted user with only status moves uses
     Struggle into a Disguise, which takes the hit (0 damage); the user still loses a quarter of its HP."""
     mimikyu = _set("Mimikyu", "disguise", ("Taunt", "Protect"))
-    foe = "]".join([mimikyu, _set("Snorlax", "thickfat", IDLE), _set("Clefable", "magicguard", IDLE, gender="F")])
+    foe = "]".join([mimikyu, _set("Snorlax", "thickfat", IDLE), _set("Clefable", "magicguard", IDLE, gender="F"), _set("Umbreon", "synchronize", IDLE)])
     own = "]".join(
-        [_set("Salamence", "intimidate", IDLE), _set("Snorlax", "thickfat", IDLE), _set("Clefable", "magicguard", IDLE, gender="F")]
+        [_set("Salamence", "intimidate", ("Dragon Dance", "Roost")), _set("Snorlax", "thickfat", IDLE), _set("Clefable", "magicguard", IDLE, gender="F"), _set("Umbreon", "synchronize", IDLE)]
     )
     reached = False
     for seed in range(1, 9):
@@ -193,8 +193,8 @@ def test_struggle_recoils_when_it_does_no_damage(capsys):
 def test_parental_bond_does_not_double_a_one_hit_ko_move(capsys):
     """Parental Bond's `onPrepareHit` leaves out `move.ohko`: Guillotine from a Mega Kangaskhan is one hit."""
     kangaskhan = _set("Kangaskhan", "scrappy", ("Guillotine", "Protect"), item="Kangaskhanite", gender="F")
-    own = "]".join([kangaskhan, _set("Snorlax", "thickfat", IDLE), _set("Clefable", "magicguard", IDLE, gender="F")])
-    foe = "]".join([_set("Snorlax", "thickfat", IDLE), _set("Clefable", "magicguard", IDLE, gender="F"), _set("Umbreon", "synchronize", IDLE)])
+    own = "]".join([kangaskhan, _set("Snorlax", "thickfat", IDLE), _set("Clefable", "magicguard", IDLE, gender="F"), _set("Umbreon", "synchronize", IDLE)])
+    foe = "]".join([_set("Snorlax", "thickfat", IDLE), _set("Clefable", "magicguard", IDLE, gender="F"), _set("Umbreon", "synchronize", IDLE), _set("Gengar", "cursedbody", IDLE)])
     hits = 0
     for seed in range(1, 13):
         log = _scenario(own, foe, ("move 1 1 mega", "move 1 1", "move 1"), seed, capsys, turns=8)
