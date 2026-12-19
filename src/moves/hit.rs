@@ -118,10 +118,13 @@ impl Battle {
             log_line!(self, "|-activate|{ti}|move: Quick Guard");
             return TryHit::Blocked;
         }
+        // Psychic Terrain's onTryHit: `target.isSemiInvulnerable() || target.isAlly(source)` returns
+        // before the grounded test, so a target in the air of Fly or under Dig is not protected.
         if self.field.terrain == Some(Terrain::Psychic)
             && self.probe_priority(src, mv) > 0
             && mv.target != Target::SelfTarget
             && t.0 != src.0
+            && !self.semi_invulnerable(t)
         {
             if self.is_grounded(t) {
                 let ti = self.ident(t);
@@ -130,7 +133,7 @@ impl Battle {
             }
             // An airborne target is not protected, which the terrain says
             // when the move is a priority move by its own data.
-            if mv.priority > 0 && !self.semi_invulnerable(t) {
+            if mv.priority > 0 {
                 log_line!(
                     self,
                     "|-hint|Psychic Terrain doesn't affect airborne Pokémon."
