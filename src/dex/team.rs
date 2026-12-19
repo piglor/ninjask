@@ -1,8 +1,8 @@
 //! Showdown packed teams and stat calculation.
 
 use crate::dex::types::*;
-use crate::kinds::ItemKind;
 use crate::dex::{Dex, Nature};
+use crate::kinds::ItemKind;
 
 /// One Pokémon as written in a team, before battle.
 #[derive(Clone, Debug)]
