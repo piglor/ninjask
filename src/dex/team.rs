@@ -1,6 +1,7 @@
 //! Showdown packed teams and stat calculation.
 
 use crate::dex::types::*;
+use crate::kinds::ItemKind;
 use crate::dex::{Dex, Nature};
 
 /// One Pokémon as written in a team, before battle.
@@ -172,18 +173,14 @@ pub fn is_unported_refusal(err: &str) -> bool {
 /// of the format can carry is simulated).
 const REFUSED_ABILITIES: &[&str] = &[];
 
-/// The items whose teams the engine refuses to play, by id. Mirror Herb is not ported: played as
-/// an item with no effect it gives another game than Showdown's, so a team that holds it is played
-/// on Showdown.
-const REFUSED_ITEMS: &[&str] = &["mirrorherb"];
-
-/// A team the engine refuses to play, whatever else is supported: one with an ability or an item it
-/// does not simulate would be played as a different game from Showdown's, and the caller routes
+/// A team the engine refuses to play, whatever else is supported: one with an ability in the
+/// refused list, or an item the dex marks `ItemKind::Unsupported` (derived from the dex, not a list:
+/// Mirror Herb is the first one seen), would be played as a different game from Showdown's, and the caller routes
 /// such a battle to Showdown. Every way to start a battle from teams applies it (`Battle::new`,
 /// `from_sets`, `from_sets_rng`, the batch's team cache).
 pub fn refuse_unported(dex: &Dex, sets: &[MonSet]) -> Result<(), String> {
     refuse_abilities(dex, sets, REFUSED_ABILITIES)?;
-    refuse_items(dex, sets, REFUSED_ITEMS)
+    refuse_unsupported_items(dex, sets)
 }
 
 /// `refuse_unported` for the abilities named by id: a set that has one, or gets it by Mega
@@ -202,15 +199,14 @@ pub fn refuse_abilities(dex: &Dex, sets: &[MonSet], ids: &[&str]) -> Result<(), 
     Ok(())
 }
 
-/// `refuse_unported` for the items named by id: a set that holds one is refused with
-/// `UNPORTED_REFUSAL_PREFIX`.
-pub fn refuse_items(dex: &Dex, sets: &[MonSet], ids: &[&str]) -> Result<(), String> {
-    for id in ids {
-        let Some(item) = dex.item_id(id) else {
-            continue;
-        };
-        if let Some(s) = sets.iter().find(|s| s.item == Some(item)) {
-            return Err(refusal("item", id, dex, s));
+/// `refuse_unported` for items: a set that holds an item the dex marks `ItemKind::Unsupported` (the
+/// engine would play it as an item with no effect) is refused with `UNPORTED_REFUSAL_PREFIX`.
+pub fn refuse_unsupported_items(dex: &Dex, sets: &[MonSet]) -> Result<(), String> {
+    for s in sets {
+        if let Some(item) = s.item {
+            if matches!(dex.item_kind[item as usize], ItemKind::Unsupported) {
+                return Err(refusal("item", &dex.item(item).id, dex, s));
+            }
         }
     }
     Ok(())

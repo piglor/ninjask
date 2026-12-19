@@ -9,9 +9,10 @@ use std::sync::Arc;
 
 use ninjask::batch::Batch;
 use ninjask::dex::team::{
-    is_unported_refusal, parse_packed, refuse_abilities, refuse_items, refuse_unported,
+    is_unported_refusal, parse_packed, refuse_abilities, refuse_unported, refuse_unsupported_items,
     UNPORTED_REFUSAL_PREFIX,
 };
+use ninjask::kinds::ItemKind;
 use ninjask::rng::Rng;
 use ninjask::{Battle, Dex};
 
@@ -58,19 +59,66 @@ fn a_mirror_herb_team_is_refused_on_either_side_by_every_start() {
     assert!(Battle::new(dex, [PLAIN, OTHER], ["p1", "p2"], 1).is_ok());
 }
 
+/// The ids of the items the dex marks unsupported.
+fn unsupported_items(dex: &Dex) -> Vec<String> {
+    (0..dex.items.len())
+        .filter(|&i| matches!(dex.item_kind[i], ItemKind::Unsupported))
+        .map(|i| dex.items[i].id.clone())
+        .collect()
+}
+
+/// A team of two with a Garchomp that holds `item`.
+fn holding(item: &str) -> String {
+    format!("{OTHER}]Garchomp||{item}|noability|protect|Adamant||||||50|")
+}
+
 #[test]
-fn the_machinery_refuses_an_item_by_id_and_names_the_species() {
+fn every_unsupported_item_of_the_dex_is_refused_and_no_other() {
+    let Some(dex) = dex() else { return };
+    let unsupported = unsupported_items(&dex);
+    assert!(unsupported.iter().any(|id| id == "mirrorherb"));
+    for item in &dex.items {
+        let packed = holding(&item.id);
+        let refused = refuse_unsupported_items(&dex, &sets(&dex, &packed));
+        if unsupported.contains(&item.id) {
+            let err = refused.unwrap_err();
+            assert!(is_unported_refusal(&err), "{err}");
+            let named = format!("unsupported item {} (Garchomp)", item.id);
+            assert!(err.contains(&named), "{err}");
+            let started = Battle::new(dex.clone(), [PLAIN, &packed], ["p1", "p2"], 1);
+            assert!(started.is_err(), "{}", item.id);
+        } else {
+            assert_eq!(refused, Ok(()), "{}", item.id);
+        }
+    }
+}
+
+/// The items the owner chose to route to Showdown. Any other unsupported item of the format is a hole
+/// in the engine: a team that holds it is refused too, but it should be ported or chosen here.
+const ROUTED_ITEMS: [&str; 1] = ["mirrorherb"];
+
+#[test]
+fn no_item_of_the_format_is_unsupported_apart_from_the_routed_ones() {
+    let Some(dex) = dex() else { return };
+    let others: Vec<String> = unsupported_items(&dex)
+        .into_iter()
+        .filter(|id| !ROUTED_ITEMS.contains(&id.as_str()))
+        .collect();
+    assert!(
+        others.is_empty(),
+        "unsupported items not chosen to route: {others:?}"
+    );
+}
+
+#[test]
+fn the_machinery_tells_an_ability_refusal_from_an_item_refusal_by_the_text() {
     let Some(dex) = dex() else { return };
     let team = sets(&dex, &format!("{OTHER}]{HOLDER}"));
-    let err = refuse_items(&dex, &team, &["mirrorherb"]).unwrap_err();
+    let err = refuse_unsupported_items(&dex, &team).unwrap_err();
     assert_refused(&err);
     assert!(err.starts_with(UNPORTED_REFUSAL_PREFIX), "{err}");
-    // Another item, one no set holds, and an id the format lacks refuse nothing.
-    assert_eq!(refuse_items(&dex, &team, &["leftovers", "no-such"]), Ok(()));
-    assert_eq!(refuse_items(&dex, &team, &[]), Ok(()));
     let plain = sets(&dex, &format!("{OTHER}]{PLAIN}"));
-    assert_eq!(refuse_items(&dex, &plain, &["mirrorherb"]), Ok(()));
-    // An ability refusal and an item refusal are told apart by the text, not by the prefix.
+    assert_eq!(refuse_unsupported_items(&dex, &plain), Ok(()));
     let ability = refuse_abilities(&dex, &team, &["unaware"]).unwrap_err();
     assert!(ability.contains("unsupported ability unaware"), "{ability}");
     assert!(is_unported_refusal(&ability));
