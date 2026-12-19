@@ -1,0 +1,144 @@
+{
+ "id": "b189",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: a seeded battle on synthetic generator teams (Areneon's search-fidelity corpus, CC0)",
+ "seed": "sodium,000000000000000000000000000b2222",
+ "teams": {
+  "p1": "Dragalge||Dragalgite|PoisonPoint|Dive,IronTail,Haze,PlayRough|Docile|31,8,,1,1,25||||50|]Flareon||PoisonBarb|Guts|Flamethrower,Facade,Tickle,Wish|Quirky|5,,32,,,29||||50|]Indeedee||DragonFang|Synchronize|PowerSwap,MysticalFire,SkillSwap,ExpandingForce|Jolly|29,,,21,15,1|M|||50|]Leafeon||Leek|LeafGuard|Copycat,GigaDrain,Wish,StoredPower|Bold|,,32,1,15,18||||50|]Ninetales||BlackBelt|FlashFire|ShadowBall,Substitute,FireBlast,BatonPass|Lax|11,21,15,,,19||||50|]Salamence||MysticWater|Intimidate|BrickBreak,DracoMeteor,SunnyDay,AirSlash|Bashful|31,8,5,1,17,4||||50|",
+  "p2": "Garganacl||RockyHelmet|Sturdy|BodyPress,Explosion,Fissure,ThunderPunch|Careful|26,,6,19,11,4||||50|]Gyarados||RindoBerry|Intimidate|DragonDance,Flamethrower,BrutalSwing,ScaleShot|Modest|,30,12,1,23,||||50|]Meowscarada||CheriBerry|Protean|PowerGem,SkillSwap,Charm,FlowerTrick|Relaxed|10,26,,30,,||||50|]Pikachu||ColburBerry|Static|NastyPlot,Dig,Flail,Trailblaze|Bashful|11,20,2,9,14,10||||50|]Rampardos||BindingBand|MoldBreaker|DragonTail,EarthPower,SleepTalk,IceBeam|Bashful|,18,2,20,26,||||50|]Umbreon||RoseliBerry|InnerFocus|Flail,QuickAttack,Torment,Moonlight|Calm|20,12,,,4,30||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 2456"
+  },
+  {
+   "player": "p2",
+   "choice": "team 5632"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 2 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, move 4 1"
+  }
+ ]
+}
