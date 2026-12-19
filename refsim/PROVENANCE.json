@@ -141,7 +141,7 @@
         "sha256": "fa593a669a14462c3d5ec24025a3619a6f347abd5f5c353ebaf56ef58e8d37bc"
       },
       "gen9championsvgc2026regmcots": {
-        "bytes": 829294,
+        "bytes": 829478,
         "mod_chain": [
           "champions",
           "base"
@@ -157,7 +157,7 @@
           },
           "format": {
             "count": 15,
-            "sha256": "d3e21c3b02c5908980ae4c379dc450be156829331dfab41f967084a35e4defcb"
+            "sha256": "398bc8866645a80d4b1826f798b7939b0a6d49f2a371230d97e58e752fd46d2a"
           },
           "items": {
             "count": 178,
@@ -184,7 +184,7 @@
             "sha256": "84643b394a0d97090cedaa2a11cf2760e6bc42af2479e259caa39807d4e33c27"
           }
         },
-        "sha256": "2ff1db14bb1ed437fb493333ae2926eee02ae48845bcbaae0bb9057f4da0ca60"
+        "sha256": "6ea549ff83c537ed8e1068670a0701636275e0d1c68d4ecef9333c81cfe1da3e"
       },
       "gen9championsvgc2026regmd": {
         "bytes": 830226,
@@ -234,7 +234,7 @@
       }
     },
     "tool_files": {
-      "refsim/export_banner.js": "dd0d5492743fc0132a7baff12a110f7e794b55a57522c09e16fc56d0b4908d12",
+      "refsim/export_banner.js": "1c3ecc7d6d1c89ac49be1b56846f83a95262cec28e5140f2e703232833ac6bf7",
       "refsim/export_format.js": "06f9a6651f6a5c9d2d09f7cebe8ec507d571a197fbc4bd9039ba050ff6fd70cb",
       "refsim/move_flag_scan.js": "7044905dfa17a9bbaf38e2fc56d2958ef7a0eb5e525f66e1741909d5f78b829e",
       "refsim/package.json": "f0f7ba239fa46fd4e973fc40e7a88d6daca4d55ed67fe83f1d23101fbf6dbf26",
