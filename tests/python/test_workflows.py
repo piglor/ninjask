@@ -57,3 +57,11 @@ def test_the_showdown_setup_refuses_a_checkout_that_is_not_the_pin():
     assert 'git rev-parse HEAD)" != "$COMMIT"' in script
     assert "git status --porcelain --untracked-files=no" in script
     assert script.index("git status --porcelain") < script.index("\nnode build\n")
+
+
+def test_parity_at_scale_can_play_one_pool():
+    """The VGCPastes pool holds Regulation M-C teams, so a Regulation M-D run plays only the synthetic pool."""
+    text = (ENGINE_ROOT / ".github" / "workflows" / "parity-at-scale.yml").read_text()
+    assert re.search(r"^      pools:\n", text, re.M)
+    assert "fromJSON(needs.plan.outputs.pools)" in text
+    assert "pool: [synthetic, vgcpastes]" not in text

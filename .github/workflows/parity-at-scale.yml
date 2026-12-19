@@ -24,6 +24,14 @@ on:
           - gen9championsvgc2026regmc
           - gen9championsvgc2026regmd
         default: gen9championsvgc2026regmc
+      pools:
+        description: "Team pools to play (the VGCPastes pool holds Regulation M-C teams: play only synthetic for Regulation M-D)"
+        type: choice
+        options:
+          - both
+          - synthetic
+          - vgcpastes
+        default: both
       seed:
         description: "Seed for teams and choices (empty: this run's id)"
         default: ""
@@ -38,12 +46,14 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       seed: ${{ steps.plan.outputs.seed }}
       games: ${{ steps.plan.outputs.games }}
+      pools: ${{ steps.plan.outputs.pools }}
     steps:
       - id: plan
         env:
           SHARDS: ${{ inputs.shards }}
           GAMES: ${{ inputs.games }}
           SEED: ${{ inputs.seed }}
+          POOLS: ${{ inputs.pools }}
           RUN_ID: ${{ github.run_id }}
         run: |
           # Inputs reach the shell only as environment variables, checked as numbers.
@@ -53,8 +63,12 @@ jobs:
           [[ "$seed" =~ ^[0-9]+$ ]] || { echo "seed must be a non-negative integer"; exit 1; }
           echo "shards=$(python3 -c "import json, sys; print(json.dumps(list(range(int(sys.argv[1])))))" "$SHARDS")" >> "$GITHUB_OUTPUT"
           echo "games=$GAMES" >> "$GITHUB_OUTPUT"
+          case "$POOLS" in
+            synthetic|vgcpastes) echo "pools=[\"$POOLS\"]" >> "$GITHUB_OUTPUT" ;;
+            *) echo 'pools=["synthetic","vgcpastes"]' >> "$GITHUB_OUTPUT" ;;
+          esac
           echo "seed=$seed" >> "$GITHUB_OUTPUT"
-          echo "Planned $SHARDS shards x 2 pools x $GAMES games, seed $seed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Planned $SHARDS shards x pools ($POOLS) x $GAMES games, seed $seed" >> "$GITHUB_STEP_SUMMARY"
 
   shard:
     needs: plan
@@ -65,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pool: [synthetic, vgcpastes]
+        pool: ${{ fromJSON(needs.plan.outputs.pools) }}
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -141,10 +155,11 @@ jobs:
       - name: Add up the shards
         env:
           SHARDS: ${{ inputs.shards }}
+          POOLS: ${{ needs.plan.outputs.pools }}
         run: |
           python3 - "$SHARDS" <<'PY'
           import glob, json, os, sys
-          expected = 2 * int(sys.argv[1])
+          expected = len(json.loads(os.environ["POOLS"])) * int(sys.argv[1])
           rows = [json.load(open(p)) for p in glob.glob("results/*/result.json")]
           by_pool = {}
           for r in rows:
