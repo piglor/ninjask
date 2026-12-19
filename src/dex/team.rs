@@ -2,6 +2,7 @@
 
 use crate::dex::types::*;
 use crate::dex::{Dex, Nature};
+use crate::kinds::ItemKind;
 
 /// One Pokémon as written in a team, before battle.
 #[derive(Clone, Debug)]
@@ -158,9 +159,10 @@ pub fn mega_ability(dex: &Dex, set: &MonSet) -> Option<AbilityId> {
     dex.ability_id(ability)
 }
 
-/// What a refusal by `refuse_unported` starts with: callers that route such a battle to Showdown
-/// match it with `is_unported_refusal`, not on the rest of the text.
-pub const UNPORTED_REFUSAL_PREFIX: &str = "unsupported ability";
+/// What a refusal by `refuse_unported` starts with, whether it names an ability or an item:
+/// callers that route such a battle to Showdown match it with `is_unported_refusal`, not on the
+/// rest of the text.
+pub const UNPORTED_REFUSAL_PREFIX: &str = "unsupported";
 
 /// Whether an error from starting a battle is a refusal by `refuse_unported`.
 pub fn is_unported_refusal(err: &str) -> bool {
@@ -171,12 +173,14 @@ pub fn is_unported_refusal(err: &str) -> bool {
 /// of the format can carry is simulated).
 const REFUSED_ABILITIES: &[&str] = &[];
 
-/// A team the engine refuses to play, whatever else is supported: one with an ability it does
-/// not simulate would be played as a different game from Showdown's, and the caller routes such a
-/// battle to Showdown. Every way to start a battle from teams applies it (`Battle::new`,
+/// A team the engine refuses to play, whatever else is supported: one with an ability in the
+/// refused list, or an item the dex marks `ItemKind::Unsupported` (derived from the dex, not a list:
+/// Mirror Herb is the first one seen), would be played as a different game from Showdown's, and the caller routes
+/// such a battle to Showdown. Every way to start a battle from teams applies it (`Battle::new`,
 /// `from_sets`, `from_sets_rng`, the batch's team cache).
 pub fn refuse_unported(dex: &Dex, sets: &[MonSet]) -> Result<(), String> {
-    refuse_abilities(dex, sets, REFUSED_ABILITIES)
+    refuse_abilities(dex, sets, REFUSED_ABILITIES)?;
+    refuse_unsupported_items(dex, sets)
 }
 
 /// `refuse_unported` for the abilities named by id: a set that has one, or gets it by Mega
@@ -188,14 +192,32 @@ pub fn refuse_abilities(dex: &Dex, sets: &[MonSet], ids: &[&str]) -> Result<(), 
         };
         for s in sets {
             if s.ability == ability || mega_ability(dex, s) == Some(ability) {
-                return Err(format!(
-                    "{UNPORTED_REFUSAL_PREFIX} {id} ({}): the engine does not simulate {id}",
-                    dex.species(s.species).name
-                ));
+                return Err(refusal("ability", id, dex, s));
             }
         }
     }
     Ok(())
+}
+
+/// `refuse_unported` for items: a set that holds an item the dex marks `ItemKind::Unsupported` (the
+/// engine would play it as an item with no effect) is refused with `UNPORTED_REFUSAL_PREFIX`.
+pub fn refuse_unsupported_items(dex: &Dex, sets: &[MonSet]) -> Result<(), String> {
+    for s in sets {
+        if let Some(item) = s.item {
+            if matches!(dex.item_kind[item as usize], ItemKind::Unsupported) {
+                return Err(refusal("item", &dex.item(item).id, dex, s));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The text of a refusal: `UNPORTED_REFUSAL_PREFIX`, the kind, the id and the species of the set.
+fn refusal(kind: &str, id: &str, dex: &Dex, s: &MonSet) -> String {
+    format!(
+        "{UNPORTED_REFUSAL_PREFIX} {kind} {id} ({}): the engine does not simulate {id}",
+        dex.species(s.species).name
+    )
 }
 
 /// Stats under the Champions formula (Showdown `data/mods/champions/scripts.ts`
