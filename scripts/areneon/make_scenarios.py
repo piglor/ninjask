@@ -966,6 +966,27 @@ for _i, (_move, _species) in enumerate([("Dig", "Tauros-Paldea-Combat"), ("Fly",
     })
 
 
+# A Future Sight hit is a fresh move (`futuremove`'s onEnd builds a new ActiveMove), so nothing of the turn's earlier moves
+# is on it: Unseen Fist's protect-break on the target (`getMoveHitData(move).bypassProtect`) belongs to the Fire Punch that
+# set it, and Future Sight has no `protect` flag to begin with. Turn one: Chimecho (Levitate; Latias is not in the format) casts Future Sight at Gliscor.
+# Turn two: nothing. Turn three (a Future Sight lands at the end of the second turn after it): Gliscor protects, Golurk's Fire Punch (Unseen Fist, or not) goes at it, Chimecho flies (semi-invulnerable when
+# the hit comes at the end of the turn) or protects; the hit lands on Gliscor at the end of the turn. Golurk is the slowest, so its Fire Punch is the last move of the turn (a later `useMove` would reset the engine's move data and hide the leak).
+for _i, (_ability, _latias) in enumerate([("Unseen Fist", "move 2 1"), ("Unseen Fist", "move 3"), ("Iron Fist", "move 2 1"), ("Iron Fist", "move 3")]):
+    _slug = ("unseenfist" if _ability == "Unseen Fist" else "plain") + ("-latias-fly" if _latias == "move 2 1" else "-latias-protect")
+    scenarios.append({
+        "id": "futuresight-protect-" + _slug,
+        "purpose": "Future Sight lands on a Gliscor that protected this turn (Golurk's Fire Punch, " + _ability + ", at it; Chimecho " + ("mid-Fly" if _latias == "move 2 1" else "protecting") + "): Showdown's hit is a fresh move, Protect and an earlier protect-break are not on it",
+        "seed": "sodium,2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b%02x" % (0x10 + _i),
+        "teams": {
+            "p1": team(mon("Golurk", ["Fire Punch", "Protect", "Swords Dance", "Rest"], ability=_ability),
+                       mon("Chimecho", ["Future Sight", "Fly", "Protect", "Recover"], ability="Levitate", spe=252), *fillers("Clefable", "Garchomp")),
+            "p2": team(mon("Gliscor", ["Protect", "Recover", "Swords Dance", "Rest"], ability="Poison Heal"), mon("Kingambit", FILLER, spe=252), *fillers("Incineroar", "Dragonite")),
+        },
+        "choices": rounds(("move 2, move 1 1", "move 3, move 2"), ("move 3, move 4", "move 3, move 2"), ("move 1 1, " + _latias, "move 1, move 2")),
+        "must_contain": ["|-start|p1b: Chimecho|move: Future Sight", "|-end|p2a: Gliscor|move: Future Sight"],
+    })
+
+
 # Whole battles the mirror and cross fuzz (fuzz_replay.py) found with a different framing of a shuffle: the
 # engine's choices, replayed on Showdown here. `explain_framing.py` says where they differed.
 scenarios += json.loads((HERE / "fuzz_games.json").read_text())
