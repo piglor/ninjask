@@ -8,7 +8,10 @@ mod common;
 use std::sync::Arc;
 
 use ninjask::batch::Batch;
-use ninjask::dex::team::{is_unported_refusal, parse_packed, refuse_unported};
+use ninjask::dex::team::{
+    is_unported_refusal, parse_packed, refuse_abilities, refuse_items, refuse_unported,
+    UNPORTED_REFUSAL_PREFIX,
+};
 use ninjask::rng::Rng;
 use ninjask::{Battle, Dex};
 
@@ -53,4 +56,23 @@ fn a_mirror_herb_team_is_refused_on_either_side_by_every_start() {
         assert!(batch.reset(0, [PLAIN, OTHER], 3).is_ok());
     }
     assert!(Battle::new(dex, [PLAIN, OTHER], ["p1", "p2"], 1).is_ok());
+}
+
+#[test]
+fn the_machinery_refuses_an_item_by_id_and_names_the_species() {
+    let Some(dex) = dex() else { return };
+    let team = sets(&dex, &format!("{OTHER}]{HOLDER}"));
+    let err = refuse_items(&dex, &team, &["mirrorherb"]).unwrap_err();
+    assert_refused(&err);
+    assert!(err.starts_with(UNPORTED_REFUSAL_PREFIX), "{err}");
+    // Another item, one no set holds, and an id the format lacks refuse nothing.
+    assert_eq!(refuse_items(&dex, &team, &["leftovers", "no-such"]), Ok(()));
+    assert_eq!(refuse_items(&dex, &team, &[]), Ok(()));
+    let plain = sets(&dex, &format!("{OTHER}]{PLAIN}"));
+    assert_eq!(refuse_items(&dex, &plain, &["mirrorherb"]), Ok(()));
+    // An ability refusal and an item refusal are told apart by the text, not by the prefix.
+    let ability = refuse_abilities(&dex, &team, &["unaware"]).unwrap_err();
+    assert!(ability.contains("unsupported ability unaware"), "{ability}");
+    assert!(is_unported_refusal(&ability));
+    assert!(!is_unported_refusal("unknown item mirrorherb"));
 }
