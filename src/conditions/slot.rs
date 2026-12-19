@@ -75,6 +75,15 @@ impl Battle {
             self.mon_mut(src).revived = true;
         }
         self.ability_breaker = None;
+        // The hit is a new `Move`: what the turn's earlier moves left on the
+        // active move (Unseen Fist's protect-break on this very target, a
+        // thrown Fling item, a hit target list, Keen Eye, Snipe Shot) is not on it.
+        self.active_move.bypass.clear();
+        self.active_move.hit_targets = None;
+        self.active_move.fling = None;
+        self.active_move.ignore_evasion = None;
+        self.active_move.tracks_target = false;
+        self.active_move.round_doubled = false;
         self.active_move.pbond = false;
         self.smart_target = false;
         self.active_move.used_type = Some((id, move_type));
