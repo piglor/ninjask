@@ -1142,6 +1142,42 @@ impl Battle {
         }
     }
 
+    /// Settle a scenario's fainted Pokémon the way a Showdown scenario does (`mon.faint()` for each, then `faintMessages()`,
+    /// then `endTurn()`): the Pokémon `mons` of side `side` (their indices in the side's team) go to 0 HP and are queued, the
+    /// engine's own faint step runs (the `|faint|` lines, the win check, `AfterFaint`), and, unless that ended the battle, the
+    /// turn rolls over and the side's move request is rebuilt, so `request_json` shows what Showdown's request shows for a team
+    /// with those Pokémon down. A Pokémon that has already fainted is left alone, as `faint()` does.
+    ///
+    /// It runs the engine's steps and names no mechanic. It is for scenario builders (a team that lost a Pokémon in a battle
+    /// the caller did not play); a battle in play faints through its turns.
+    ///
+    /// # Errors
+    /// An index outside the side's team: nothing is changed.
+    pub fn settle_faints(&mut self, side: usize, mons: &[usize]) -> Result<(), String> {
+        let Some(team) = self.sides.get(side) else {
+            return Err(format!("no side {side}"));
+        };
+        if let Some(bad) = mons.iter().find(|&&m| m >= team.mons.len()) {
+            return Err(format!("side {side} has no Pokémon {bad}"));
+        }
+        for &slot in mons {
+            let r: MonRef = (side, slot);
+            let m = self.mon(r);
+            if m.fainted || m.faint_queued {
+                continue;
+            }
+            self.mon_mut(r).hp = 0;
+            self.queue_faint(r);
+        }
+        if !mons.is_empty() {
+            self.faint_messages();
+        }
+        if !self.ended {
+            self.end_turn();
+        }
+        Ok(())
+    }
+
     /// Showdown `endTurn` (the parts that matter so far) and a move request.
     fn end_turn(&mut self) {
         self.turn += 1;
