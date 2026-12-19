@@ -88,6 +88,23 @@ impl Prober {
         b.active_move.cur_move = Some(move_id);
         b.active_move.cur_user = Some(ATTACKER);
         self.target_gate(move_id)?;
+        // A target the move's own ModifyMove changes (Expanding Force in Psychic Terrain) is drawn again by the engine, right after
+        // ModifyMove and before TryMove. The reference's random source answers that draw with no Pokémon, so the move fails with no
+        // target and never reaches the damage loop: `unsupported` (`query_kind`), whatever draws or stops come after.
+        let kind = self.dex.move_kind[move_id as usize];
+        let target_type = b
+            .modify_move_target_type(ATTACKER, mdata, Some(DEFENDER))
+            .unwrap_or_else(|| b.move_target_type(ATTACKER, mdata));
+        if target_type != mdata.target {
+            let before = b.rng_draws();
+            let target = b.get_random_target(ATTACKER, target_type);
+            if target.is_none() || b.rng_draws() != before {
+                return Ok(Outcome::Unsupported {
+                    reason: Reason::QueryKind,
+                    position: None,
+                });
+            }
+        }
         // The steps the reference runs before the damage loop: a stop is `unsupported` (`query_kind`).
         let draws_before = b.rng_draws();
         let try_move_blocks = self.try_move_blocks(&mut b, ATTACKER, DEFENDER, move_id);
@@ -100,20 +117,10 @@ impl Prober {
             });
         }
 
-        // The move step's pre-hit effect on the attacker the calculator does not apply (Protean, Libero).
-        let kind = self.dex.move_kind[move_id as usize];
-        // A target the move's own ModifyMove changes (Expanding Force in Psychic Terrain) is drawn again by the engine; so is
-        // Fickle Beam's power. The reference records any draw other than the roll and the crit as a random effect.
+        // The move step's pre-hit effect on the attacker the calculator does not apply (Protean, Libero). Fickle Beam's power is
+        // drawn in the damage step. The reference records any draw other than the roll and the crit as a random effect.
         let mut random_effect = try_move_draws;
         let fickle = kind == MoveKind::FickleBeam;
-        let target_type = b
-            .modify_move_target_type(ATTACKER, mdata, Some(DEFENDER))
-            .unwrap_or_else(|| b.move_target_type(ATTACKER, mdata));
-        if target_type != mdata.target {
-            let before = b.rng_draws();
-            b.get_random_target(ATTACKER, target_type);
-            random_effect |= b.rng_draws() != before;
-        }
         let (move_type, _) = b.move_type(ATTACKER, mdata, kind);
         b.run_prepare_hit(ATTACKER, mdata, move_type, false);
 
