@@ -159,14 +159,16 @@ def test_no_retreat_by_a_pokemon_that_is_already_trapped_starts_silently(seed, c
 
 @needs_showdown
 @pytest.mark.parametrize("seed", range(1, 4))
-def test_no_retreat_by_a_ghost_type_starts_silently(seed, capsys):
-    """Ghost types are immune to `trapped`: the volatile cannot be added, so no message."""
+def test_no_retreat_by_a_ghost_type_starts_but_does_not_trap(seed, capsys):
+    """`addVolatile('trapped')` has no typechart immunity since the pin: a Ghost type gets the volatile and the start line, and
+    `tryTrap` (`runTrappingImmunity`) never holds it."""
     gengar = _set("Gengar", "cursedbody", ("NoRetreat", "Protect", "Teatime", "BatonPass"), "M")
     t1 = _team(gengar, _set("Snorlax", "thickfat", IDLE, "M"), *BENCH)
     script = ["team 1234", "team 1234", "move 1, move 1", "move 1, move 1"]
     log = _play(t1, OPPONENTS, script, seed, capsys)
     assert any(line.startswith("|-boost|p1a: Gengar|atk|") for line in log)
-    assert not any("trapped" in line or "No Retreat" in line for line in log if line.startswith(("|-activate", "|-start")))
+    assert "|-activate|p1a: Gengar|trapped" in log
+    assert "|-start|p1a: Gengar|move: No Retreat" in log
 
 
 @needs_showdown

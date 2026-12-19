@@ -42,6 +42,9 @@ pub(crate) fn switch_in_priority_of_ability(kind: AbilityKind) -> Option<i32> {
             AbilityKind::Klutz => Some(1),
             AbilityKind::Mimicry => Some(-1),
             AbilityKind::SupremeOverlord => Some(0),
+            AbilityKind::SpecialOrder | AbilityKind::Download | AbilityKind::SlowStart => Some(0),
+            // Costar's `onSwitchInPriority`.
+            AbilityKind::Costar => Some(-2),
             _ => None,
         }
     }
@@ -172,6 +175,18 @@ impl Battle {
                         }
                     }
                 }
+                AbilityKind::SpecialOrder => {
+                    let mut b = [0i8; 7];
+                    b[Boost::Spa as usize] = 1;
+                    self.boost(r, &b, Some(r), EffectRef::Ability(ability), false, false);
+                }
+                AbilityKind::Download => self.download(r),
+                AbilityKind::SlowStart => {
+                    let ri = self.ident(r);
+                    log_line!(self, "|-start|{ri}|ability: Slow Start");
+                    self.mon_mut(r).ability_state.cud_counter = Some(5);
+                }
+                AbilityKind::Costar => self.costar(r),
                 AbilityKind::SupremeOverlord
                     // Counts the fallen allies.
                     if self.sides[r.0].total_fainted > 0 => {
@@ -186,16 +201,27 @@ impl Battle {
         }
     }
 
+    /// Flash Fire has no `onEnd` in this format's data (Champions Reg M-C onward): its volatile is
+    /// permanent until `clearVolatile`, and its boost needs no ability. Read from the export.
+    pub(crate) fn flash_fire_permanent(&self) -> bool {
+        use crate::dex::Handlers;
+        self.dex
+            .ability_id("flashfire")
+            .is_some_and(|a| !self.dex.ability(a).has_callback("onEnd"))
+    }
+
     /// An ability's `onEnd` when it is replaced (Mega Evolution, Skill Swap,
     /// Transform) or switched out: Flash Fire and Unburden drop their
     /// volatiles, Air Lock and Cloud Nine stop suppressing the weather.
     pub(crate) fn ability_on_end(&mut self, r: MonRef) {
         // singleEvent('End'): Mold Breaker doesn't suppress it.
         match self.raw_ability_kind(r) {
+            // Where the ability has an `onEnd` (the regulations before Reg M-C's Flash Fire, which
+            // is permanent: no `onEnd`) the volatile ends with it.
             AbilityKind::Absorb {
                 effect: AbsorbEffect::FlashFire,
                 ..
-            } if self.mon(r).vol.flash_fire => {
+            } if self.mon(r).vol.flash_fire && !self.flash_fire_permanent() => {
                 self.mon_mut(r).vol.flash_fire = false;
                 let ident = self.ident(r);
                 log_line!(self, "|-end|{ident}|ability: Flash Fire|[silent]");
@@ -203,6 +229,11 @@ impl Battle {
             AbilityKind::Unburden => self.mon_mut(r).vol.unburden = false,
             AbilityKind::Unnerve => self.mon_mut(r).ability_state.unnerved = Some(false),
             AbilityKind::SupremeOverlord => self.supreme_overlord_on_end(r),
+            // Slow Start's onEnd: silent, and not when the Pokémon is being switched out.
+            AbilityKind::SlowStart if !self.turn_state.called_back && self.slow_start_active(r) => {
+                let ri = self.ident(r);
+                log_line!(self, "|-end|{ri}|Slow Start|[silent]");
+            }
             AbilityKind::SuppressWeather => self.air_lock_on_end(r),
             AbilityKind::Opportunist => self.mon_mut(r).ability_state.opp_boosts = None,
             // Illusion's onEnd (its ability replaced or suppressed: Simple
@@ -353,6 +384,62 @@ impl Battle {
         log_line!(self, "|-activate|{ri}|ability: Forewarn|{name}|[of] {fi}");
     }
 
+    /// Slow Start's counter (the `counter` of its ability state, which Cud
+    /// Chew uses too) is running: its holder's Attack and Speed are halved.
+    pub(crate) fn slow_start_active(&self, r: MonRef) -> bool {
+        self.mon(r).ability_state.cud_counter.is_some_and(|c| c > 0)
+    }
+
+    /// Slow Start's `onResidual` (order 28, subOrder 2): a turn passes once
+    /// the Pokémon has been out for a turn, and at the fifth it ends.
+    pub(crate) fn slow_start_residual(&mut self, r: MonRef) {
+        if self.mon(r).active_turns == 0 || !self.slow_start_active(r) {
+            return;
+        }
+        let left = self.mon(r).ability_state.cud_counter.unwrap_or(0) - 1;
+        if left > 0 {
+            self.mon_mut(r).ability_state.cud_counter = Some(left);
+        } else {
+            self.mon_mut(r).ability_state.cud_counter = None;
+            let ri = self.ident(r);
+            log_line!(self, "|-end|{ri}|Slow Start");
+        }
+    }
+
+    /// Download's `onStart`: +1 Special Attack when the foes' Defense (boosted,
+    /// unmodified) totals at least their Special Defense, else +1 Attack.
+    pub(crate) fn download(&mut self, r: MonRef) {
+        let (mut total_def, mut total_spd) = (0u32, 0u32);
+        for f in self.foes_of(r) {
+            total_def += self.stat_after_boost_event(f, Stat::Def);
+            total_spd += self.stat_after_boost_event(f, Stat::Spd);
+        }
+        let mut b = [0i8; 7];
+        if total_def != 0 && total_def >= total_spd {
+            b[Boost::Spa as usize] = 1;
+        } else if total_spd != 0 {
+            b[Boost::Atk as usize] = 1;
+        } else {
+            return;
+        }
+        let a = self.mon(r).ability;
+        self.boost(r, &b, Some(r), EffectRef::Ability(a), false, false);
+    }
+
+    /// Costar's `onStart`: the first ally's stat stages and critical-hit
+    /// volatiles (the holder's own are removed first), then `-copyboost`.
+    pub(crate) fn costar(&mut self, r: MonRef) {
+        let Some(ally) = self.allies_of(r).first().copied() else {
+            return;
+        };
+        let boosts = self.mon(ally).boosts;
+        self.mon_mut(r).boosts = boosts;
+        let theirs = self.mon(ally).vol;
+        self.clear_crit_volatiles(r, &theirs);
+        let (ri, ai) = (self.ident(r), self.ident(ally));
+        log_line!(self, "|-copyboost|{ri}|{ai}|[from] ability: Costar");
+    }
+
     /// Plus and Minus: another living active Pokémon on its side has Plus
     /// or Minus (`allies()` excludes the Pokémon itself).
     pub(crate) fn plus_minus_ally(&self, r: MonRef) -> bool {
@@ -372,7 +459,7 @@ mod tests {
 
     fn dex() -> Dex {
         Dex::from_json(include_str!(
-            "../../tests/fixtures/areneon/dex-gen9championsvgc2026regmc-27c735b6.json"
+            "../../tests/fixtures/areneon/dex-gen9championsvgc2026regmc-a2eddd7d.json"
         ))
         .unwrap()
     }

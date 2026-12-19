@@ -215,7 +215,7 @@ function play(scenario) {
 		packed: scenario.packed,
 		choices: scenario.choices.map((c, i) => ({
 			player: c.player, choice: c.choice,
-			...(refusals[i] !== undefined && refusals[i].startsWith('[Unavailable choice]') ? { refused: refusals[i] } : {}),
+			...(refusals[i] !== undefined ? { refused: refusals[i] } : {}),
 		})),
 		channels: { p1: channels.p1, p2: channels.p2 },
 		omniscient: channels.omniscient,

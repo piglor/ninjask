@@ -144,6 +144,60 @@ pub fn parse_packed(dex: &Dex, packed: &str) -> Result<Vec<MonSet>, String> {
     Ok(out)
 }
 
+/// The ability a set has after Mega Evolving, when it holds its Mega Stone.
+pub fn mega_ability(dex: &Dex, set: &MonSet) -> Option<AbilityId> {
+    let item = set.item?;
+    let base = &dex.species(set.species).name;
+    let mega = dex
+        .item(item)
+        .mega_stone
+        .iter()
+        .find(|(b, _)| b == base)
+        .and_then(|(_, m)| dex.species_id(m))?;
+    let (_, ability) = dex.species(mega).abilities.first()?;
+    dex.ability_id(ability)
+}
+
+/// What a refusal by `refuse_unported` starts with: callers that route such a battle to Showdown
+/// match it with `is_unported_refusal`, not on the rest of the text.
+pub const UNPORTED_REFUSAL_PREFIX: &str = "unsupported ability";
+
+/// Whether an error from starting a battle is a refusal by `refuse_unported`.
+pub fn is_unported_refusal(err: &str) -> bool {
+    err.starts_with(UNPORTED_REFUSAL_PREFIX)
+}
+
+/// The abilities whose teams the engine refuses to play, by id (none now: every ability a team
+/// of the format can carry is simulated).
+const REFUSED_ABILITIES: &[&str] = &[];
+
+/// A team the engine refuses to play, whatever else is supported: one with an ability it does
+/// not simulate would be played as a different game from Showdown's, and the caller routes such a
+/// battle to Showdown. Every way to start a battle from teams applies it (`Battle::new`,
+/// `from_sets`, `from_sets_rng`, the batch's team cache).
+pub fn refuse_unported(dex: &Dex, sets: &[MonSet]) -> Result<(), String> {
+    refuse_abilities(dex, sets, REFUSED_ABILITIES)
+}
+
+/// `refuse_unported` for the abilities named by id: a set that has one, or gets it by Mega
+/// Evolving, is refused with `UNPORTED_REFUSAL_PREFIX`.
+pub fn refuse_abilities(dex: &Dex, sets: &[MonSet], ids: &[&str]) -> Result<(), String> {
+    for id in ids {
+        let Some(ability) = dex.ability_id(id) else {
+            continue;
+        };
+        for s in sets {
+            if s.ability == ability || mega_ability(dex, s) == Some(ability) {
+                return Err(format!(
+                    "{UNPORTED_REFUSAL_PREFIX} {id} ({}): the engine does not simulate {id}",
+                    dex.species(s.species).name
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Stats under the Champions formula (Showdown `data/mods/champions/scripts.ts`
 /// `statModify` without Level Clause Mod): HP = base + points + 75; others
 /// = (base + points + 20), then the nature's x1.1 / x0.9 with 16-bit truncation.

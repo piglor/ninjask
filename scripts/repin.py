@@ -56,6 +56,7 @@ PROVENANCE = REFSIM_DIR / "PROVENANCE.json"
 PIN_FILE = REFSIM_DIR / "SHOWDOWN_COMMIT"
 # The formats scripts/bundle_data.sh exports into a wheel.
 FORMATS = (
+    "gen9championsvgc2026regmd",
     "gen9championsvgc2026regmc",
     "gen9championsvgc2026regmcots",
     "gen9championsvgc2026regmb",
@@ -64,6 +65,7 @@ FORMATS = (
 TOOL_FILES = (
     "refsim/export_banner.js",
     "refsim/export_format.js",
+    "refsim/move_flag_scan.js",
     "refsim/showdown_path.js",
     "refsim/source_files.js",
     "refsim/package.json",

@@ -312,7 +312,7 @@ harness on a few games.
   Down. They belong only to formes that are not legal in Reg M-C
   (Cramorant-Gulping and -Gorging, Eiscue-Noice, Minior-Meteor);
   `Dex.team_problems` names them if a team uses them.
-- **One pinned Showdown.** Parity is with commit `27c735b` (piglor/pokemon-showdown: `7244fe8` of 2026-10-16 plus the Revival Blessing fix; upstream Ninjask: `3a766f2`).
+- **One pinned Showdown.** Parity is with commit `a2eddd7` (piglor/pokemon-showdown: `71f3f31` of 2026-12-16, the Regulation M-D data, plus the Revival Blessing fix; upstream Ninjask: `3a766f2`).
   Changes Showdown makes after it are not followed until the pin moves. The
   tracker reads logs from the live server, which may run a newer version.
 - **A trap on a No Retreat user whose trapper is hidden is a guess.** The world
@@ -419,8 +419,8 @@ cargo run --release --example fingerprint -- data/derived/format/gen9championsvg
 ```
 
 On the bundled fixture teams (`tests/fixtures/regmc_teams.txt`) the fingerprint is
-`91fb64fa6e58900a`. A change that preserves behaviour must leave it unchanged. With
-`--skip-sort-entries` the draws entry leaves the `# sort` trace entries out (`1269806311788d01` on the
+`1d2b384e1a263774`. A change that preserves behaviour must leave it unchanged. With
+`--skip-sort-entries` the draws entry leaves the `# sort` trace entries out (`e2ea1a9f63e21d01` on the
 fixture teams, equal on `main` and on the N1 branch): it tells a change that only completes a sorted
 list from one that moves a draw.
 

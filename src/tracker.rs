@@ -125,6 +125,8 @@ pub struct MonView {
     /// `statsRaisedThisTurn` / `statsLoweredThisTurn`).
     pub stats_raised_this_turn: bool,
     pub stats_lowered_this_turn: bool,
+    /// Battle Bond has boosted (Showdown `bondTriggered`): for the battle, kept through switching.
+    pub bond_triggered: bool,
     /// Ate a berry that Cud Chew, if it has it, eats again.
     pub cud_chew: bool,
     /// Has no move left to make this turn: it moved, couldn't move, or
@@ -233,6 +235,7 @@ impl MonView {
         self.hurt_this_turn = src.hurt_this_turn;
         self.stats_raised_this_turn = src.stats_raised_this_turn;
         self.stats_lowered_this_turn = src.stats_lowered_this_turn;
+        self.bond_triggered = src.bond_triggered;
         self.cud_chew = src.cud_chew;
     }
     /// Effects that end when the Pokémon leaves the field; a copied ability
@@ -639,6 +642,14 @@ impl Tracker {
             "-transform" => self.on_transform(&l),
             "cant" => self.on_cant(&l),
             "faint" => {
+                // A Dondozo's faint ends its Tatsugiri's `commanding`, silently, at the next Update.
+                if let Some((s, k)) = self.mon_index(l.arg(0)) {
+                    if self.sides[s].mons[k].has_volatile("commanded") {
+                        for m in self.sides[s].mons.iter_mut() {
+                            m.remove_volatile("commanding");
+                        }
+                    }
+                }
                 if let Some(m) = self.mon_mut(l.arg(0)) {
                     m.fainted = true;
                     m.hp = 0;
@@ -2062,13 +2073,17 @@ impl Tracker {
         if m.slot.is_none() {
             return (false, shed);
         }
+        // `commanding` and `commanded` trap whatever its types, and no Shed Shell frees it.
+        if m.has_volatile("commanding") || m.has_volatile("commanded") {
+            return (true, false);
+        }
         let dex = &self.dex;
         let ghost = self
             .current_types(m)
             .into_iter()
             .flatten()
             .chain(m.added_type)
-            .any(|t| dex.type_immune_to_effect(t, "trapped"));
+            .any(|t| dex.trapping_immune(t));
         if ghost {
             return (false, shed);
         }
@@ -2297,6 +2312,23 @@ impl Tracker {
             if let Some(m) = self.mon_mut(&who) {
                 m.remove_volatile("twoturnmove");
                 m.remove_volatile("magnetrise");
+            }
+        }
+        // "-activate|TATSUGIRI|ability: Commander|[of] DONDOZO": the Tatsugiri hides inside it.
+        if l.kind == "-activate" && effect == "ability: Commander" {
+            if let Some(m) = self.mon_mut(&who) {
+                m.add_volatile("commanding");
+            }
+            if let Some(of) = l.tag("of") {
+                if let Some(m) = self.mon_mut(of) {
+                    m.add_volatile("commanded");
+                }
+            }
+        }
+        // "-activate|GRENINJA|ability: Battle Bond": its once-per-battle boost is spent.
+        if l.kind == "-activate" && effect == "ability: Battle Bond" {
+            if let Some(m) = self.mon_mut(&who) {
+                m.bond_triggered = true;
             }
         }
         // Mean Look, Block, Spirit Shackle and Jaw Lock: "-activate|X|trapped".
@@ -2908,6 +2940,7 @@ impl Tracker {
                 "shedShell": shed,
                 "statsRaisedThisTurn": m.stats_raised_this_turn,
                 "statsLoweredThisTurn": m.stats_lowered_this_turn,
+                "bondTriggered": m.bond_triggered,
                 "cudChew": m.cud_chew,
                 "illusionBroken": m.illusion_broken,
                 "shownAs": m.shown_as,

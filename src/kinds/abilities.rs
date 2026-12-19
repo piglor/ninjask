@@ -305,8 +305,8 @@ pub enum AbilityKind {
     KeenEye,
     /// It can poison Steel and Poison types.
     Corrosion,
-    /// Greninja-Bond's boost after a KO, Greninja-Ash's Water Shuriken: both
-    /// need a forme the format never has, so it does nothing here.
+    /// Greninja-Bond's boost after a KO, once per battle; Greninja-Ash's Water
+    /// Shuriken needs a forme the format never has, so it does nothing here.
     BattleBond,
     /// Levitate, and +best stat per Pokémon fainted by its moves.
     Eelevate,
@@ -342,6 +342,24 @@ pub enum AbilityKind {
     Stench,
     /// Tangled Feet: x0.5 accuracy against it while it is confused.
     TangledFeet,
+    /// Dragon's Maw: Dragon moves x1.5 Attack and Special Attack.
+    DragonsMaw,
+    /// Transistor (Champions): Electric moves x1.3 Attack and Special Attack.
+    Transistor,
+    /// Toxic Boost (Champions): x2 physical power while poisoned.
+    ToxicBoost,
+    /// Special Order: +1 Special Attack on switching in.
+    SpecialOrder,
+    /// Download: +1 Special Attack or Attack on switching in, by the foes' defenses.
+    Download,
+    /// Costar: copies an ally's stat stages and critical-hit volatiles on switching in.
+    Costar,
+    /// Slow Start: Attack and Speed halved for its first five turns.
+    SlowStart,
+    /// Color Change: takes the type of a damaging move that hit it.
+    ColorChange,
+    /// Commander: a Tatsugiri with an active Dondozo ally hides inside it.
+    Commander,
     Unsupported,
 }
 
@@ -595,6 +613,15 @@ impl AbilityKind {
             "steadfast" => Steadfast,
             "stench" => Stench,
             "tangledfeet" => TangledFeet,
+            "dragonsmaw" => DragonsMaw,
+            "transistor" => Transistor,
+            "toxicboost" => ToxicBoost,
+            "specialorder" => SpecialOrder,
+            "download" => Download,
+            "costar" => Costar,
+            "slowstart" => SlowStart,
+            "colorchange" => ColorChange,
+            "commander" => Commander,
             _ => Unsupported,
         }
     }

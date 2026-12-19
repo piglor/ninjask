@@ -118,6 +118,20 @@ impl Battle {
                 }
                 log_line!(self, "|-clearnegativeboost|{ident}|[silent]");
             }
+            // The item's `boosts`: Weakness Policy's +2 Attack and Special Attack, Adrenaline
+            // Orb's +1 Speed. They are made before the item is gone, with the holder as the
+            // source (`useItem` takes the event's target).
+            ItemKind::WeaknessPolicy | ItemKind::AdrenalineOrb => {
+                let mut b = [0i8; 7];
+                if kind == ItemKind::WeaknessPolicy {
+                    b[Boost::Atk as usize] = 2;
+                    b[Boost::Spa as usize] = 2;
+                } else {
+                    b[Boost::Spe as usize] = 1;
+                }
+                let item = self.mon(r).item.unwrap();
+                self.boost(r, &b, Some(r), EffectRef::Item(item), false, false);
+            }
             _ => {}
         }
         self.consume_item(r, false);
@@ -298,9 +312,12 @@ impl Battle {
         }
     }
 
-    /// `ModifyAtk` / `ModifySpA` item handlers (Light Ball).
-    pub(crate) fn item_attack_mod(&self, src: MonRef) -> Option<(u32, u32)> {
+    /// `ModifyAtk` / `ModifySpA` item handlers (Light Ball, Choice Band, Choice Specs):
+    /// `physical` says which of the two events the move runs.
+    pub(crate) fn item_attack_mod(&self, src: MonRef, physical: bool) -> Option<(u32, u32)> {
         match self.item_kind(src)? {
+            ItemKind::ChoiceBand if physical => Some((3, 2)),
+            ItemKind::ChoiceSpecs if !physical => Some((3, 2)),
             ItemKind::LightBall
                 if self.dex.species(self.mon(src).base_species).base_species == "Pikachu" =>
             {

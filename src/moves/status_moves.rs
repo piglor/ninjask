@@ -257,9 +257,13 @@ impl Battle {
             self.add_self_volatile(r, v);
         }
         if mv.force_switch {
+            let mut failed: Vec<MonRef> = Vec::new();
             for &t in hit.iter().filter(|t| !blocked.contains(t)) {
-                self.force_switch_target(r, t);
+                if self.force_switch_target(r, t, true) {
+                    failed.push(t);
+                }
             }
+            hit.retain(|t| !failed.contains(t));
         }
         // A substitute's null, a failure and NOT_FAIL (Heal Pulse at full HP)
         // all drop the target from targetsCopy (no gotAttacked).
@@ -313,19 +317,31 @@ impl Battle {
 
     /// The forceSwitch step (Roar, Dragon Tail): mark the target to be
     /// dragged out after the action, unless Guard Dog or Suction Cups hold it.
-    pub(super) fn force_switch_target(&mut self, src: MonRef, t: MonRef) {
+    ///
+    /// A status move whose target the Commander volatiles hold fails (`runEvent('DragOut')` is
+    /// `false`, not `null`): `-fail` and `[still]`, and the result is `true` (the move failed on `t`).
+    pub(super) fn force_switch_target(&mut self, src: MonRef, t: MonRef, status: bool) -> bool {
         if self.mon(t).hp == 0 || self.mon(src).hp == 0 || !self.can_switch_side(t.0) {
-            return;
+            return false;
+        }
+        if status && self.commander_traps(t) {
+            self.fail_move(src);
+            return true;
         }
         if self.drag_out_blocked(t) {
-            return;
+            return false;
         }
         self.mon_mut(t).force_switch_flag = true;
+        false
     }
 
     /// `runEvent('DragOut')`: Guard Dog and Suction Cups, then Ingrain, hold
     /// the Pokémon in place (each announcing itself).
     pub(crate) fn drag_out_blocked(&mut self, t: MonRef) -> bool {
+        // `commanding` and `commanded` (priority 2) refuse before every other handler.
+        if self.commander_traps(t) {
+            return true;
+        }
         if matches!(
             self.ability_kind(t),
             crate::kinds::AbilityKind::GuardDog | crate::kinds::AbilityKind::SuctionCups
@@ -745,6 +761,9 @@ impl Battle {
                 | MoveKind::StrengthSap
                 | MoveKind::StuffCheeks
                 | MoveKind::AddType
+                | MoveKind::Conversion
+                | MoveKind::Conversion2
+                | MoveKind::Doodle
                 | MoveKind::SimpleBeam
                 | MoveKind::Copycat
                 | MoveKind::SleepTalk
@@ -928,7 +947,7 @@ impl Battle {
             MoveKind::BatonPass => {
                 // onHit fails (NOT_FAIL) with nothing to switch to; then
                 // selfSwitch makes the move fail.
-                if !self.can_switch_side(r.0) {
+                if !self.can_switch_side(r.0) || self.is_commanded(r) {
                     self.fail_move(r);
                     return false;
                 }
@@ -1059,6 +1078,9 @@ impl Battle {
             | MoveKind::WorrySeed
             | MoveKind::SimpleBeam => self.give_ability(r, t, mv, kind),
             MoveKind::AddType => self.add_type_move(r, t, mv),
+            MoveKind::Conversion => self.conversion(r),
+            MoveKind::Conversion2 => self.conversion2(r, t),
+            MoveKind::Doodle => self.doodle(r, t, mv),
             MoveKind::Copycat => self.copycat(r, mv),
             MoveKind::SleepTalk => self.sleep_talk(r, mv),
             MoveKind::Instruct => self.instruct(r, t),
@@ -1301,7 +1323,7 @@ impl Battle {
     pub(crate) fn shed_tail(&mut self, r: MonRef, t: MonRef, mv: &Move) -> bool {
         let ti = self.ident(t);
         let m = self.mon(t);
-        if !self.can_switch_side(r.0) {
+        if !self.can_switch_side(r.0) || self.is_commanded(r) {
             log_line!(self, "|-fail|{ti}");
             return false;
         }
@@ -1387,6 +1409,93 @@ impl Battle {
                     }
                 }
             }
+        }
+        true
+    }
+
+    /// `setType` as a move or ability calls it: false, changing nothing, for Stellar and for
+    /// Arceus and Silvally (their types can't be changed). Otherwise the one type replaces both.
+    fn try_set_type(&mut self, r: MonRef, ty: TypeId) -> bool {
+        let base = self.dex.species(self.mon(r).species).base_species.as_str();
+        if matches!(base, "Arceus" | "Silvally") || self.dex.type_names[ty as usize] == "Stellar" {
+            return false;
+        }
+        self.set_type(r, [ty, NO_TYPE]);
+        true
+    }
+
+    /// Conversion's onHit: the user takes the type of its first move, and fails when it has
+    /// that type already.
+    fn conversion(&mut self, r: MonRef) -> bool {
+        let first = self.mon(r).moves[0].id;
+        let ty = self.dex.mv(first).type_;
+        if self.has_type_of(r, ty) || !self.try_set_type(r, ty) {
+            self.fail_move(r);
+            return false;
+        }
+        let (ri, name) = (self.ident(r), self.dex.type_names[ty as usize].clone());
+        log_line!(self, "|-start|{ri}|typechange|{name}");
+        true
+    }
+
+    /// Conversion 2's onHit: the user takes a random type it does not have that resists, or is
+    /// immune to, the type of the target's last move (`lastMoveUsed`); the types come in
+    /// alphabetical order, as the type chart lists them. Fails when there is none.
+    fn conversion2(&mut self, r: MonRef, t: MonRef) -> bool {
+        let Some(attack) = self.mon(t).last_move_used_type else {
+            self.fail_move(r);
+            return false;
+        };
+        let possible: Vec<TypeId> = (0..self.dex.type_names.len() as TypeId)
+            .filter(|&ty| {
+                !self.has_type_of(r, ty)
+                    && (self.dex.is_immune(attack, ty)
+                        || self.dex.effectiveness_exp(attack, ty) < 0)
+            })
+            .collect();
+        if possible.is_empty() {
+            self.fail_move(r);
+            return false;
+        }
+        let ty = self.rng.sample(&possible);
+        if !self.try_set_type(r, ty) {
+            self.fail_move(r);
+            return false;
+        }
+        let (ri, name) = (self.ident(r), self.dex.type_names[ty as usize].clone());
+        log_line!(self, "|-start|{ri}|typechange|{name}");
+        true
+    }
+
+    /// Doodle's onHit: the user and its active allies (in slot order) take the target's ability
+    /// through `setAbility` with no source, unless the target's ability is flagged
+    /// `failroleplay`; one that has it already, or can't be suppressed, is skipped. When no one
+    /// changed the move prints `-fail` and still counts as having worked (`NOT_FAIL`).
+    fn doodle(&mut self, r: MonRef, t: MonRef, mv: &Move) -> bool {
+        let ability = self.mon(t).ability;
+        let mut success = false;
+        if !self
+            .dex
+            .ability(ability)
+            .flags
+            .iter()
+            .any(|f| f == "failroleplay")
+        {
+            let team: Vec<MonRef> = (0..self.sides[r.0].n_active)
+                .filter_map(|slot| self.active(r.0, slot))
+                .filter(|&x| self.mon(x).hp > 0)
+                .collect();
+            let from = format!("move: {}", mv.name);
+            for p in team {
+                if self.mon(p).ability == ability || self.cant_suppress(p) {
+                    continue;
+                }
+                success |= self.set_ability_from(p, ability, None, &from);
+            }
+        }
+        if !success {
+            self.fail_move(r);
+            self.note_not_fail(t);
         }
         true
     }

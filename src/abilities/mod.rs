@@ -3,6 +3,7 @@
 //! events where Showdown runs them. Callers in moves/, conditions/, events/ and
 //! items/ invoke these at the matching points.
 
+mod commander;
 mod copy;
 mod forms;
 mod illusion;
@@ -410,6 +411,16 @@ impl Battle {
             spe[Boost::Spe as usize] = 1;
             let a = self.mon(t).ability;
             self.boost(t, &spe, source, EffectRef::Ability(a), false, false);
+        }
+        // Adrenaline Orb's `onAfterBoost` (the item's handler comes after the ability's):
+        // Intimidate reaching the holder uses it up, unless Speed is at +6 or the Attack
+        // drop was capped to 0 (a drop that was removed, Hyper Cutter, still counts).
+        if self.item_kind(t) == Some(ItemKind::AdrenalineOrb)
+            && self.is_intimidate(effect)
+            && self.mon(t).boosts[Boost::Spe as usize] != 6
+            && !(present[Boost::Atk as usize] && b[Boost::Atk as usize] == 0)
+        {
+            self.use_item(t);
         }
         self.mark_stat_changes_this_turn(t, &b, &present, success);
         success

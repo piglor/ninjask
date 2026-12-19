@@ -11,10 +11,10 @@
 //! Ported from, and tested against (`tests/fixtures/areneon/SOURCE.json`,
 //! `tests/python/test_n1_source.py`):
 //!
-//! - Areneon commit `f8223adaf42fb78d4c35dfc0c3b8f37be0b4ccbb`:
+//! - Areneon commit `8139ec2213aafa38451aa33a4b51d2451d72878d`:
 //!   `packages/showdown-bridge/src/choices.ts`, last changed in
-//!   `f4606f49914897daf5c40c011e2cef0fdd4005c4`, SHA-256
-//!   `f629cffdd8bb805f5fe0a42dd336d45d1240e2340f4b6fecb82dec943f3b753e`;
+//!   `8139ec2213aafa38451aa33a4b51d2451d72878d`, SHA-256
+//!   `9fcb3164110266965a261ad5a70a82d537be894a46f5075a64d516992dbe8586`;
 //! - the request shape it reads, `packages/schema/contracts/v1/engine-request.schema.json`
 //!   (`REQUEST_KEYS` and the lists below are its keys), SHA-256
 //!   `ef69fb6c8b6d647ad71717f9d017918b6dea2057a369f4d981797fae0f332f56`;

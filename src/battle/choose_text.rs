@@ -131,9 +131,7 @@ impl Battle {
             let can_out = (0..side.n_active)
                 .filter(|&i| self.force_switch[s][i])
                 .count();
-            let can_in = (side.n_active..side.mons.len())
-                .filter(|&i| !side.mons[i].fainted)
-                .count();
+            let can_in = self.possible_switches(s);
             forced_switches = can_out.min(can_in);
             forced_passes = can_out - forced_switches;
         }
@@ -148,7 +146,8 @@ impl Battle {
             sent: None,
             cant_undo: false,
             mega: false,
-            switch_ins: Vec::new(),
+            // `clearChoice`: the Pokémon already queued to switch in count as chosen (`queue.getSwitches`).
+            switch_ins: self.queued_switch_targets(s),
             forced_switches_left: forced_switches,
             forced_passes_left: forced_passes,
             reveals: Vec::new(),
@@ -199,9 +198,10 @@ impl Reader<'_> {
         self.b.active(self.s, slot)
     }
 
-    fn fainted(&self, slot: usize) -> bool {
+    /// A slot that passes by itself in a move request: fainted, or hiding inside its Dondozo.
+    fn passes_alone(&self, slot: usize) -> bool {
         self.mon_ref(slot)
-            .map(|r| self.b.mon(r).fainted)
+            .map(|r| self.b.mon(r).fainted || self.b.mon(r).vol.commanding)
             .unwrap_or(true)
     }
 
@@ -321,7 +321,7 @@ impl Reader<'_> {
         if !is_pass {
             match self.state {
                 RequestState::Move => {
-                    while index < self.n && self.fainted(index) {
+                    while index < self.n && self.passes_alone(index) {
                         self.actions.push(SlotChoice::Pass);
                         index += 1;
                     }
@@ -373,7 +373,7 @@ impl Reader<'_> {
                 }
             }
             RequestState::Move => {
-                if !self.fainted(index) {
+                if !self.passes_alone(index) {
                     let name = self.name(index);
                     return self.err(format!(
                         "Can't pass: Your {name} must make a move (or switch)"

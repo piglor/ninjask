@@ -456,6 +456,15 @@ impl Battle {
             if v.no_retreat {
                 out.insert("noretreat".into(), json!({}));
             }
+            if v.commanding {
+                out.insert("commanding".into(), json!({}));
+            }
+            if let Some(s) = v.commanded {
+                out.insert(
+                    "commanded".into(),
+                    json!({"source": crate::projection::mref_id(s)}),
+                );
+            }
             if let Some(s) = v.octolock {
                 out.insert(
                     "octolock".into(),
@@ -534,6 +543,8 @@ pub(crate) fn known_volatile(id: &str) -> bool {
             | "trapper"
             | "lockon"
             | "noretreat"
+            | "commanding"
+            | "commanded"
             | "octolock"
             | "powertrick"
     )
@@ -606,6 +617,8 @@ pub(crate) fn import_volatiles(vol: &mut Volatiles, vols: &Value, dex: &Dex) {
             v.lock_on = crate::projection::parse_mref(&l["source"]);
         }
         v.no_retreat = vols.get("noretreat").is_some();
+        v.commanding = vols.get("commanding").is_some();
+        v.commanded = crate::projection::parse_mref(&vols["commanded"]["source"]);
         v.octolock = crate::projection::parse_mref(&vols["octolock"]["source"]);
         v.power_trick = vols.get("powertrick").is_some();
         let locked = &vols["lockedmove"];

@@ -98,7 +98,10 @@ def check(row, dex, writes):
     drain()
     for c in row["choices"]:
         flags = batch.choose([(0, NAMES.index(c["player"]), c["choice"])])
-        if bool(flags[0] & 1) != bool(c.get("refused")) or flags[0] & 4:
+        refused = c.get("refused") or ""
+        # bit 0: an `[Unavailable choice]` (the decision stays pending); bit 2: an `[Invalid choice]`.
+        unavailable, invalid = bool(flags[0] & 1), bool(flags[0] & 4)
+        if unavailable != refused.startswith("[Unavailable choice]") or invalid != refused.startswith("[Invalid choice]"):
             out["channels"] = f"choice {c['choice']!r} of {c['player']}: flags {flags[0]}"
             return out
         drain()

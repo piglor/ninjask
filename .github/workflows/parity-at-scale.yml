@@ -6,7 +6,7 @@ name: Parity at scale
 # play every range, synthetic teams (every supported move, item and ability)
 # and the VGCPastes tournament teams in pools/. The summary job adds up every
 # shard, writes a table to the run's summary page, and fails if any game
-# diverged or any shard is missing. The defaults play 1,000,000 games.
+# diverged or any shard is missing. The defaults play 200,000 games (50 shards of 2,000 per pool, on normal runners, each under 20 minutes).
 
 on:
   workflow_dispatch:
@@ -15,8 +15,23 @@ on:
         description: "Shards per pool, each on its own runner (1-128)"
         default: "50"
       games:
-        description: "Games per shard"
-        default: "10000"
+        description: "Games per shard (about four per second on a normal runner: keep a shard under 20 minutes)"
+        default: "2000"
+      format:
+        description: "The format to play"
+        type: choice
+        options:
+          - gen9championsvgc2026regmc
+          - gen9championsvgc2026regmd
+        default: gen9championsvgc2026regmc
+      pools:
+        description: "Team pools to play (the VGCPastes pool holds Regulation M-C teams: play only synthetic for Regulation M-D)"
+        type: choice
+        options:
+          - both
+          - synthetic
+          - vgcpastes
+        default: both
       seed:
         description: "Seed for teams and choices (empty: this run's id)"
         default: ""
@@ -26,17 +41,19 @@ permissions:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       seed: ${{ steps.plan.outputs.seed }}
       games: ${{ steps.plan.outputs.games }}
+      pools: ${{ steps.plan.outputs.pools }}
     steps:
       - id: plan
         env:
           SHARDS: ${{ inputs.shards }}
           GAMES: ${{ inputs.games }}
           SEED: ${{ inputs.seed }}
+          POOLS: ${{ inputs.pools }}
           RUN_ID: ${{ github.run_id }}
         run: |
           # Inputs reach the shell only as environment variables, checked as numbers.
@@ -46,17 +63,23 @@ jobs:
           [[ "$seed" =~ ^[0-9]+$ ]] || { echo "seed must be a non-negative integer"; exit 1; }
           echo "shards=$(python3 -c "import json, sys; print(json.dumps(list(range(int(sys.argv[1])))))" "$SHARDS")" >> "$GITHUB_OUTPUT"
           echo "games=$GAMES" >> "$GITHUB_OUTPUT"
+          case "$POOLS" in
+            synthetic|vgcpastes) echo "pools=[\"$POOLS\"]" >> "$GITHUB_OUTPUT" ;;
+            *) echo 'pools=["synthetic","vgcpastes"]' >> "$GITHUB_OUTPUT" ;;
+          esac
           echo "seed=$seed" >> "$GITHUB_OUTPUT"
-          echo "Planned $SHARDS shards x 2 pools x $GAMES games, seed $seed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Planned $SHARDS shards x pools ($POOLS) x $GAMES games, seed $seed" >> "$GITHUB_STEP_SUMMARY"
 
   shard:
     needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NINJASK_FORMAT: ${{ inputs.format }}
     strategy:
       fail-fast: false
       matrix:
-        pool: [synthetic, vgcpastes]
+        pool: ${{ fromJSON(needs.plan.outputs.pools) }}
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,8 +108,8 @@ jobs:
       - name: Build Pokémon Showdown at the pinned commit
         run: ./scripts/setup_showdown.sh
 
-      - name: Export the Reg M-C format
-        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc')"
+      - name: Export the format
+        run: .venv/bin/python -c "import ninjask, os; ninjask.load(os.environ['NINJASK_FORMAT'])"
 
       - name: Play the shard in both simulators and compare
         env:
@@ -123,7 +146,7 @@ jobs:
   summary:
     needs: [plan, shard]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -132,10 +155,11 @@ jobs:
       - name: Add up the shards
         env:
           SHARDS: ${{ inputs.shards }}
+          POOLS: ${{ needs.plan.outputs.pools }}
         run: |
           python3 - "$SHARDS" <<'PY'
           import glob, json, os, sys
-          expected = 2 * int(sys.argv[1])
+          expected = len(json.loads(os.environ["POOLS"])) * int(sys.argv[1])
           rows = [json.load(open(p)) for p in glob.glob("results/*/result.json")]
           by_pool = {}
           for r in rows:

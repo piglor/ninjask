@@ -28,7 +28,9 @@ use std::sync::Arc;
 
 use arrayvec::ArrayVec;
 
-use crate::dex::team::{champions_max_pp, champions_stats, open_sheet, parse_packed, MonSet};
+use crate::dex::team::{
+    champions_max_pp, champions_stats, open_sheet, parse_packed, refuse_unported, MonSet,
+};
 use crate::dex::types::*;
 use crate::dex::Dex;
 use crate::kinds::AbilityKind;
@@ -37,6 +39,10 @@ use crate::rng::Rng;
 use crate::state::*;
 use log::LogEntry;
 use queue::Resolution;
+
+/// Showdown `MAX_SWITCH_REQUESTS_PER_TURN`: a repeatable forced switch (Emergency Exit healed back
+/// above half by Regenerator) would otherwise loop without end.
+const MAX_SWITCH_REQUESTS_PER_TURN: u32 = 100;
 
 /// A reference to a Pokémon: (side, index in side.mons).
 pub type MonRef = (usize, usize);
@@ -66,6 +72,8 @@ pub struct Battle {
     pub request: RequestState,
     /// Request counter, sent as `rqid`.
     pub rqid: u32,
+    /// Switch requests made so far this turn (Showdown `switchRequestsThisTurn`).
+    pub switch_requests_this_turn: u32,
     /// Which slots need a switch in the current switch request.
     force_switch: [[bool; 2]; 2],
     pub ended: bool,
@@ -231,6 +239,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         moves,
         vol: Volatiles::default(),
         last_move: None,
+        last_move_used_type: None,
         last_move_target_loc: 0,
         move_this_turn_result: None,
         move_last_turn_result: None,
@@ -258,6 +267,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         attacked_by: Vec::new(),
         stats_raised_this_turn: false,
         stats_lowered_this_turn: false,
+        bond_triggered: false,
         set_species: set.species,
     }
 }
@@ -283,11 +293,17 @@ impl Battle {
     ) -> Result<Battle, String> {
         let a = parse_packed(&dex, teams[0])?;
         let b = parse_packed(&dex, teams[1])?;
-        Ok(Battle::from_sets_rng(dex, [&a, &b], names, rng))
+        Battle::from_sets_rng(dex, [&a, &b], names, rng)
     }
 
-    /// Create a battle at team preview from parsed teams.
-    pub fn from_sets(dex: Arc<Dex>, teams: [&[MonSet]; 2], names: [&str; 2], seed: u64) -> Battle {
+    /// Create a battle at team preview from parsed teams. A team the engine does not simulate
+    /// (see `refuse_unported`) is refused.
+    pub fn from_sets(
+        dex: Arc<Dex>,
+        teams: [&[MonSet]; 2],
+        names: [&str; 2],
+        seed: u64,
+    ) -> Result<Battle, String> {
         Battle::from_sets_rng(dex, teams, names, Rng::new(seed))
     }
 
@@ -296,9 +312,12 @@ impl Battle {
         teams: [&[MonSet]; 2],
         names: [&str; 2],
         rng: Rng,
-    ) -> Battle {
+    ) -> Result<Battle, String> {
+        for sets in teams {
+            refuse_unported(&dex, sets)?;
+        }
         let teams = teams.map(|sets| Team::new(&dex, sets));
-        Battle::from_team_parts(dex, teams, names, rng)
+        Ok(Battle::from_team_parts(dex, teams, names, rng))
     }
 
     /// Create a battle at team preview from prepared teams: the same
@@ -395,6 +414,7 @@ impl Battle {
             last_fainted_side: None,
             force_switch: [[false; 2]; 2],
             rqid: 1,
+            switch_requests_this_turn: 0,
             last_move_line: None,
             vol_stamp: 0,
             move_hit: 0,
@@ -484,6 +504,7 @@ impl Battle {
             last_fainted_side: None,
             force_switch: [[false; 2]; 2],
             rqid: 1,
+            switch_requests_this_turn: 0,
             last_move_line: None,
             vol_stamp: 0,
             move_hit: 0,
@@ -639,12 +660,28 @@ impl Battle {
         self.can_switch(s)
     }
 
-    fn can_switch(&self, s: usize) -> bool {
-        let side = &self.sides[s];
-        side.mons
+    /// The team slots of side `s` that a queued switch action brings in (`queue.getSwitches(side)`).
+    pub(crate) fn queued_switch_targets(&self, s: usize) -> Vec<usize> {
+        self.queue
             .iter()
-            .enumerate()
-            .any(|(i, m)| i >= side.n_active && !m.fainted)
+            .filter_map(|a| match a.kind {
+                ActionKind::Switch { side, target, .. } if side == s => Some(target),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// `possibleSwitches(side).length`: the benched Pokémon that are not fainted and not already queued to switch in.
+    pub(crate) fn possible_switches(&self, s: usize) -> usize {
+        let side = &self.sides[s];
+        let queued = self.queued_switch_targets(s);
+        (side.n_active..side.mons.len())
+            .filter(|&i| !side.mons[i].fainted && !queued.contains(&i))
+            .count()
+    }
+
+    fn can_switch(&self, s: usize) -> bool {
+        self.possible_switches(s) > 0
     }
 
     /// Showdown `getStat(stat, unboosted=false, unmodified=false)` for battle stats.
@@ -661,6 +698,15 @@ impl Battle {
             v = 10000;
         }
         v
+    }
+
+    /// `getStat(stat, false, true)` as Showdown runs it: the boosted, unmodified stat, whose
+    /// `ModifyBoost` event sorts the `onAnyModifyBoost` handlers (Unaware) and so draws on a tie.
+    pub(crate) fn stat_after_boost_event(&mut self, r: MonRef, stat: Stat) -> u32 {
+        if self.collects_handlers(r) {
+            self.sort_unaware_handlers();
+        }
+        self.get_stat(r, stat, true, false)
     }
 
     /// Champions `getActionSpeed`: speed, negated under Trick Room (no underflow).
@@ -951,15 +997,19 @@ impl Battle {
         if self.ended {
             return true;
         }
+        // More replacements to bring in first: no Update and no Emergency Exit yet
+        // (`nextAction?.choice !== 'instaswitch'`), but the switch requests below
+        // still run.
+        let next_is_insta = matches!(
+            self.queue.front().map(|a| a.kind),
+            Some(ActionKind::Switch { insta: true, .. })
+        );
         if self.queue.is_empty() {
             self.check_fainted();
-        } else if matches!(self.queue[0].kind, ActionKind::Switch { insta: true, .. }) {
-            // More replacements to bring in first (Showdown returns early).
-            return false;
         }
         // Gen 5+: eachEvent('Update') after every action but the start; then
         // Emergency Exit for damage taken in the residual phase.
-        if !matches!(action.kind, ActionKind::Start) {
+        if !matches!(action.kind, ActionKind::Start) && !next_is_insta {
             self.run_update();
             for (r, hp) in residual_hp {
                 self.emergency_exit(r, hp);
@@ -1005,17 +1055,24 @@ impl Battle {
                     flags = [false; 2];
                 }
             } else if need {
-                // BeforeSwitchOut runs now for a Pokémon leaving on its own
-                // (U-turn, Eject Button...), and not again when it switches.
-                // No supported effect handles it.
+                // `runPursuitActivation` for a Pokémon leaving on its own (U-turn,
+                // Eject Button...): BeforeSwitchOut (no supported effect handles it)
+                // and eachEvent('Update'), once: the switch skips it afterwards
+                // (`skipPursuit`; Baton Pass and Shed Tail set it already).
                 for slot in 0..self.sides[s].n_active {
                     if let Some(r) = self.active(s, slot) {
                         // Not for Revival Blessing's fake switch.
                         let revival = self.sides[s].revival[slot];
-                        let m = self.mon_mut(r);
-                        if m.hp > 0 && m.switch_flag && !revival {
-                            m.skip_before_switch_out = true;
+                        let m = self.mon(r);
+                        if m.hp > 0 && m.switch_flag && !revival && !m.skip_before_switch_out {
+                            self.run_update();
+                            if self.ended {
+                                return true;
+                            }
                         }
+                        let m = self.mon_mut(r);
+                        // The switch was cancelled (Emergency Exit): the flag is cleared.
+                        m.skip_before_switch_out = m.hp > 0 && m.switch_flag && !revival;
                     }
                 }
             }
@@ -1023,6 +1080,16 @@ impl Battle {
             any |= need;
         }
         if any {
+            // Showdown `makeRequest`: past the limit the turn can never end, so the battle is a tie.
+            self.switch_requests_this_turn += 1;
+            if self.switch_requests_this_turn > MAX_SWITCH_REQUESTS_PER_TURN {
+                log_line!(
+                    self,
+                    "|message|More than {MAX_SWITCH_REQUESTS_PER_TURN} switches were forced this turn. The battle cannot progress!"
+                );
+                self.win(None);
+                return true;
+            }
             self.request = RequestState::Switch;
             self.rqid += 1;
             return true;
@@ -1055,9 +1122,14 @@ impl Battle {
         false
     }
 
-    /// Showdown `checkFainted`: fainted actives must be replaced.
+    /// Showdown `checkFainted`: fainted actives must be replaced. A side with
+    /// nobody left to switch in is skipped (`if (!this.canSwitch(side)) continue`):
+    /// its fainted actives get neither the `fnt` status nor a switch flag.
     fn check_fainted(&mut self) {
         for s in 0..2 {
+            if !self.can_switch(s) {
+                continue;
+            }
             for slot in 0..self.sides[s].n_active {
                 if let Some(r) = self.active(s, slot) {
                     if self.mon(r).fainted {
@@ -1073,6 +1145,7 @@ impl Battle {
     /// Showdown `endTurn` (the parts that matter so far) and a move request.
     fn end_turn(&mut self) {
         self.turn += 1;
+        self.switch_requests_this_turn = 0;
         let turn = self.turn;
         for s in 0..2 {
             for slot in 0..self.sides[s].n_active {
@@ -1141,6 +1214,19 @@ impl Battle {
         for f in self.foes_of(r) {
             if self.mon(f).vol.imprison {
                 keys.push(ModHandler::new(0, self.mon(f).speed, 2));
+            }
+        }
+        // The holder's item (Assault Vest) is collected even where its holder ignores it.
+        if let Some(i) = m.item {
+            if let Some(p) = self.dex.item_handlers[i as usize].priority(
+                crate::dex::events::Event::DisableMove,
+                crate::dex::events::Role::Own,
+            ) {
+                keys.push(ModHandler::new(
+                    p,
+                    m.speed,
+                    crate::abilities::SUB_ORDER_ITEM,
+                ));
             }
         }
         // Gravity's `onDisableMove` (a pseudo-weather: no speed, subOrder 5) is in the list too; it

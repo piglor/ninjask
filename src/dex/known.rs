@@ -35,6 +35,7 @@ id_table! {
         last_resort = "lastresort",
         mirror_coat = "mirrorcoat",
         octolock = "octolock",
+        order_up = "orderup",
         round = "round",
         sticky_web = "stickyweb",
         struggle = "struggle",

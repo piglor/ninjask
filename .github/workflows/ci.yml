@@ -7,7 +7,7 @@ name: CI
 #      cargo test --release, after the format export, which the tests that
 #      play battles read (they skip without it), all with --locked;
 #   2. the behaviour fingerprint on the fixture teams (2000 games), which
-#      must print 91fb64fa6e58900a (README, "Run the checks");
+#      must print 1d2b384e1a263774 (README, "Run the checks");
 #   3. the exports and the Showdown sources are what refsim/PROVENANCE.json says (the
 #      pin, the export tool, a hash of every bundled format, and of every Showdown
 #      source file those formats load and every sim/ file);
@@ -69,8 +69,8 @@ jobs:
       - name: Build Pokémon Showdown at the pinned commit
         run: ./scripts/setup_showdown.sh
 
-      - name: Export the Reg M-C format
-        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc')"
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
 
       - name: Format and lint
         run: |
@@ -79,28 +79,35 @@ jobs:
           cargo clippy --release --locked --all-targets --features python-module -- -D warnings
 
       - name: Rust tests
+        if: ${{ !cancelled() }}
         env:
           NINJASK_REQUIRE_EXPORT: "1"
-        run: cargo test --release --locked
+        run: cargo test --release --locked --no-fail-fast
 
       - name: Provenance (the pin, the export tool, every exported format and the Showdown sources)
+        if: ${{ !cancelled() }}
         run: .venv/bin/python scripts/repin.py provenance check
 
       - name: Fingerprint (fixture teams, 2000 games)
+        if: ${{ !cancelled() }}
         run: |
           cargo run --release --locked --example fingerprint -- data/derived/format/gen9championsvgc2026regmc.json tests/fixtures/regmc_teams.txt 2000 | tee fingerprint.txt
-          grep -qx "fingerprint 91fb64fa6e58900a" fingerprint.txt
+          grep -qx "fingerprint 1d2b384e1a263774" fingerprint.txt
 
       - name: Exact agreement with Showdown (200 synthetic games)
+        if: ${{ !cancelled() }}
         run: .venv/bin/python scripts/check_reference.py --synthetic --games 200 --workers 4
 
       - name: Exact agreement with Showdown (200 games of real teams)
+        if: ${{ !cancelled() }}
         run: .venv/bin/python scripts/check_reference.py --pool pools/vgcpastes-regmc.txt --games 200 --workers 4
 
       - name: Exact agreement with Showdown (200 games using No Retreat)
+        if: ${{ !cancelled() }}
         run: .venv/bin/python scripts/check_reference.py --synthetic --require noretreat --games 200 --workers 4
 
       - name: Python tests
+        if: ${{ !cancelled() }}
         run: .venv/bin/pytest -q
 
   # Licences, sources and advisories of the Cargo.lock dependencies (deny.toml).
@@ -116,12 +123,14 @@ jobs:
           command: check
           arguments: --all-features
 
-  # A larger comparison with Showdown at the pin (10 to 15 minutes): reference mode on
-  # synthetic and real teams, the chaos teams in three mixes, refused and repeated choices,
-  # and the protocol tracker. Every check compares the two simulators after every input.
-  fidelity:
+  # The moves Regulation M-D brings back, against Showdown at the pin: reference mode with a
+  # team built around each one (1000 synthetic games), then the pairs of them with the
+  # mechanics they interact with. A move the engine does not simulate stops the step.
+  md-moves:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
+    env:
+      NINJASK_FORMAT: gen9championsvgc2026regmd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,34 +158,226 @@ jobs:
       - name: Build Pokémon Showdown at the pinned commit
         run: ./scripts/setup_showdown.sh
 
-      - name: Export the Reg M-C format
-        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc')"
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
+
+      - name: Reference mode, each new move (1000 games each)
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          for id in magmastorm thundercage crushgrip conversion conversion2 doodle orderup lusterpurge mistball dragonenergy; do
+            echo "::group::$id"
+            # A hung worker (an unsupported id, an engine panic) ends the move's run instead of the job's.
+            timeout 900 .venv/bin/python scripts/check_reference.py --synthetic --require "$id" --games 1000 --workers 4 || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: Pairs of the new moves with the mechanics they meet (1000+ games)
+        # Only after the step above: an id the engine does not simulate kills the pool's worker and the run hangs.
+        if: ${{ success() }}
+        timeout-minutes: 25
+        run: .venv/bin/python scripts/check_pairs.py --ids magmastorm,thundercage,crushgrip,conversion,conversion2,doodle,orderup,skillswap,roleplay,entrainment,gastroacid,trick,substitute,protect,imprison,meanlook,firespin --games-per-pair 8 --seed 7 --workers 4
+
+  # The abilities Regulation M-D brings, against Showdown at the pin: reference mode with a
+  # team built around each one (1000 synthetic games). An ability the engine does not simulate
+  # ends its run.
+  md-abilities:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      NINJASK_FORMAT: gen9championsvgc2026regmd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # pinned: rust-toolchain.toml
+        with:
+          toolchain: 1.97.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the package
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e '.[test]'
+
+      - name: Build Pokémon Showdown at the pinned commit
+        run: ./scripts/setup_showdown.sh
+
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
+
+      - name: Reference mode, each new ability (1000 games each)
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          for id in dragonsmaw transistor toxicboost specialorder download costar slowstart colorchange; do
+            echo "::group::$id"
+            # A hung worker (an unsupported id, an engine panic) ends the ability's run instead of the job's.
+            timeout 900 .venv/bin/python scripts/check_reference.py --synthetic --require "$id" --games 1000 --workers 4 || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  # Commander and Order Up against Showdown at the pin: reference mode on teams built around them
+  # (1000 synthetic games, a Tatsugiri and a Dondozo on one team), then the pairs of the Tatsugiri line,
+  # Dondozo and the moves that target.
+  md-commander:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      NINJASK_FORMAT: gen9championsvgc2026regmd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # pinned: rust-toolchain.toml
+        with:
+          toolchain: 1.97.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the package
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e '.[test]'
+
+      - name: Build Pokémon Showdown at the pinned commit
+        run: ./scripts/setup_showdown.sh
+
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
+
+      - name: Reference mode, Commander and Order Up (1000 games)
+        if: ${{ !cancelled() }}
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require commander,orderup --games 1000 --workers 4 --show 40
+
+      - name: Reference mode, a Tatsugiri that commands its Dondozo (1000 games)
+        if: ${{ !cancelled() }}
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require "commander&orderup" --games 1000 --workers 4 --show 40
+
+      - name: Pairs of the Tatsugiri line, Dondozo and the targeting moves
+        if: ${{ !cancelled() }}
+        timeout-minutes: 25
+        run: .venv/bin/python scripts/check_pairs.py --ids commander,orderup,stormdrain,muddywater,surf,earthquake,rockslide,icywind,dragondarts,perishsong,helpinghand,batonpass,outrage,protect,intimidate,followme --games-per-pair 8 --seed 7 --workers 4
+
+  # A larger comparison with Showdown at the pin (10 to 15 minutes): reference mode on
+  # synthetic and real teams, the chaos teams in three mixes, refused and repeated choices,
+  # and the protocol tracker. Every check compares the two simulators after every input.
+  fidelity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [reference, chaos-1, chaos-2, pairs, choices, md-items]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # pinned: rust-toolchain.toml
+        with:
+          toolchain: 1.97.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the package
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e '.[test]'
+
+      - name: Build Pokémon Showdown at the pinned commit
+        run: ./scripts/setup_showdown.sh
+
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
 
       - name: Reference mode, synthetic teams (1500 games)
+        if: ${{ !cancelled() && matrix.part == 'reference' }}
         run: .venv/bin/python scripts/check_reference.py --synthetic --games 1500 --workers 4
 
       - name: Reference mode, real teams (400 games)
+        if: ${{ !cancelled() && matrix.part == 'reference' }}
         run: .venv/bin/python scripts/check_reference.py --pool pools/vgcpastes-regmc.txt --games 400 --workers 4
 
       - name: Reference mode, the entities of the last pin sync (500 games each)
+        if: ${{ !cancelled() && matrix.part == 'reference' }}
         run: |
           .venv/bin/python scripts/check_reference.py --synthetic --require noretreat --games 500 --workers 4
           .venv/bin/python scripts/check_reference.py --synthetic --require revivalblessing --games 500 --workers 4
 
-      - name: Chaos teams (600 games in each of three mixes, two seeds)
+      - name: Chaos teams (600 games in each of three mixes, one seed per part)
+        if: ${{ !cancelled() && startsWith(matrix.part, 'chaos-') }}
         run: |
-          for seed in 1 2; do
-            for mix in chaos wide mixed; do
-              .venv/bin/python scripts/check_chaos.py --games 600 --seed "$seed" --mix "$mix" --workers 4
-            done
+          seed="${PART#chaos-}"
+          for mix in chaos wide mixed; do
+            .venv/bin/python scripts/check_chaos.py --games 600 --seed "$seed" --mix "$mix" --workers 4
           done
+        env:
+          PART: ${{ matrix.part }}
 
       - name: Pairs of trapping, switching and Revival Blessing mechanics (1224 games)
+        if: ${{ !cancelled() && matrix.part == 'pairs' }}
         # Only ids the engine supports: an unsupported one kills the pool's worker and the run hangs (docs/repin.md).
         run: .venv/bin/python scripts/check_pairs.py --ids noretreat,revivalblessing,meanlook,block,spiritshackle,jawlock,octolock,batonpass,shedtail,ingrain,firespin,whirlpool,uturn,partingshot,imprison,trick,suckerpunch,pollenpuff --games-per-pair 8 --seed 7 --workers 4
 
       - name: Refused, repeated and replaced choices (300 games)
+        if: ${{ !cancelled() && matrix.part == 'choices' }}
         run: .venv/bin/python scripts/check_choices.py --games 300 --workers 4
 
       - name: Protocol tracker (100 games)
+        if: ${{ !cancelled() && matrix.part == 'choices' }}
         run: .venv/bin/python scripts/check_tracker.py --games 100
+
+      # The items new to Regulation M-D, on the M-D export.
+      - name: Reference mode, the items new to Regulation M-D (1000 games)
+        if: ${{ !cancelled() && matrix.part == 'md-items' }}
+        env:
+          NINJASK_FORMAT: gen9championsvgc2026regmd
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require choiceband,choicespecs,assaultvest,flameorb,toxicorb,weaknesspolicy,adrenalineorb --games 1000 --workers 4
+
+      - name: Pairs of the items new to Regulation M-D with the mechanics they meet
+        if: ${{ !cancelled() && matrix.part == 'md-items' }}
+        env:
+          NINJASK_FORMAT: gen9championsvgc2026regmd
+        run: timeout 2400 .venv/bin/python scripts/check_pairs.py --ids choiceband,choicespecs,assaultvest,flameorb,toxicorb,weaknesspolicy,adrenalineorb,trick,uturn,partingshot,intimidate,encore,knockoff,taunt --games-per-pair 4 --seed 7 --workers 4
+
+  # The one check to require for the fidelity matrix: it fails when any part failed or was cancelled.
+  fidelity-ok:
+    needs: fidelity
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every part of the fidelity matrix passed
+        env:
+          RESULT: ${{ needs.fidelity.result }}
+        run: test "$RESULT" = success

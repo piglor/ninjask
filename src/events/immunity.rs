@@ -36,6 +36,7 @@ impl Battle {
                 | MoveKind::WorrySeed
                 | MoveKind::Attract
                 | MoveKind::Octolock
+                | MoveKind::Trap
                 | MoveKind::Trick
                 | MoveKind::Endeavor
         )
@@ -66,11 +67,11 @@ impl Battle {
                     && !self.transform_ignores_ability(t)
                     && !self.ignoring_ability(t)
             }
-            // `getImmunity('trapped', target)`: Ghost types.
-            MoveKind::Octolock => self
+            // `runTrappingImmunity()`: Ghost types (Octolock, Block, Mean Look).
+            MoveKind::Octolock | MoveKind::Trap => self
                 .types_of(t)
                 .iter()
-                .any(|&x| self.dex.type_immune_to_effect(x, "trapped")),
+                .any(|&x| self.dex.trapping_immune(x)),
             MoveKind::Endeavor => self.mon(src).hp >= self.mon(t).hp,
             _ => false,
         }

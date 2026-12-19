@@ -1,6 +1,6 @@
 [package]
 name = "ninjask"
-version = "0.4.1+areneon.0"
+version = "0.4.1+areneon.1"
 edition = "2021"
 description = "A Pokémon Champions VGC doubles simulator that matches Pokémon Showdown exactly, about 200 times faster"
 license = "MIT"
@@ -21,7 +21,7 @@ include = ["/src/", "/examples/", "/tests/", "/refsim/SHOWDOWN_COMMIT", "/LICENS
 # here and in NOTICE and refsim/PROVENANCE.json for readers of the manifest, and
 # tests/pin.rs and tests/python/test_pin_provenance.py hold the copies equal.
 [package.metadata.areneon]
-showdown_commit = "27c735b68cf257c2c0c2d369c098d6a35ce7bdfa"
+showdown_commit = "a2eddd7d8df75e8b163cebbabb8d187a1c790d16"
 upstream = "https://github.com/dcabatin/Ninjask"
 upstream_commit = "8a59175f3915771285cd16fce5d7f788610ff242"
 

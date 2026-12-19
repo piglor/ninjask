@@ -143,6 +143,16 @@ pub enum MoveKind {
     StealthRock,
     /// Power from the target's remaining HP (up to 100).
     HardPress,
+    /// Power from the target's remaining HP (up to 120).
+    CrushGrip,
+    /// The user takes the type of its first move.
+    Conversion,
+    /// The user takes a type that resists the target's last move.
+    Conversion2,
+    /// Copies the target's ability to the user and its ally.
+    Doodle,
+    /// Damage, then +1 for a Dondozo with a Tatsugiri in its mouth (its forme names the stat).
+    OrderUp,
     /// 20 more power per positive stat stage of the user.
     PowerTrip,
     /// Sets Stealth Rock on the foe's side after hitting.
@@ -589,6 +599,11 @@ impl MoveKind {
             "tripleaxel" => MoveKind::TripleAxel,
             "stealthrock" => MoveKind::StealthRock,
             "hardpress" => MoveKind::HardPress,
+            "crushgrip" => MoveKind::CrushGrip,
+            "conversion" => MoveKind::Conversion,
+            "conversion2" => MoveKind::Conversion2,
+            "doodle" => MoveKind::Doodle,
+            "orderup" => MoveKind::OrderUp,
             "powertrip" => MoveKind::PowerTrip,
             "stoneaxe" => MoveKind::StoneAxe,
             "ragefist" => MoveKind::RageFist,
@@ -597,7 +612,7 @@ impl MoveKind {
             "revivalblessing" => MoveKind::RevivalBlessing,
             "transform" => MoveKind::Transform,
             "bind" | "wrap" | "firespin" | "whirlpool" | "sandtomb" | "infestation"
-            | "snaptrap" => MoveKind::PartialTrap,
+            | "snaptrap" | "magmastorm" | "thundercage" => MoveKind::PartialTrap,
             "moonlight" | "morningsun" | "synthesis" => MoveKind::WeatherHeal,
             "rest" => MoveKind::Rest,
             "wish" => MoveKind::Wish,

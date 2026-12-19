@@ -36,7 +36,7 @@ HIDDEN_VOLATILES = {
     "stall", "lockedmove", "choicelock", "twoturnmove", "trapper", "metronome", "gem", "counter", "mirrorcoat",
     "beakblast", "focuspunch", "fling", "sparklingaria", "allyswitch", "chillyreception", "electrify", "lockon",
     "protosynthesis", "quarkdrive", "flinch", "helpinghand", "followme", "ragepowder", "roost", "laserfocus",
-    "tarshot", "unburden", "fallen", "attract", "leechseed",
+    "tarshot", "unburden", "fallen", "attract", "leechseed", "commanding", "commanded",
     # Protection lasts the turn: a mid-turn (switch) decision can see it, but it no longer matters.
     "protect", "detect", "kingsshield", "spikyshield", "banefulbunker", "silktrap", "burningbulwark", "obstruct",
     "solarbeam", "solarblade", "electroshot", "meteorbeam", "skyattack", "phantomforce", "fly", "bounce", "dig", "dive",

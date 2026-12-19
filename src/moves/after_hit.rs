@@ -20,6 +20,7 @@ enum SecondaryHandler {
     Pickpocket,
     RedCard,
     Berserk,
+    ColorChange,
 }
 
 /// `comparePriority` for (holder, handler, priority, speed, subOrder).
@@ -104,7 +105,7 @@ impl Battle {
 
     /// The user of a self-switching move will switch out after the move.
     pub(crate) fn set_self_switch(&mut self, r: MonRef, move_id: MoveId) {
-        if self.mon(r).hp > 0 && self.can_switch_side(r.0) {
+        if self.mon(r).hp > 0 && !self.is_commanded(r) && self.can_switch_side(r.0) {
             let m = self.mon_mut(r);
             m.switch_flag = true;
             m.switch_from_move = Some(move_id);
@@ -145,6 +146,9 @@ impl Battle {
             if self.raw_ability_kind(t) == AbilityKind::Berserk {
                 handlers.push((t, SecondaryHandler::Berserk, 0, speed, 7));
             }
+            if self.raw_ability_kind(t) == AbilityKind::ColorChange {
+                handlers.push((t, SecondaryHandler::ColorChange, 0, speed, 7));
+            }
         }
         self.speed_sort_by(&mut handlers, compare_secondary_handlers);
         for &(t, h, ..) in handlers.iter() {
@@ -167,6 +171,7 @@ impl Battle {
                 }
                 SecondaryHandler::RedCard => self.red_card(src, t, mv),
                 SecondaryHandler::Berserk => self.berserk_on_after_move_secondary(src, t),
+                SecondaryHandler::ColorChange => self.color_change(t, mv),
             }
         }
     }
@@ -218,6 +223,58 @@ impl Battle {
         }
     }
 
+    /// Color Change's `onAfterMoveSecondary`: a damaging move's type, when the holder
+    /// (still up) lacks it, becomes its only type.
+    fn color_change(&mut self, t: MonRef, mv: &Move) {
+        if !self.has_ability(t, AbilityKind::ColorChange)
+            || self.mon(t).hp == 0
+            || !self.mon(t).is_active
+            || mv.category == Category::Status
+        {
+            return;
+        }
+        let ty = self
+            .active_move
+            .used_type
+            .map_or(mv.type_, |(_, used)| used);
+        if ty == NO_TYPE
+            || Some(ty) == self.dex.ids.types.typeless
+            || self.has_type_of(t, ty)
+            // setType: Arceus and Silvally keep their types.
+            || matches!(
+                self.dex.species(self.mon(t).species).base_species.as_str(),
+                "Arceus" | "Silvally"
+            )
+        {
+            return;
+        }
+        self.set_type(t, [ty, NO_TYPE]);
+        let (ti, name) = (self.ident(t), self.dex.type_names[ty as usize].clone());
+        log_line!(
+            self,
+            "|-start|{ti}|typechange|{name}|[from] ability: Color Change"
+        );
+        // The Curse glitch: on the right-hand Pokémon of a doubles side, a Curse it
+        // will still use points at its ally.
+        if self.sides[t.0].n_active == 2 && self.mon(t).position == 1 && !self.mon(t).fainted {
+            let curse = self.dex.ids.moves.curse;
+            let queued = self
+                .queue
+                .iter_mut()
+                .find(|a| matches!(a.kind, ActionKind::Move { side, mon, .. } if (side, mon) == t));
+            if let Some(a) = queued {
+                if let ActionKind::Move {
+                    id, ref mut target, ..
+                } = a.kind
+                {
+                    if Some(id) == curse {
+                        *target = -1;
+                    }
+                }
+            }
+        }
+    }
+
     /// Eject Button (Champions): the holder switches out after being hit.
     fn eject_button(&mut self, src: MonRef, t: MonRef) {
         if t == src
@@ -228,6 +285,9 @@ impl Battle {
         }
         // Not when it's already being forced out (Circle Throw, Dragon Tail).
         if !self.can_switch_side(t.0) || self.mon(t).force_switch_flag {
+            return;
+        }
+        if self.commander_traps(t) {
             return;
         }
         if self
@@ -489,6 +549,12 @@ impl Battle {
         target: MonRef,
         kind: MoveKind,
     ) {
+        if kind == MoveKind::OrderUp {
+            let id = self.dex.ids.moves.order_up;
+            if let Some(id) = id {
+                self.order_up_after_move(r, id);
+            }
+        }
         if kind == MoveKind::FellStinger && (self.mon(target).fainted || self.mon(target).hp == 0) {
             let mut b = [0i8; 7];
             b[Boost::Atk as usize] = 3;
@@ -600,7 +666,17 @@ impl Battle {
     /// the target's berry; Jaw Lock traps both.
     pub(crate) fn move_on_hit(&mut self, r: MonRef, t: MonRef, mv: &Move, kind: MoveKind) {
         if kind == MoveKind::JawLock {
-            // The user is trapped by the target, then the target by the user.
+            // Jaw Lock's onHit: nothing when either is a Ghost or already trapped; else the user
+            // is trapped by the target, then the target by the user.
+            let trapped =
+                |x: MonRef| self.mon(x).vol.trapped.is_some() || self.mon(x).vol.trapped_free;
+            if self.trapping_immune_mon(r)
+                || self.trapping_immune_mon(t)
+                || trapped(r)
+                || trapped(t)
+            {
+                return;
+            }
             self.add_trapped(r, t);
             self.add_trapped(t, r);
             return;

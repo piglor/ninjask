@@ -21,6 +21,8 @@ enum SwitchInHandler {
     Hazard(crate::state::AHazard),
     /// Opportunist's `onAnySwitchIn` (priority -3).
     Opportunist,
+    /// Commander's `onAnySwitchIn` (priority -2).
+    Commander,
     /// A handler of the dex the engine has no effect for (Choice Scarf's `onStart`, an ability
     /// that acts elsewhere): it sorts, and counts, and does nothing.
     Inert,
@@ -168,6 +170,8 @@ impl Battle {
             ) {
                 let kind = if self.raw_ability_kind(r) == AbilityKind::Opportunist {
                     SwitchInHandler::Opportunist
+                } else if self.raw_ability_kind(r) == AbilityKind::Commander {
+                    SwitchInHandler::Commander
                 } else {
                     SwitchInHandler::Inert
                 };
@@ -214,6 +218,7 @@ impl Battle {
                 },
                 SwitchInHandler::WhiteHerb => self.white_herb_check(r),
                 SwitchInHandler::Opportunist => self.opportunist_release(r),
+                SwitchInHandler::Commander => self.commander_on_any_switch_in(r),
                 SwitchInHandler::ToxicSpikes => self.toxic_spikes_switch_in(r),
                 SwitchInHandler::StealthRock => self.stealth_rock_switch_in(r),
                 SwitchInHandler::HealingWish => self.healing_wish_on_switch_in(r),
@@ -330,6 +335,8 @@ impl Battle {
                 let types = self.dex.species(side.mons[o].species).types;
                 let m = &mut side.mons[o];
                 m.vol = Volatiles::default();
+                // `clearVolatile` always ends the disguise, even when the ability was lost.
+                m.illusion = None;
                 m.boosts = [0; 7];
                 m.types = types;
                 m.added_type = NO_TYPE;
@@ -338,6 +345,7 @@ impl Battle {
                 m.speed = m.stats[Stat::Spe as usize] as i32;
                 m.ability = m.base_ability;
                 m.last_move = None;
+                m.last_move_used_type = None;
                 m.move_this_turn_result = None;
                 m.move_last_turn_result = None;
                 // And the switch flags: a U-turn user Red Card dragged out
@@ -402,6 +410,7 @@ impl Battle {
             m.attacked_by.clear();
             m.hurt_this_turn = None;
             m.last_move = None;
+            m.last_move_used_type = None;
             m.move_this_turn_result = None;
             m.move_last_turn_result = None;
             m.moved_this_turn = false;
@@ -477,6 +486,10 @@ impl Battle {
             if side.total_fainted < 100 {
                 side.total_fainted += 1;
             }
+            // Not ported on purpose: Showdown's `faintMessages` skips the `detailschange` line of a
+            // forme regression when an Illusion was up (`battle.ts`: `if (!illusion) this.add(...)`).
+            // The engine shows no `detailschange` on a faint at all (`revert_forme` is silent), so
+            // there is nothing to skip until `formeRegression` is modelled.
             // Illusion's onFaint drops the disguise silently, unless the
             // ability is suppressed (Gastro Acid passed by Baton Pass): then
             // its End, which is never suppressed, shows the real Pokémon.
@@ -503,6 +516,11 @@ impl Battle {
             // The ability's End, then the forme reverts (Showdown faintMessages).
             self.air_lock_on_end(r);
             self.supreme_overlord_on_end(r);
+            // Slow Start's onEnd: silent, whether or not its turns have run out.
+            if self.raw_ability_kind(r) == AbilityKind::SlowStart && self.slow_start_active(r) {
+                let ri = self.ident(r);
+                log_line!(self, "|-end|{ri}|Slow Start|[silent]");
+            }
             // Opportunist's onEnd forgets the boosts it was holding.
             if self.raw_ability_kind(r) == AbilityKind::Opportunist {
                 self.mon_mut(r).ability_state.opp_boosts = None;
@@ -526,6 +544,7 @@ impl Battle {
             m.boosts = [0; 7];
             m.ability = m.base_ability;
             m.last_move = None;
+            m.last_move_used_type = None;
             m.move_this_turn_result = None;
             m.move_last_turn_result = None;
             self.clear_volatile_on_faint(r);
@@ -558,7 +577,7 @@ impl Battle {
         }
     }
 
-    fn win(&mut self, side: Option<usize>) {
+    pub(super) fn win(&mut self, side: Option<usize>) {
         // The queue keeps the actions that will not run, as Showdown's does.
         self.ended = true;
         self.winner = side;
@@ -699,12 +718,12 @@ impl Battle {
         if src.0 == r.0 || self.turn_state.future_move_kills.contains(&r) {
             return;
         }
-        let ri = self.ident(r);
-        log_line!(self, "|-activate|{ri}|move: Destiny Bond");
-        let m = self.mon(src);
-        if m.fainted || m.faint_queued {
+        // `onFaint`: `if (!source?.hp ...) return` comes before the message.
+        if self.mon(src).hp == 0 {
             return;
         }
+        let ri = self.ident(r);
+        log_line!(self, "|-activate|{ri}|move: Destiny Bond");
         self.mon_mut(src).hp = 0;
         self.queue_faint(src);
     }

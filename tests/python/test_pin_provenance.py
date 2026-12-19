@@ -78,6 +78,21 @@ def test_the_recorded_formats_are_the_bundled_ones():
         assert re.fullmatch(r"[0-9a-f]{64}", record["sha256"])
 
 
+def test_regulation_m_d_is_a_bundled_format_at_the_pin():
+    """Regulation M-D is exported, recorded and loadable like the other formats, and its export is
+    the pin's (a format the pinned Showdown defines is data: the engine reads it, it names none)."""
+    fid = "gen9championsvgc2026regmd"
+    assert fid in repin.FORMATS
+    assert fid in PROVENANCE["export"]["formats"]
+    assert PROVENANCE["export"]["formats"][fid]["mod_chain"] == ["champions", "base"]
+    spec = formats.load(fid)
+    assert spec.raw["format"]["id"] == fid
+    assert spec.raw["format"]["showdownCommit"] == PIN
+    # M-D lifts the Regulation M-C bans: Tatsugiri and Dondozo are legal in it.
+    assert {"tatsugiri", "dondozo"} <= spec.team_legal_species
+    assert ninjask.dex(fid) is not None
+
+
 def test_handler_hashes_do_not_change_what_the_engine_supports(tmp_path):
     """`callbackHashes` is metadata for diffing exports: the engine reads the export as if it
     were not there (an unknown field would make a generic move "unsupported")."""
@@ -274,3 +289,12 @@ def test_differences_lists_what_moved():
         "/d: recorded 3, found '<none>'",
         "/e: recorded '<none>', found 4",
     ]
+
+
+def test_no_ability_sets_a_move_flag_that_the_export_probe_did_not_see():
+    """`modifyMoveFlags` (refsim/export_format.js) lists the flags an ability's `onModifyMove` sets on a bare move. A
+    handler that assigns a flag the probe did not see (one behind a condition) is marked `modifyMoveFlagsUnseen`: the
+    engine would read no flag from the export where Showdown sets one, so a new one must be handled before it lands."""
+    for format_id in sorted(PROVENANCE["export"]["formats"]):
+        unseen = [a for a, ability in formats.load(format_id).abilities.items() if ability.get("modifyMoveFlagsUnseen")]
+        assert unseen == [], (format_id, unseen)
