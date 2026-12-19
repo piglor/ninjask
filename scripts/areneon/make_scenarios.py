@@ -946,6 +946,26 @@ scenarios = [
 ]
 
 
+# A semi-invulnerable target is exempt from Psychic Terrain's priority block (its onTryHit returns before the grounded
+# test), so a priority move from a No Guard user that can reach it lands. One battle per two-turn move: turn one sets the
+# terrain (Machamp protects), turn two has the target locked into its move and Machamp's Bullet Punch comes first.
+for _i, (_move, _species) in enumerate([("Dig", "Tauros-Paldea-Combat"), ("Fly", "Snorlax"), ("Phantom Force", "Snorlax"), ("Dive", "Snorlax")]):
+    _slug = _move.lower().replace(" ", "")
+    scenarios.append({
+        "id": "psychicterrain-semiinvulnerable-" + _slug,
+        "purpose": "Bullet Punch from a No Guard user at a target in the semi-invulnerable turn of " + _move + " under Psychic Terrain: Showdown's terrain returns before it blocks, so the move hits",
+        "seed": "sodium,2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a%02x" % (0x10 + _i),
+        "teams": {
+            "p1": team(mon("Machamp", ["Bullet Punch", "Protect", "Recover", "Rest"], ability="No Guard"),
+                       mon("Slowbro-Galar", ["Psychic Terrain", "Protect", "Recover", "Rest"]), *fillers("Clefable", "Garchomp")),
+            "p2": team(mon(_species, [_move, "Protect", "Recover", "Rest"]), *fillers("Kingambit", "Incineroar", "Dragonite")),
+        },
+        "choices": rounds(("move 2, move 1", "move 1 1, move 3"), ("move 1 1, move 3", "move 1, move 3")),
+        "must_contain": ["|-fieldstart|move: Psychic Terrain", "|move|p1a: Machamp|Bullet Punch|p2a: " + _species.split("-")[0]],
+        "must_not_contain": ["|-activate|p2a: " + _species.split("-")[0] + "|move: Psychic Terrain"],
+    })
+
+
 # Whole battles the mirror and cross fuzz (fuzz_replay.py) found with a different framing of a shuffle: the
 # engine's choices, replayed on Showdown here. `explain_framing.py` says where they differed.
 scenarios += json.loads((HERE / "fuzz_games.json").read_text())
