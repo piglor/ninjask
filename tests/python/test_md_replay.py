@@ -1,0 +1,99 @@
+"""A recorded Regulation M-D battle replayed on Showdown and the engine, compared after every input.
+
+`tests/fixtures/areneon/replays/b189.json` is a synthetic battle (seed, both packed teams, every choice in the order it was
+sent) of Areneon's search-fidelity corpus. The replay plays it through `check_reference.py` (Showdown and the engine, the log,
+the state, the requests and the random number generator compared after every input) and fails on the first difference.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+
+import pytest
+
+ninjask = pytest.importorskip("ninjask")
+
+from ninjask.paths import ENGINE_ROOT, SHOWDOWN_DIR  # noqa: E402
+from ninjask.refsim import RefSim  # noqa: E402
+
+FORMAT = "gen9championsvgc2026regmd"
+REPLAYS = ENGINE_ROOT / "tests" / "fixtures" / "areneon" / "replays"
+
+needs_showdown = pytest.mark.skipif(
+    not (SHOWDOWN_DIR / "dist").exists(),
+    reason="Pokémon Showdown not built (scripts/setup_showdown.sh)",
+)
+
+
+@pytest.fixture(scope="module")
+def world():
+    """check_reference.py read for Regulation M-D, a reference simulator and the engine's dex."""
+    saved = os.environ.get("NINJASK_FORMAT")
+    os.environ["NINJASK_FORMAT"] = FORMAT
+    try:
+        path = ENGINE_ROOT / "scripts" / "check_reference.py"
+        spec = importlib.util.spec_from_file_location("check_reference_md_replay", path)
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        if saved is None:
+            del os.environ["NINJASK_FORMAT"]
+        else:
+            os.environ["NINJASK_FORMAT"] = saved
+    sim = RefSim()
+    yield module, sim, ninjask.dex(FORMAT)
+    sim.close()
+
+
+class _Script:
+    """Stands in for the `random.Random` of `check_reference.play`: each player's recorded choices, in the order they were sent.
+
+    `play` builds the legal choices of the request it answers just before it picks one, so the player is read there
+    (`module.joint_choices` and `module.team_preview_choices` are wrapped to note whose request it is).
+    """
+
+    def __init__(self, choices: list[dict]) -> None:
+        self.queues = {p: [c["choice"] for c in choices if c["player"] == p] for p in ("p1", "p2")}
+        self.side = ""
+        self.sent = 0
+
+    def note(self, request: dict) -> None:
+        self.side = request["side"]["id"]
+
+    def choice(self, options):
+        queue = self.queues[self.side]
+        assert queue, f"the recording has no choice left for {self.side} after {self.sent} sent"
+        self.sent += 1
+        return queue.pop(0)
+
+
+def replay(world, name: str) -> int:
+    module, sim, d = world
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert recording["format"] == FORMAT
+    script = _Script(recording["choices"])
+    joint, preview = module.joint_choices, module.team_preview_choices
+
+    def noting(real):
+        def wrapped(request, *args, **kwargs):
+            script.note(request)
+            return real(request, *args, **kwargs)
+
+        return wrapped
+
+    module.joint_choices, module.team_preview_choices = noting(joint), noting(preview)
+    try:
+        module.play(sim, d, recording["seed"], recording["teams"]["p1"], recording["teams"]["p2"], script, False)
+    finally:
+        module.joint_choices, module.team_preview_choices = joint, preview
+    assert not any(script.queues.values()), f"recorded choices were not used: {script.queues}"
+    return script.sent
+
+
+@needs_showdown
+def test_b189_agrees_with_showdown_after_every_input(world):
+    """The battle in which a Flareon in the sun burns a Umbreon down with Flamethrower on turn 8."""
+    assert replay(world, "b189") == 33
