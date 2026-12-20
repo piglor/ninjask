@@ -469,9 +469,11 @@ impl Battle {
         }
     }
 
-    /// Baton Pass leaves `noCopy` volatiles behind: Salt Cure, Stockpile.
+    /// Baton Pass leaves `noCopy` volatiles behind: Salt Cure, Stockpile, and Flash Fire's
+    /// (its condition is `noCopy`, and the Champions mod inherits that).
     pub(crate) fn remove_no_copy_volatiles(v: &mut crate::state::Volatiles) {
         v.salt_cure = false;
+        v.flash_fire = false;
         v.smack_down = false;
         v.stockpile = 0;
         v.stockpile_def = 0;
