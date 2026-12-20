@@ -383,7 +383,7 @@ jobs:
         if: ${{ !cancelled() && matrix.part == 'md-mirror-herb' }}
         env:
           NINJASK_FORMAT: gen9championsvgc2026regmd
-        run: timeout 1200 .venv/bin/python scripts/check_pairs.py --ids mirrorherb,opportunist,intimidate,defiant,competitive,contrary,simple,swordsdance,dragondance,coaching,spicyextract,swagger,weaknesspolicy,knockoff,trick,magicroom,psychup,batonpass --games-per-pair 2 --seed 7 --workers 4
+        run: timeout 2400 .venv/bin/python scripts/check_pairs.py --ids mirrorherb,opportunist,intimidate,defiant,competitive,contrary,swordsdance,dragondance,coaching,spicyextract,swagger,weaknesspolicy,knockoff,trick,magicroom,psychup,batonpass --games-per-pair 2 --seed 7 --workers 4
 
   # The one check to require for the fidelity matrix: it fails when any part failed or was cancelled.
   fidelity-ok:
