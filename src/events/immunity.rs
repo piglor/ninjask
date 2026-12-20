@@ -302,7 +302,12 @@ impl Battle {
                             .type_id("Grass")
                             .is_some_and(|g| self.has_type_of(t, g));
                         let blocks = grass && src != t && effect != EffectRef::Yawn;
-                        if blocks && status_move && !self.active_move.synchronizing {
+                        // `effect.effectType === 'Move' && !effect.secondaries`: a status move's own status, and
+                        // Baneful Bunker's poison (Showdown passes it the active move; the secondaries of the other
+                        // moves that set a status from a handler, Burning Jealousy's, keep the line out).
+                        let plain_move = status_move
+                            || matches!(effect, EffectRef::Move(m) if self.dex.mv(m).id == "banefulbunker");
+                        if blocks && plain_move && !self.active_move.synchronizing {
                             let hi = self.ident(holder);
                             log_line!(self, "|-block|{ti}|ability: Flower Veil|[of] {hi}");
                         }
