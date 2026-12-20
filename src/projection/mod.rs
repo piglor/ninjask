@@ -20,6 +20,18 @@ pub(crate) fn mref_id(r: MonRef) -> String {
     format!("p{}:{}", r.0 + 1, r.1)
 }
 
+/// Opportunist's or Mirror Herb's boosts as `[stat, n]` pairs, in the order Showdown first saw
+/// each stat (`Object.entries` of its table).
+fn seen_boosts(mb: &MoveBoosts) -> Value {
+    Value::Array(
+        mb.order
+            .iter()
+            .filter(|&&i| mb.vals[i as usize] != 0)
+            .map(|&i| json!([Boost::ALL[i as usize].id(), mb.vals[i as usize]]))
+            .collect(),
+    )
+}
+
 /// The Pokémon `mref_id` names.
 pub(crate) fn parse_mref(v: &Value) -> Option<MonRef> {
     let (side, pos) = v.as_str()?.strip_prefix('p')?.split_once(':')?;
@@ -236,13 +248,15 @@ impl Battle {
                         }
                         // Opportunist's boosts, in the order Showdown first saw each stat.
                         if let Some(mb) = &m.ability_state.opp_boosts {
-                            let seen: Vec<Value> = mb
-                                .order
-                                .iter()
-                                .filter(|&&i| mb.vals[i as usize] != 0)
-                                .map(|&i| json!([Boost::ALL[i as usize].id(), mb.vals[i as usize]]))
-                                .collect();
-                            ability_state.insert("oppBoosts".into(), Value::Array(seen));
+                            ability_state.insert("oppBoosts".into(), seen_boosts(mb));
+                        }
+                        // Mirror Herb's `ready`, and its boosts as `oppBoosts` are.
+                        let mut item_state = Map::new();
+                        if m.item_state.ready() {
+                            item_state.insert("ready".into(), json!(true));
+                        }
+                        if let Some(mb) = &m.item_state.boosts {
+                            item_state.insert("mirrorBoosts".into(), seen_boosts(mb));
                         }
                         let p = &m.points;
                         let mut out = json!({
@@ -272,7 +286,7 @@ impl Battle {
                             "syrupTriggered": m.syrup_triggered,
                             "ateBerry": m.ate_berry,
                             "timesAttacked": m.times_attacked,
-                            "itemState": {},
+                            "itemState": Value::Object(item_state),
                             "ability": self.dex.ability(m.ability).id,
                             "baseAbility": self.dex.ability(m.base_ability).id,
                             "abilityState": Value::Object(ability_state),

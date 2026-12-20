@@ -930,7 +930,7 @@ impl Battle {
         }
         if self.item_kind(t) == Some(crate::kinds::ItemKind::AirBalloon) {
             log_line!(self, "|-enditem|{ti}|Air Balloon");
-            self.mon_mut(t).item = None;
+            self.mon_mut(t).set_item(None);
             self.run_after_use_item(t);
         }
     }

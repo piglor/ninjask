@@ -399,6 +399,7 @@ impl Battle {
         }
         self.event_sort(Event::AfterBoost, t, source, &[]);
         self.opportunist_on_foe_after_boost(t, &b, &present, order, effect);
+        self.mirror_herb_on_foe_after_boost(t, &b, &present, order, effect);
         // AfterBoost: Rattled reacts to Intimidate when `boost.atk` is truthy:
         // the table after capping and TryBoost, so an Attack drop capped to 0
         // (already at -6) or removed does not trigger it.

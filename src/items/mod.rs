@@ -71,6 +71,8 @@ impl Battle {
     pub(crate) fn consume_item(&mut self, r: MonRef, berry: bool) {
         let m = self.mon_mut(r);
         m.last_item = m.item.take();
+        // `clearEffectState(this.itemState)`.
+        m.item_state = crate::state::ItemState::default();
         m.used_item_this_turn = true;
         if berry {
             m.ate_berry = true;
@@ -109,6 +111,14 @@ impl Battle {
                 b[stat as usize] = 1;
                 let item = self.mon(r).item.unwrap();
                 self.boost(r, &b, Some(r), EffectRef::Item(item), false, false);
+            }
+            // Mirror Herb's `onUse`: `boost(itemState.boosts, holder)`, its source the event's (the
+            // `useItem` caller's target), while the herb is still held.
+            ItemKind::MirrorHerb => {
+                if let Some(mb) = self.mon(r).item_state.boosts {
+                    let item = self.mon(r).item.unwrap();
+                    self.boost_listed(r, &mb, source, EffectRef::Item(item), false, false);
+                }
             }
             ItemKind::WhiteHerb => {
                 for b in self.mon_mut(r).boosts.iter_mut() {
@@ -194,6 +204,14 @@ impl Battle {
         }
     }
 
+    /// The item's `onEnd` when its holder switches out or faints (`singleEvent('End')`, which
+    /// skips an item its holder ignores): Mirror Herb forgets the boosts it was holding.
+    pub(crate) fn item_on_end(&mut self, r: MonRef) {
+        if self.item_kind(r) == Some(ItemKind::MirrorHerb) {
+            self.mon_mut(r).item_state.boosts = None;
+        }
+    }
+
     /// White Herb's `onStart` from `setItem`, which runs on a holder that
     /// ignores its item: it uses the herb up (`useItem` doesn't check),
     /// though its `onUse` (the boosts reset) is skipped.
@@ -216,29 +234,41 @@ impl Battle {
         }
     }
 
-    /// `AfterMega`: White Herb's and Opportunist's `onAnyAfterMega` on every
-    /// active holder, fastest first (an ability before an item).
-    pub(crate) fn white_herbs_any(&mut self) {
+    /// `runEvent('AfterMega', mega)`: White Herb's, Mirror Herb's and Opportunist's
+    /// `onAnyAfterMega` on every active holder, fastest first (an ability before an item).
+    pub(crate) fn after_mega_any(&mut self, mega: MonRef) {
         use crate::abilities::{compare_mod, ModHandler};
-        let mut hs: Small<(MonRef, bool, ModHandler)> = Small::new();
+        #[derive(Clone, Copy)]
+        enum H {
+            Opportunist,
+            WhiteHerb,
+            MirrorHerb,
+        }
+        let mut hs: Small<(MonRef, H, ModHandler)> = Small::new();
         for r in self.all_active() {
             if self.raw_ability_kind(r) == crate::kinds::AbilityKind::Opportunist {
-                hs.push((r, false, ModHandler::new(0, self.mon(r).speed, 7)));
+                hs.push((r, H::Opportunist, ModHandler::new(0, self.mon(r).speed, 7)));
             }
-            // An ignored White Herb still sorts (checked when run).
-            if self.held_item_kind(r) == Some(ItemKind::WhiteHerb) {
-                hs.push((r, true, ModHandler::new(0, self.mon(r).speed, 8)));
+            // An ignored White Herb or Mirror Herb still sorts (checked when run).
+            match self.held_item_kind(r) {
+                Some(ItemKind::WhiteHerb) => {
+                    hs.push((r, H::WhiteHerb, ModHandler::new(0, self.mon(r).speed, 8)))
+                }
+                Some(ItemKind::MirrorHerb) => {
+                    hs.push((r, H::MirrorHerb, ModHandler::new(0, self.mon(r).speed, 8)))
+                }
+                _ => {}
             }
         }
         if hs.is_empty() {
             return;
         }
         self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.2, &b.2));
-        for &(r, item, _) in hs.iter() {
-            if item {
-                self.white_herb_check(r);
-            } else {
-                self.opportunist_release(r);
+        for &(r, h, _) in hs.iter() {
+            match h {
+                H::WhiteHerb => self.white_herb_check(r),
+                H::MirrorHerb => self.mirror_herb_release(r, mega),
+                H::Opportunist => self.opportunist_release(r),
             }
         }
     }

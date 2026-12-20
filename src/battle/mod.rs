@@ -228,6 +228,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         toxic_stage: 0,
         boosts: [0; 7],
         item: set.item,
+        item_state: ItemState::default(),
         last_item: None,
         used_item_this_turn: false,
         ate_berry: false,
@@ -1332,8 +1333,8 @@ impl Battle {
             }
         }
         self.run_start(r);
-        // AfterMega: White Herb's onAnyAfterMega.
-        self.white_herbs_any();
+        // AfterMega: White Herb's, Mirror Herb's and Opportunist's onAnyAfterMega.
+        self.after_mega_any(r);
     }
 
     /// Winner as a player name, like Showdown's `battle.winner`.

@@ -1,9 +1,29 @@
-//! Stat boosts: `TryBoost`, Opportunist and boost messages.
+//! Stat boosts: `TryBoost`, Opportunist, Mirror Herb and boost messages.
 
 use crate::battle::{Battle, MonRef};
 use crate::dex::types::*;
 use crate::dex::Move;
-use crate::kinds::{AbilityKind, EffectRef, MoveKind};
+use crate::kinds::{AbilityKind, EffectRef, ItemKind, MoveKind};
+
+/// Opportunist's and Mirror Herb's `onFoeAfterBoost` loop: add the positive entries of a boost
+/// (`b` where `present`, walked in `order`) to `mb`, keeping its order the order Showdown first
+/// saw each stat (an object's insertion order).
+fn add_positive_boosts(mb: &mut MoveBoosts, b: &Boosts, present: &[bool; 7], order: &[u8; 7]) {
+    for &i in order {
+        let i = i as usize;
+        if present[i] && b[i] > 0 {
+            if mb.vals[i] == 0 {
+                let listed = mb.vals.iter().filter(|&&v| v != 0).count();
+                let mut ord = mb.order.to_vec();
+                let pos = ord.iter().position(|&x| x as usize == i).unwrap_or(0);
+                ord.remove(pos);
+                ord.insert(listed, i as u8);
+                mb.order.copy_from_slice(&ord);
+            }
+            mb.vals[i] += b[i];
+        }
+    }
+}
 
 impl Battle {
     /// ChangeBoost: Simple doubles every change.
@@ -41,12 +61,7 @@ impl Battle {
         order: &[u8; 7],
         effect: EffectRef,
     ) {
-        let skip = match effect {
-            EffectRef::Ability(a) => self.dex.ability(a).id == "opportunist",
-            EffectRef::Item(i) => self.dex.item(i).id == "mirrorherb",
-            _ => false,
-        };
-        if skip {
+        if self.copied_boost_effect(effect) {
             return;
         }
         let foe = 1 - t.0;
@@ -62,22 +77,66 @@ impl Battle {
                 continue;
             }
             let mut mb = self.mon(h).ability_state.opp_boosts.unwrap_or_default();
-            for &i in order {
-                let i = i as usize;
-                if present[i] && b[i] > 0 {
-                    if mb.vals[i] == 0 {
-                        let listed = mb.vals.iter().filter(|&&v| v != 0).count();
-                        let mut ord = mb.order.to_vec();
-                        let pos = ord.iter().position(|&x| x as usize == i).unwrap_or(0);
-                        ord.remove(pos);
-                        ord.insert(listed, i as u8);
-                        mb.order.copy_from_slice(&ord);
-                    }
-                    mb.vals[i] += b[i];
-                }
-            }
+            add_positive_boosts(&mut mb, b, present, order);
             self.mon_mut(h).ability_state.opp_boosts = Some(mb);
         }
+    }
+
+    /// Whether a boost's effect is Opportunist or Mirror Herb, whose boosts neither copies.
+    fn copied_boost_effect(&self, effect: EffectRef) -> bool {
+        match effect {
+            EffectRef::Ability(a) => self.dex.ability(a).id == "opportunist",
+            EffectRef::Item(i) => self.dex.item(i).id == "mirrorherb",
+            _ => false,
+        }
+    }
+
+    /// Mirror Herb's `onFoeAfterBoost`, from the `AfterBoost` event on `t`: each foe that holds
+    /// it keeps the positive boosts in its item state, like Opportunist, unless Opportunist or
+    /// Mirror Herb caused them; any positive one makes it `ready`. `runEvent` skips an item its
+    /// holder ignores (Klutz, Magic Room).
+    pub(crate) fn mirror_herb_on_foe_after_boost(
+        &mut self,
+        t: MonRef,
+        b: &Boosts,
+        present: &[bool; 7],
+        order: &[u8; 7],
+        effect: EffectRef,
+    ) {
+        if self.copied_boost_effect(effect) {
+            return;
+        }
+        let foe = 1 - t.0;
+        for slot in 0..self.sides[foe].n_active {
+            let Some(h) = self.active(foe, slot) else {
+                continue;
+            };
+            // `foes()` lists the Pokémon with HP left (a faint is announced later).
+            if self.mon(h).fainted
+                || self.mon(h).hp == 0
+                || self.item_kind(h) != Some(ItemKind::MirrorHerb)
+            {
+                continue;
+            }
+            let mut mb = self.mon(h).item_state.boosts.unwrap_or_default();
+            add_positive_boosts(&mut mb, b, present, order);
+            self.mon_mut(h).item_state.boosts = Some(mb);
+        }
+    }
+
+    /// Mirror Herb's `onAnySwitchIn`, `onAnyAfterMove`, `onAnyAfterMega` and `onResidual`: once
+    /// `ready`, `useItem()`, whose `onUse` copies the boosts. `source` is the event's target
+    /// (the move's user, the Mega; the holder itself under `fieldEvent`: switch-in and the end of
+    /// the turn), which `useItem` makes the boost's source. Every one of these handlers is skipped
+    /// for an item its holder ignores (`runEvent`, or `singleEvent` under `fieldEvent`).
+    pub(crate) fn mirror_herb_release(&mut self, h: MonRef, source: MonRef) {
+        if self.mon(h).fainted
+            || self.item_kind(h) != Some(ItemKind::MirrorHerb)
+            || !self.mon(h).item_state.ready()
+        {
+            return;
+        }
+        self.use_item_from(h, Some(source));
     }
 
     /// Opportunist's `onAnySwitchIn`, `onAnyAfterMove`, `onAnyAfterMega` and

@@ -166,7 +166,7 @@ impl Battle {
                     if self.item_kind(t) == Some(ItemKind::AirBalloon) {
                         let ti = self.ident(t);
                         log_line!(self, "|-enditem|{ti}|Air Balloon");
-                        self.mon_mut(t).item = None;
+                        self.mon_mut(t).set_item(None);
                         self.run_after_use_item(t);
                     }
                 }

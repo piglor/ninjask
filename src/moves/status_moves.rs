@@ -385,7 +385,7 @@ impl Battle {
         let (si, ti) = (self.ident(src), self.ident(t));
         log_line!(self, "|-activate|{si}|move: Trick|[of] {ti}");
         for (who, gets, lost) in [(t, mine, yours), (src, yours, mine)] {
-            self.mon_mut(who).item = gets;
+            self.mon_mut(who).set_item(gets);
             let wi = self.ident(who);
             match gets {
                 Some(i) => {
@@ -594,7 +594,7 @@ impl Battle {
                     Some(item) => {
                         self.after_use_item(t);
                         if self.item_removable(t) {
-                            self.mon_mut(t).item = None;
+                            self.mon_mut(t).set_item(None);
                             let name = self.dex.item(item).name.clone();
                             log_line!(
                                 self,
@@ -1268,7 +1268,7 @@ impl Battle {
         let name = self.dex.item(item).name.clone();
         log_line!(self, "|-item|{ti}|{name}|[from] move: Recycle");
         // setItem: the item's Start.
-        self.mon_mut(t).item = Some(item);
+        self.mon_mut(t).set_item(Some(item));
         self.item_on_start(t);
         true
     }
@@ -1539,8 +1539,8 @@ impl Battle {
         if !self.item_receivable(src, item) || s.hp == 0 || !s.is_active {
             return;
         }
-        self.mon_mut(t).item = None;
-        self.mon_mut(src).item = Some(item);
+        self.mon_mut(t).set_item(None);
+        self.mon_mut(src).set_item(Some(item));
         // setItem: the item's Start (Air Balloon, seeds), then the messages.
         self.item_on_start(src);
         let (si, ti) = (self.ident(src), self.ident(t));

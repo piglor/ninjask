@@ -9,6 +9,7 @@ and Intimidate, and the random choices switch, so the lock, the status, the boos
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import random
 
@@ -279,3 +280,47 @@ def test_mirror_herb_taken_flung_ignored_or_copied_by_other_means(world):
         ]
     )
     assert divergences(world, mine, theirs, "mirrorherb-removal") == []
+
+
+@needs_showdown
+def test_import_restores_a_ready_mirror_herb_and_its_boosts_in_order(world):
+    """A ready Mirror Herb is used up before any request, so this position is made from a real one: the pending
+    boosts are written into its projection's item state, and the first move's AfterMove uses the herb."""
+    from ninjask.refsim import Battle
+    from ninjask.verify import restore_diff
+
+    _, sim, d, _ = world
+    guard = ["protect", "moonblast"]
+    mine = "]".join(
+        [
+            build(world, "garchomp", ["protect", "earthquake"], item="mirrorherb"),
+            build(world, "gardevoir", guard),
+            build(world, "sylveon", guard),
+            build(world, "hatterene", guard),
+        ]
+    )
+    theirs = "]".join(
+        [build(world, "whimsicott", guard), build(world, "milotic", guard), build(world, "primarina", guard), build(world, "sinistcha", guard)]
+    )
+    battle = Battle(sim, FORMAT, seed_from_int(1, "mirror-restore"), ("A", mine), ("B", theirs))
+    battle.start()
+    battle.choose("p1", "team 1234")
+    battle.choose("p2", "team 1234")
+    state = battle.state()
+    battle.close()
+    holder = state["sides"][0]["pokemon"][0]
+    assert holder["item"] == "mirrorherb" and holder["itemState"] == {}, holder
+    holder["itemState"] = {"ready": True, "mirrorBoosts": [["spe", 2], ["atk", 1]]}
+    eng = ninjask.Battle.from_projection(d, json.dumps(state), 7)
+    assert restore_diff(state, json.loads(eng.projection())) == []
+    eng.set_logging(True)
+    eng.choose("p1", "move 1, move 1")
+    eng.choose("p2", "move 1, move 1")
+    log = [line for line in eng.log("omniscient", 0) if "Mirror Herb" in line]
+    assert log[:3] == [
+        "|-enditem|p1a: Garchomp|Mirror Herb",
+        "|-boost|p1a: Garchomp|spe|2|[from] item: Mirror Herb",
+        "|-boost|p1a: Garchomp|atk|1|[from] item: Mirror Herb",
+    ], log
+    after = json.loads(eng.projection())["sides"][0]["pokemon"][0]
+    assert after["item"] is None and after["itemState"] == {} and after["boosts"]["spe"] == 2, after

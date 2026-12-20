@@ -333,6 +333,24 @@ pub struct AbilityState {
     pub fallen: Option<u8>,
 }
 
+/// Showdown's `itemState` fields. A new one when the Pokémon switches in or its item changes
+/// (`set_item`); the item's `onEnd` clears it when it switches out or faints.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct ItemState {
+    /// Mirror Herb (`boosts`): the foes' positive boosts it will copy, in the order Showdown first
+    /// saw each stat. The table exists, maybe empty, after any foe's boost it heard; Showdown's
+    /// `ready` is a nonzero entry in it.
+    pub boosts: Option<crate::dex::types::MoveBoosts>,
+}
+
+impl ItemState {
+    /// Mirror Herb's `ready`: it heard a foe's positive boost.
+    pub fn ready(&self) -> bool {
+        self.boosts
+            .is_some_and(|mb| mb.vals.iter().any(|&v| v != 0))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Mon {
     // Identity and stats
@@ -383,7 +401,10 @@ pub struct Mon {
     pub hurt_this_turn: Option<u16>,
 
     // Item
+    /// The held item. Set it with `set_item`, which starts a new `item_state` as Showdown's
+    /// `setItem`, `takeItem` and `useItem` do.
     pub item: Option<ItemId>,
+    pub item_state: ItemState,
     /// The last item held before it was used, eaten or popped.
     pub last_item: Option<ItemId>,
     pub used_item_this_turn: bool,
@@ -507,5 +528,11 @@ pub struct Attacker {
 impl Mon {
     pub fn has_type(&self, t: TypeId) -> bool {
         self.types[0] == t || self.types[1] == t
+    }
+
+    /// The held item changes (`setItem`, `takeItem`): a new `itemState`.
+    pub fn set_item(&mut self, item: Option<ItemId>) {
+        self.item = item;
+        self.item_state = ItemState::default();
     }
 }

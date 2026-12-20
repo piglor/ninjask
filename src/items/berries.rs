@@ -303,7 +303,7 @@ impl Battle {
         if self.mon(r).hp == 0 || !self.mon(r).is_active {
             return;
         }
-        self.mon_mut(r).item = Some(item);
+        self.mon_mut(r).set_item(Some(item));
         self.item_on_start(r);
     }
 
@@ -320,7 +320,7 @@ impl Battle {
             return;
         }
         let m = self.mon_mut(r);
-        m.item = Some(berry);
+        m.set_item(Some(berry));
         m.last_item = None;
         let ri = self.ident(r);
         let name = self.dex.item(berry).name.clone();
