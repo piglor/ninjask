@@ -153,3 +153,129 @@ def test_the_new_mega_stones_mega_evolve_their_holders(world):
         sets.append(heatran)
     sets.append(build(world, "garchomp", ["earthquake", "rockslide", "dragonclaw", "protect"]))
     assert divergences(world, "]".join(sets[:4]), opponents(world), "stones") == []
+
+
+# Mirror Herb: its holder copies the positive stat changes of its foes (summed over every boost it sees) and uses
+# itself up at the next AfterMove, AfterMega, switch-in or end of turn. The other side raises its stats in every way
+# the format has: setup moves, moves that raise a foe (Spicy Extract, Swagger, Flatter), abilities (Defiant,
+# Competitive and Contrary against Intimidate, Speed Boost, Moody, Opportunist), items (Weakness Policy, Adrenaline
+# Orb) and Commander-free doubles boosts (Coaching raises both allies at once).
+
+
+def _ability(world, ability: str) -> str:
+    """`ability` when the engine supports it, else no ability (the team still plays)."""
+    _, _, d, _ = world
+    return ability if ability in d.supported_abilities() else "noability"
+
+
+def boosters(world) -> str:
+    """Four Pokémon that raise their own stats and their ally's, two at a time when they can."""
+    return "]".join(
+        [
+            build(world, "garchomp", ["swordsdance", "earthquake", "rockslide", "protect"]),
+            build(world, "volcarona", ["quiverdance", "fierydance", "bugbuzz", "protect"]),
+            build(world, "dragonite", ["dragondance", "extremespeed", "coaching", "protect"]),
+            build(world, "gardevoir", ["nastyplot", "calmmind", "moonblast", "protect"]),
+        ]
+    )
+
+
+@needs_showdown
+def test_mirror_herb_copies_the_raises_of_the_foes_once(world):
+    mine = "]".join(
+        [
+            build(world, "kingambit", ["ironhead", "suckerpunch", "swordsdance", "protect"], item="mirrorherb"),
+            build(world, "hydreigon", ["darkpulse", "dracometeor", "nastyplot", "protect"], item="mirrorherb"),
+            build(world, "incineroar", ["flareblitz", "darkestlariat", "fakeout", "protect"], item="mirrorherb"),
+            build(world, "gengar", ["shadowball", "sludgebomb", "thunderbolt", "protect"], item="mirrorherb"),
+        ]
+    )
+    assert divergences(world, mine, boosters(world), "mirrorherb") == []
+
+
+@needs_showdown
+def test_mirror_herb_and_opportunist_do_not_copy_each_other(world):
+    opportunist = _ability(world, "opportunist")
+    mine = "]".join(
+        [
+            build(world, "espathra", ["storedpower", "dazzlinggleam", "calmmind", "protect"], "mirrorherb", opportunist),
+            build(world, "garchomp", ["swordsdance", "earthquake", "rockslide", "protect"], item="mirrorherb"),
+            build(world, "dragonite", ["dragondance", "extremespeed", "earthquake", "protect"], ability=opportunist),
+            build(world, "gardevoir", ["nastyplot", "moonblast", "psychic", "protect"], item="mirrorherb"),
+        ]
+    )
+    theirs = "]".join(
+        [
+            build(world, "espathra", ["storedpower", "dazzlinggleam", "nastyplot", "protect"], "mirrorherb", opportunist),
+            build(world, "kingambit", ["swordsdance", "ironhead", "suckerpunch", "protect"], item="mirrorherb"),
+            build(world, "volcarona", ["quiverdance", "fierydance", "bugbuzz", "protect"], ability=opportunist),
+            build(world, "hydreigon", ["nastyplot", "darkpulse", "dracometeor", "protect"], item="mirrorherb"),
+        ]
+    )
+    assert divergences(world, mine, theirs, "mirrorherb-opportunist") == []
+
+
+@needs_showdown
+def test_mirror_herb_copies_raises_from_abilities_items_and_moves_on_a_foe(world):
+    intimidate = _ability(world, "intimidate")
+    mine = "]".join(
+        [
+            build(world, "incineroar", ["fakeout", "flareblitz", "partingshot", "swagger"], "mirrorherb", intimidate),
+            build(world, "gyarados", ["waterfall", "flatter", "icefang", "protect"], "mirrorherb", intimidate),
+            build(world, "sinistcha", ["spicyextract", "matchagotcha", "swagger", "protect"], item="mirrorherb"),
+            build(world, "hatterene", ["dazzlinggleam", "psychic", "flatter", "protect"], item="mirrorherb"),
+        ]
+    )
+    theirs = "]".join(
+        [
+            build(world, "kingambit", ["ironhead", "suckerpunch", "lowkick", "protect"], ability=_ability(world, "defiant")),
+            build(world, "milotic", ["scald", "icebeam", "hypnosis", "protect"], ability=_ability(world, "competitive")),
+            build(world, "malamar", ["superpower", "psychocut", "knockoff", "protect"], ability=_ability(world, "contrary")),
+            build(world, "garchomp", ["earthquake", "rockslide", "dragonclaw", "protect"], item="weaknesspolicy"),
+            build(world, "volcarona", ["fierydance", "bugbuzz", "gigadrain", "protect"], ability=_ability(world, "speedboost")),
+            build(world, "glalie", ["icebeam", "freezedry", "protect", "icywind"], "adrenalineorb", _ability(world, "moody")),
+        ]
+    )
+    assert divergences(world, mine, theirs, "mirrorherb-sources") == []
+
+
+@needs_showdown
+def test_mirror_herb_holders_with_simple_or_contrary_and_mega_evolution(world):
+    mine = "]".join(
+        [
+            build(world, "malamar", ["psychocut", "knockoff", "superpower", "protect"], "mirrorherb", _ability(world, "contrary")),
+            build(world, "oranguru", ["psychic", "foulplay", "nastyplot", "protect"], "mirrorherb", _ability(world, "simple")),
+            build(world, "garchomp", ["earthquake", "rockslide", "dragonclaw", "protect"], item="mirrorherb"),
+            build(world, "lucario", ["aurasphere", "flashcannon", "nastyplot", "protect"], item="lucarionite"),
+        ]
+    )
+    theirs = "]".join(
+        [
+            build(world, "charizard", ["dragondance", "flareblitz", "dragonclaw", "protect"], item="charizarditex"),
+            build(world, "dragonite", ["dragondance", "extremespeed", "coaching", "protect"]),
+            build(world, "gardevoir", ["calmmind", "moonblast", "psychic", "protect"], item="mirrorherb"),
+            build(world, "scizor", ["swordsdance", "bulletpunch", "uturn", "protect"], item="scizorite"),
+        ]
+    )
+    assert divergences(world, mine, theirs, "mirrorherb-simple-mega") == []
+
+
+@needs_showdown
+def test_mirror_herb_taken_flung_ignored_or_copied_by_other_means(world):
+    mine = "]".join(
+        [
+            build(world, "grimmsnarl", ["knockoff", "spiritbreak", "thunderwave", "fling"], item="mirrorherb"),
+            build(world, "hatterene", ["magicroom", "trick", "dazzlinggleam", "psychic"], item="mirrorherb"),
+            build(world, "lopunny", ["fakeout", "closecombat", "batonpass", "protect"], "mirrorherb", _ability(world, "klutz")),
+            build(world, "oranguru", ["psychup", "foulplay", "trick", "protect"], item="mirrorherb"),
+        ]
+    )
+    theirs = "]".join(
+        [
+            build(world, "garchomp", ["swordsdance", "earthquake", "rockslide", "protect"], item="mirrorherb"),
+            build(world, "volcarona", ["quiverdance", "fierydance", "bugbuzz", "protect"]),
+            build(world, "dragonite", ["dragondance", "extremespeed", "coaching", "haze"]),
+            build(world, "milotic", ["scald", "haze", "icebeam", "protect"], item="mirrorherb"),
+        ]
+    )
+    assert divergences(world, mine, theirs, "mirrorherb-removal") == []
