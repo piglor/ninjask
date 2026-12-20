@@ -735,6 +735,9 @@ impl Battle {
         v.apparent_types = None;
         // `noCopy`: Torment, and Syrup Bomb.
         v.torment = false;
+        // `noCopy`: `commanded` (a Dondozo with a Tatsugiri in its mouth) and `commanding`.
+        v.commanded = None;
+        v.commanding = false;
         v.syrup_bomb = None;
         v.syrup_bomb_duration = 0;
         Some((v, m.boosts))
