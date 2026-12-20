@@ -49,25 +49,47 @@ def world():
 
 
 class _Script:
-    """Stands in for the `random.Random` of `check_reference.play`: the recorded choices, in the order they were sent."""
+    """Stands in for the `random.Random` of `check_reference.play`: each player's recorded choices, in the order they were sent.
 
-    def __init__(self, choices: list[str]) -> None:
-        self.choices = list(choices)
+    `play` builds the legal choices of the request it answers just before it picks one, so the player is read there
+    (`module.joint_choices` and `module.team_preview_choices` are wrapped to note whose request it is).
+    """
+
+    def __init__(self, choices: list[dict]) -> None:
+        self.queues = {p: [c["choice"] for c in choices if c["player"] == p] for p in ("p1", "p2")}
+        self.side = ""
         self.sent = 0
 
+    def note(self, request: dict) -> None:
+        self.side = request["side"]["id"]
+
     def choice(self, options):
-        assert self.choices, f"the recording has no choice left after {self.sent}"
+        queue = self.queues[self.side]
+        assert queue, f"the recording has no choice left for {self.side} after {self.sent} sent"
         self.sent += 1
-        return self.choices.pop(0)
+        return queue.pop(0)
 
 
 def replay(world, name: str) -> int:
     module, sim, d = world
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert recording["format"] == FORMAT
-    script = _Script([c["choice"] for c in recording["choices"]])
-    module.play(sim, d, recording["seed"], recording["teams"]["p1"], recording["teams"]["p2"], script, False)
-    assert not script.choices, f"{len(script.choices)} recorded choices were not used"
+    script = _Script(recording["choices"])
+    joint, preview = module.joint_choices, module.team_preview_choices
+
+    def noting(real):
+        def wrapped(request, *args, **kwargs):
+            script.note(request)
+            return real(request, *args, **kwargs)
+
+        return wrapped
+
+    module.joint_choices, module.team_preview_choices = noting(joint), noting(preview)
+    try:
+        module.play(sim, d, recording["seed"], recording["teams"]["p1"], recording["teams"]["p2"], script, False)
+    finally:
+        module.joint_choices, module.team_preview_choices = joint, preview
+    assert not any(script.queues.values()), f"recorded choices were not used: {script.queues}"
     return script.sent
 
 
