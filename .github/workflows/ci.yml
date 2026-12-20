@@ -289,7 +289,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [reference, chaos-1, chaos-2, pairs, choices, md-items]
+        part: [reference, chaos-1, chaos-2, pairs, choices, md-items, md-mirror-herb]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -369,6 +369,21 @@ jobs:
         env:
           NINJASK_FORMAT: gen9championsvgc2026regmd
         run: timeout 2400 .venv/bin/python scripts/check_pairs.py --ids choiceband,choicespecs,assaultvest,flameorb,toxicorb,weaknesspolicy,adrenalineorb,trick,uturn,partingshot,intimidate,encore,knockoff,taunt --games-per-pair 4 --seed 7 --workers 4
+
+      # Mirror Herb on the M-D export: teams built around it, then pairs of it with the ways a foe's stats rise
+      # (setup moves, moves that raise a foe, abilities, items), Opportunist, and the moves that take, swap, throw
+      # or suppress an item or copy and clear boosts by other means.
+      - name: Reference mode, Mirror Herb (1000 games)
+        if: ${{ !cancelled() && matrix.part == 'md-mirror-herb' }}
+        env:
+          NINJASK_FORMAT: gen9championsvgc2026regmd
+        run: timeout 1500 .venv/bin/python scripts/check_reference.py --synthetic --require mirrorherb --games 1000 --workers 4 --show 40
+
+      - name: Pairs of Mirror Herb with the mechanics it meets
+        if: ${{ !cancelled() && matrix.part == 'md-mirror-herb' }}
+        env:
+          NINJASK_FORMAT: gen9championsvgc2026regmd
+        run: timeout 2400 .venv/bin/python scripts/check_pairs.py --ids mirrorherb,opportunist,intimidate,defiant,competitive,contrary,swordsdance,dragondance,coaching,spicyextract,swagger,weaknesspolicy,knockoff,trick,magicroom,psychup,batonpass --games-per-pair 2 --seed 7 --workers 4
 
   # The one check to require for the fidelity matrix: it fails when any part failed or was cancelled.
   fidelity-ok:

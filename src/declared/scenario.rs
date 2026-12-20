@@ -237,7 +237,7 @@ pub(super) fn restore_stages_and_item(
 ) {
     let m = b.mon_mut(r);
     if m.item != item {
-        m.item = item;
+        m.set_item(item);
     }
     let stages = c.boosts.as_array();
     for (i, s) in stages.iter().enumerate() {

@@ -19,10 +19,11 @@ impl Battle {
             return;
         }
         if !self.item_receivable(r, item) || self.mon(r).hp == 0 || !self.mon(r).is_active {
+            self.item_put_back(h);
             return;
         }
-        self.mon_mut(h).item = None;
-        self.mon_mut(r).item = Some(item);
+        self.mon_mut(h).set_item(None);
+        self.mon_mut(r).set_item(Some(item));
         self.item_on_start(r);
         let (hi, ri) = (self.ident(h), self.ident(r));
         let name = self.dex.item(item).name.clone();

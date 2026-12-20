@@ -61,6 +61,8 @@ pub enum ItemKind {
     /// Terrain seeds: +1 Def (Grassy, Electric) or SpD (Psychic, Misty) in their terrain.
     Seed(Terrain),
     WhiteHerb,
+    /// Copies the positive stat changes of its holder's foes, then is used up (`itemState.boosts`).
+    MirrorHerb,
     ChoiceScarf,
     /// Choice Band and Choice Specs: the Choice lock, with x1.5 Attack or Special Attack.
     ChoiceBand,
@@ -196,6 +198,7 @@ impl ItemKind {
             "psychicseed" => ItemKind::Seed(Terrain::Psychic),
             "mistyseed" => ItemKind::Seed(Terrain::Misty),
             "whiteherb" => ItemKind::WhiteHerb,
+            "mirrorherb" => ItemKind::MirrorHerb,
             "choicescarf" => ItemKind::ChoiceScarf,
             "choiceband" => ItemKind::ChoiceBand,
             "choicespecs" => ItemKind::ChoiceSpecs,

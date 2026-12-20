@@ -38,6 +38,8 @@ pub(crate) enum HandlerKind {
     /// the handlers were collected.
     StatusOrb(MonRef, Status, ItemId),
     WhiteHerb(MonRef),
+    /// Mirror Herb (order 29, subOrder 8), with the herb held when the handlers were collected.
+    MirrorHerb(MonRef, ItemId),
     SpeedBoost(MonRef),
     ThroatChop(MonRef),
     Taunt(MonRef),
@@ -436,6 +438,15 @@ impl Battle {
             Some(ItemKind::WhiteHerb) => Some((HandlerKind::WhiteHerb(r), 29, 8)),
             _ => None,
         };
+        // Mirror Herb's handler is collected even for a holder that ignores it (Klutz, Magic
+        // Room): `singleEvent` skips it when it runs.
+        let item = item.or_else(|| match self.held_item_kind(r) {
+            Some(ItemKind::MirrorHerb) => self
+                .mon(r)
+                .item
+                .map(|i| (HandlerKind::MirrorHerb(r, i), 29, 8)),
+            _ => None,
+        });
         // The slot conditions of the Pokémon's slot: Future Sight, Wish,
         // Revival Blessing, in the order they were added (Showdown walks
         // `side.slotConditions[position]` in insertion order).
@@ -635,6 +646,7 @@ impl Battle {
                 | HandlerKind::Leftovers(r)
                 | HandlerKind::StatusOrb(r, _, _)
                 | HandlerKind::WhiteHerb(r)
+                | HandlerKind::MirrorHerb(r, _)
                 | HandlerKind::SpeedBoost(r)
                 | HandlerKind::ThroatChop(r)
                 | HandlerKind::Taunt(r)
@@ -805,6 +817,13 @@ impl Battle {
             }
             HandlerKind::WhiteHerb(r) => {
                 self.white_herb_check(r);
+                false
+            }
+            // Not once another item replaced the herb (its state is gone).
+            HandlerKind::MirrorHerb(r, item) => {
+                if self.mon(r).item == Some(item) {
+                    self.mirror_herb_release(r, r);
+                }
                 false
             }
             HandlerKind::SpeedBoost(r) => {

@@ -389,7 +389,7 @@ impl Battle {
         }
         let item = self.mon(t).item.unwrap();
         let name = self.dex.item(item).name.clone();
-        self.mon_mut(t).item = None;
+        self.mon_mut(t).set_item(None);
         let ti = self.ident(t);
         let si = self.ident(src);
         log_line!(
@@ -699,7 +699,7 @@ impl Battle {
         if self.sticky_hold_on_take_item(t, Some(r), false) {
             return;
         }
-        self.mon_mut(t).item = None;
+        self.mon_mut(t).set_item(None);
         self.after_use_item(t);
         let (ti, ri) = (self.ident(t), self.ident(r));
         let name = self.dex.item(item).name.clone();
@@ -742,8 +742,9 @@ impl Battle {
     ///
     /// `runEvent('AfterMove')`: the user's volatiles' handlers
     /// (subOrder 2) in the order they were added, lockedmove's and Charge's;
-    /// then every White Herb's onAnyAfterMove (an item, 8), the user's side
-    /// first. By speed, equal ones drawn.
+    /// then every White Herb's and Mirror Herb's onAnyAfterMove (an item, 8)
+    /// and Opportunist's (an ability, 7), the user's side first. By speed,
+    /// equal ones drawn.
     /// `target` is runMove's: with neither it nor the user still active (a
     /// Copycat that called Memento), findEventHandlers collects nothing.
     pub(crate) fn run_after_move(&mut self, r: MonRef, move_id: MoveId, target: Option<MonRef>) {
@@ -764,6 +765,7 @@ impl Battle {
             LockedMove,
             Charge,
             WhiteHerb(MonRef),
+            MirrorHerb(MonRef),
             /// Opportunist's `onAnyAfterMove` (an ability, 7).
             Opportunist(MonRef),
         }
@@ -789,10 +791,16 @@ impl Battle {
             if self.raw_ability_kind(h) == AbilityKind::Opportunist {
                 hs.push((H::Opportunist(h), ModHandler::new(0, self.mon(h).speed, 7)));
             }
-            // An ignored White Herb (Magic Room, Klutz) still sorts; it is
-            // checked when run.
-            if self.held_item_kind(h) == Some(ItemKind::WhiteHerb) {
-                hs.push((H::WhiteHerb(h), ModHandler::new(0, self.mon(h).speed, 8)));
+            // An ignored White Herb or Mirror Herb (Magic Room, Klutz) still
+            // sorts; it is checked when run.
+            match self.held_item_kind(h) {
+                Some(ItemKind::WhiteHerb) => {
+                    hs.push((H::WhiteHerb(h), ModHandler::new(0, self.mon(h).speed, 8)))
+                }
+                Some(ItemKind::MirrorHerb) => {
+                    hs.push((H::MirrorHerb(h), ModHandler::new(0, self.mon(h).speed, 8)))
+                }
+                _ => {}
             }
         }
         if hs.is_empty() {
@@ -802,6 +810,8 @@ impl Battle {
         for &(h, _) in hs.iter() {
             match h {
                 H::WhiteHerb(h) => self.white_herb_check(h),
+                // The move's user is the event's target, `useItem`'s source.
+                H::MirrorHerb(h) => self.mirror_herb_release(h, r),
                 H::Opportunist(h) => self.opportunist_release(h),
                 H::LockedMove => {
                     let v = self.mon(r).vol;

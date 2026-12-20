@@ -12,6 +12,9 @@ enum SwitchInHandler {
     /// The item held when the handlers were collected (its state).
     Item(crate::dex::types::ItemId),
     WhiteHerb,
+    /// Mirror Herb's `onAnySwitchIn` (priority -3), with the herb held when the handlers were
+    /// collected (its state).
+    MirrorHerb(crate::dex::types::ItemId),
     /// Toxic Spikes on the switcher's side (a side condition: subOrder 4).
     ToxicSpikes,
     StealthRock,
@@ -147,7 +150,7 @@ impl Battle {
             }
         }
         // `onAnySwitchIn` handlers of every active Pokémon's ability and item (White Herb, priority
-        // -2; Opportunist, -3), from the dex.
+        // -2; Opportunist and Mirror Herb, -3), from the dex.
         for &r in &all {
             let key = self.mon(r).speed as i64 * 4 - rank(r);
             let m = self.mon(r);
@@ -156,10 +159,12 @@ impl Battle {
                     crate::dex::events::Event::SwitchIn,
                     crate::dex::events::Role::Any,
                 ) {
-                    let kind = if self.item_kind(r) == Some(ItemKind::WhiteHerb) {
-                        SwitchInHandler::WhiteHerb
-                    } else {
-                        SwitchInHandler::Inert
+                    let kind = match self.held_item_kind(r) {
+                        Some(ItemKind::WhiteHerb) if self.item_kind(r).is_some() => {
+                            SwitchInHandler::WhiteHerb
+                        }
+                        Some(ItemKind::MirrorHerb) => SwitchInHandler::MirrorHerb(item),
+                        _ => SwitchInHandler::Inert,
                     };
                     handlers.push((r, kind, priority, key, 8, 0));
                 }
@@ -217,6 +222,13 @@ impl Battle {
                     None => self.taken_item_on_switch_in(r, item),
                 },
                 SwitchInHandler::WhiteHerb => self.white_herb_check(r),
+                // fieldEvent skips a handler whose item state is gone (another item set), and
+                // runs it through `singleEvent` on the holder, `useItem`'s source.
+                SwitchInHandler::MirrorHerb(item) => {
+                    if self.mon(r).item == Some(item) {
+                        self.mirror_herb_release(r, r);
+                    }
+                }
                 SwitchInHandler::Opportunist => self.opportunist_release(r),
                 SwitchInHandler::Commander => self.commander_on_any_switch_in(r),
                 SwitchInHandler::ToxicSpikes => self.toxic_spikes_switch_in(r),
@@ -309,10 +321,11 @@ impl Battle {
                 }
                 self.sides[s].mons[o].skip_before_switch_out = false;
                 self.ability_switch_out((s, o));
-                // The ability's End (Flash Fire drops its boost).
+                // The ability's End (Flash Fire drops its boost), then the item's.
                 self.turn_state.called_back = true;
                 self.ability_on_end((s, o));
                 self.turn_state.called_back = false;
+                self.item_on_end((s, o));
             }
             // After BeforeSwitchOut's Update: the Pokémon is no longer active.
             self.attract_source_leaves((s, o));
@@ -394,6 +407,7 @@ impl Battle {
         }
         m.ability_state = AbilityState::default();
         m.ability_order = ability_order;
+        m.item_state = ItemState::default();
         m.switch_flag = false;
         m.moved_this_turn = false;
         if let Some((vol, boosts)) = carried {
@@ -525,6 +539,8 @@ impl Battle {
             if self.raw_ability_kind(r) == AbilityKind::Opportunist {
                 self.mon_mut(r).ability_state.opp_boosts = None;
             }
+            // Then the item's End.
+            self.item_on_end(r);
             self.clear_transform(r);
             self.revert_forme(r);
             self.clear_volatile_links(r);

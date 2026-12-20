@@ -86,6 +86,24 @@ pub(crate) fn projected_volatiles(dex: &Dex, vols: &Value) -> Volatiles {
     vol
 }
 
+/// Opportunist's or Mirror Herb's boosts from their `[stat, n]` pairs: the seen stats first, in
+/// that order, then the rest.
+fn seen_boosts(pairs: &[Value]) -> crate::dex::types::MoveBoosts {
+    let mut mb = crate::dex::types::MoveBoosts::default();
+    let mut seen = Vec::new();
+    for p in pairs {
+        if let Some(b) = Boost::ALL.iter().find(|b| Some(b.id()) == p[0].as_str()) {
+            mb.vals[*b as usize] = p[1].as_i64().unwrap_or(0) as i8;
+            seen.push(*b as u8);
+        }
+    }
+    let rest: Vec<u8> = (0..7u8).filter(|i| !seen.contains(i)).collect();
+    for (k, i) in seen.iter().chain(rest.iter()).enumerate() {
+        mb.order[k] = *i;
+    }
+    mb
+}
+
 fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<Mon, String> {
     let species = dex
         .species_id(v["species"].as_str().unwrap_or(""))
@@ -308,6 +326,11 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
         toxic_stage: st["stage"].as_u64().unwrap_or(0) as u8,
         boosts,
         item,
+        item_state: ItemState {
+            boosts: v["itemState"]["mirrorBoosts"]
+                .as_array()
+                .map(|p| seen_boosts(p)),
+        },
         last_item: v["lastItem"]
             .as_str()
             .filter(|s| !s.is_empty())
@@ -334,22 +357,9 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
                 .and_then(|i| dex.item_id(i)),
             cud_counter: v["abilityState"]["counter"].as_i64().map(|c| c as i8),
             berry_weaken: v["abilityState"]["berryWeaken"].as_bool(),
-            opp_boosts: v["abilityState"]["oppBoosts"].as_array().map(|pairs| {
-                let mut mb = crate::dex::types::MoveBoosts::default();
-                let mut seen = Vec::new();
-                for p in pairs {
-                    if let Some(b) = Boost::ALL.iter().find(|b| Some(b.id()) == p[0].as_str()) {
-                        mb.vals[*b as usize] = p[1].as_i64().unwrap_or(0) as i8;
-                        seen.push(*b as u8);
-                    }
-                }
-                // The seen stats first, in that order, then the rest.
-                let rest: Vec<u8> = (0..7u8).filter(|i| !seen.contains(i)).collect();
-                for (k, i) in seen.iter().chain(rest.iter()).enumerate() {
-                    mb.order[k] = *i;
-                }
-                mb
-            }),
+            opp_boosts: v["abilityState"]["oppBoosts"]
+                .as_array()
+                .map(|p| seen_boosts(p)),
             fallen: v["abilityState"]["fallen"].as_u64().map(|x| x as u8),
         },
         // The rank among the active Pokémon stands in for effectOrder.
