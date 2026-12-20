@@ -700,6 +700,7 @@ impl Battle {
             crate::kinds::EffectRef::Move(mv.idx),
             false,
             true,
+            true,
         ) {
             Some(StatusHandler::Own | StatusHandler::Terrain) => {
                 self.fail_move(t);

@@ -185,7 +185,7 @@ pub(super) fn declare_status(b: &mut Battle, r: MonRef, id: &str) -> Result<(), 
             "the engine does not take that status",
         ));
     }
-    if b.run_set_status(r, st, r, EffectRef::Other, false, false)
+    if b.run_set_status(r, st, r, EffectRef::Other, false, false, false)
         .is_some()
     {
         return Err(Abstain::new(

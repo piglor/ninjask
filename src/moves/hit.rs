@@ -154,7 +154,7 @@ impl Battle {
             }
             ProtectKind::BanefulBunker => {
                 let effect = move_ref(self, "banefulbunker");
-                self.try_set_status(src, Status::Psn, t, effect, false);
+                self.try_set_status_as(src, Status::Psn, t, effect, false, true);
             }
             ProtectKind::KingsShield | ProtectKind::Obstruct => {
                 let mut b = [0i8; 7];

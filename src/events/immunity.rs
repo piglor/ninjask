@@ -280,6 +280,7 @@ impl Battle {
     /// returns that one. `status_move`: the status is the move's own effect
     /// (Thunder Wave), which announces most blocks; `rest`: Rest's own
     /// `setStatus` (a move without `status` or secondaries).
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn run_set_status(
         &mut self,
         t: MonRef,
@@ -287,17 +288,17 @@ impl Battle {
         src: MonRef,
         effect: EffectRef,
         status_move: bool,
+        plain_move: bool,
         rest: bool,
     ) -> Option<StatusHandler> {
         let order = self.set_status_order(t, src);
         let ti = self.ident(t);
         // `effect.effectType === 'Move' && !effect.secondaries`, the test of Flower Veil, Safeguard and Electric Terrain
-        // (Synchronize's stand-in counts for Safeguard, which tests its id): a status move's own status, Rest, Baneful
-        // Bunker's poison. The effect of a secondary is the same move but has secondaries; `status_move` is the narrower
-        // `effect.status` of the abilities' own immunities and Misty Terrain.
-        let plain_move = status_move
-            || rest
-            || matches!(effect, EffectRef::Move(m) if self.dex.mv(m).secondaries.is_empty());
+        // (Synchronize's stand-in counts for Safeguard, which tests its id): the caller says it (`plain_move`: a status
+        // move's own status, Rest's, Baneful Bunker's poison, each cast with the move itself as the effect), because a
+        // secondary has the same move as its effect but the move has secondaries (Fling's are added when it is used).
+        // `status_move` is the narrower `effect.status` of the abilities' own immunities and Misty Terrain.
+        let plain_move = plain_move || status_move || rest;
         for h in order {
             let blocked = match h {
                 StatusHandler::Own => self.own_blocks_status(t, st, status_move),
