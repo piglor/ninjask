@@ -272,7 +272,7 @@ def test_baton_pass_does_not_hand_on_commanded(cr, capsys):
     """`commanded` is `noCopy`: the Pokémon that a commanded Dondozo Baton Passes to is not trapped by it, and the Tatsugiri
     stops commanding (Showdown and the engine are compared after every input, state projections included)."""
     dondozo = mon("Dondozo", "unaware", ("BatonPass", "Protect", "Earthquake", "Surf"))
-    script = [PREVIEW, PREVIEW, (PASS, r"move 1"), (PASS, r"switch 3"), IDLE_TURN]
+    script = [PREVIEW, PREVIEW, (PASS, r"move 1"), IDLE_TURN, (PASS, r"switch 3")]
     log = play(cr, mine(dondozo=dondozo), OPPONENTS, script, 3, capsys)
     assert ACTIVATION in log
     assert any(line.startswith("|move|p1b: Dondozo|Baton Pass") for line in log), log
