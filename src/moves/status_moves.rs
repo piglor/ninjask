@@ -379,6 +379,12 @@ impl Battle {
             || refused(self, t, mine)
             || refused(self, src, yours)
         {
+            // Each item `takeItem` took is put back with a cleared state.
+            for holder in [t, src] {
+                if self.mon(holder).item.is_some() && !stuck(self, holder) {
+                    self.item_put_back(holder);
+                }
+            }
             self.fail_move(src);
             return false;
         }
@@ -1537,6 +1543,7 @@ impl Battle {
         }
         let s = self.mon(src);
         if !self.item_receivable(src, item) || s.hp == 0 || !s.is_active {
+            self.item_put_back(t);
             return;
         }
         self.mon_mut(t).set_item(None);

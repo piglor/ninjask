@@ -268,7 +268,9 @@ def test_mirror_herb_taken_flung_ignored_or_copied_by_other_means(world):
             build(world, "grimmsnarl", ["knockoff", "spiritbreak", "thunderwave", "fling"], item="mirrorherb"),
             build(world, "hatterene", ["magicroom", "trick", "dazzlinggleam", "psychic"], item="mirrorherb"),
             build(world, "lopunny", ["fakeout", "closecombat", "batonpass", "protect"], "mirrorherb", _ability(world, "klutz")),
-            build(world, "oranguru", ["psychup", "foulplay", "trick", "protect"], item="mirrorherb"),
+            # A Trick that fails (the user's Mega Stone stays) still takes the target's herb and puts it back
+            # with a cleared state.
+            build(world, "metagross", ["trick", "psychup", "ironhead", "protect"], item="metagrossite"),
         ]
     )
     theirs = "]".join(

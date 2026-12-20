@@ -107,8 +107,9 @@ impl Battle {
             if !self.item_removable(t) {
                 continue;
             }
-            // setItem fails on a user that fainted: the target keeps the item.
+            // setItem fails on a user that fainted: the target keeps the item (put back).
             if self.mon(r).hp == 0 || !self.mon(r).is_active {
+                self.item_put_back(t);
                 continue;
             }
             self.mon_mut(t).set_item(None);

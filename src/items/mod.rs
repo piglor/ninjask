@@ -204,6 +204,13 @@ impl Battle {
         }
     }
 
+    /// `takeItem` took the item, then the move or ability that wanted it failed and put it back
+    /// without `setItem` (`target.item = yourItem.id`): the item is held again, its state cleared
+    /// (`clearEffectState`; its `onEnd` ran too).
+    pub(crate) fn item_put_back(&mut self, r: MonRef) {
+        self.mon_mut(r).item_state = crate::state::ItemState::default();
+    }
+
     /// The item's `onEnd` when its holder switches out or faints (`singleEvent('End')`, which
     /// skips an item its holder ignores): Mirror Herb forgets the boosts it was holding.
     pub(crate) fn item_on_end(&mut self, r: MonRef) {

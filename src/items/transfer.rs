@@ -19,6 +19,7 @@ impl Battle {
             return;
         }
         if !self.item_receivable(r, item) || self.mon(r).hp == 0 || !self.mon(r).is_active {
+            self.item_put_back(h);
             return;
         }
         self.mon_mut(h).set_item(None);
