@@ -44,6 +44,20 @@ impl Battle {
         effect: EffectRef,
         status_move: bool,
     ) -> bool {
+        self.try_set_status_as(t, st, src, effect, status_move, status_move)
+    }
+
+    /// `try_set_status` with `plain_move`: the effect is a Move without secondaries that is not a status move
+    /// (Baneful Bunker's poison), which the blocks that test `effect.secondaries` announce.
+    pub(crate) fn try_set_status_as(
+        &mut self,
+        t: MonRef,
+        st: Status,
+        src: MonRef,
+        effect: EffectRef,
+        status_move: bool,
+        plain_move: bool,
+    ) -> bool {
         let m = self.mon(t);
         if m.hp == 0 {
             return false;
@@ -85,7 +99,7 @@ impl Battle {
         // any acts, and the first to stop the status wins (Sweet Veil on a
         // faster ally before the target's Insomnia).
         if self
-            .run_set_status(t, st, src, effect, status_move, false)
+            .run_set_status(t, st, src, effect, status_move, plain_move, false)
             .is_some()
         {
             return false;
