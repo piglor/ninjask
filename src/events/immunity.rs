@@ -291,6 +291,13 @@ impl Battle {
     ) -> Option<StatusHandler> {
         let order = self.set_status_order(t, src);
         let ti = self.ident(t);
+        // `effect.effectType === 'Move' && !effect.secondaries`, the test of Flower Veil, Safeguard and Electric Terrain
+        // (Synchronize's stand-in counts for Safeguard, which tests its id): a status move's own status, Rest, Baneful
+        // Bunker's poison. The effect of a secondary is the same move but has secondaries; `status_move` is the narrower
+        // `effect.status` of the abilities' own immunities and Misty Terrain.
+        let plain_move = status_move
+            || rest
+            || matches!(effect, EffectRef::Move(m) if self.dex.mv(m).secondaries.is_empty());
         for h in order {
             let blocked = match h {
                 StatusHandler::Own => self.own_blocks_status(t, st, status_move),
@@ -302,11 +309,6 @@ impl Battle {
                             .type_id("Grass")
                             .is_some_and(|g| self.has_type_of(t, g));
                         let blocks = grass && src != t && effect != EffectRef::Yawn;
-                        // `effect.effectType === 'Move' && !effect.secondaries`: a status move's own status, and
-                        // Baneful Bunker's poison (Showdown passes it the active move; the secondaries of the other
-                        // moves that set a status from a handler, Burning Jealousy's, keep the line out).
-                        let plain_move = status_move
-                            || matches!(effect, EffectRef::Move(m) if self.dex.mv(m).id == "banefulbunker");
                         if blocks && plain_move && !self.active_move.synchronizing {
                             let hi = self.ident(holder);
                             log_line!(self, "|-block|{ti}|ability: Flower Veil|[of] {hi}");
@@ -332,14 +334,14 @@ impl Battle {
                     blocks
                 }
                 StatusHandler::Safeguard => {
-                    self.safeguard_on_set_status(t, src, effect, status_move)
+                    self.safeguard_on_set_status(t, src, effect, plain_move)
                 }
                 StatusHandler::Terrain => {
                     if !self.is_grounded(t) || self.semi_invulnerable(t) {
                         false
                     } else {
-                        // The terrains' onSetStatus also announce Yawn's sleep;
-                        // Electric Terrain announces any move without secondaries.
+                        // The terrains' onSetStatus also announce Yawn's sleep; Misty Terrain
+                        // announces a move with a `status`, Electric Terrain any move without secondaries.
                         let announce = status_move || effect == EffectRef::Yawn;
                         match self.field.terrain {
                             Some(Terrain::Misty) => {
@@ -349,7 +351,7 @@ impl Battle {
                                 true
                             }
                             Some(Terrain::Electric) if st == Status::Slp => {
-                                if announce || rest {
+                                if plain_move || effect == EffectRef::Yawn {
                                     log_line!(self, "|-activate|{ti}|move: Electric Terrain");
                                 }
                                 true

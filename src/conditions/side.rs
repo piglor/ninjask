@@ -188,7 +188,7 @@ impl Battle {
         t: MonRef,
         src: MonRef,
         effect: crate::kinds::EffectRef,
-        status_move: bool,
+        plain_move: bool,
     ) -> bool {
         use crate::kinds::EffectRef;
         if effect == EffectRef::Yawn
@@ -196,11 +196,8 @@ impl Battle {
         {
             return false;
         }
-        // Baneful Bunker's poison is cast with the move itself as the effect
-        // (a Move without secondaries), so it announces too.
-        let bunker =
-            matches!(effect, EffectRef::Move(m) if self.dex.ids.moves.baneful_bunker == Some(m));
-        if status_move || bunker {
+        // Synchronize's stand-in or a Move without secondaries (`plain_move`) announces.
+        if plain_move {
             let ti = self.ident(t);
             log_line!(self, "|-activate|{ti}|move: Safeguard");
         }
