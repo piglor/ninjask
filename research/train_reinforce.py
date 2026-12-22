@@ -14,7 +14,7 @@ Output: one JSON line per evaluation (games trained, win rate, its 95% Wilson in
 end, the share of wall-clock time spent in the engine, the interface (requests, JSON, legal choices,
 observations) and the agent (features, scores, updates).
 
-    python research/train_reinforce.py --pool pools/vgcpastes-regmc.txt --games 15000 --seed 0
+    python research/train_reinforce.py --pool tests/fixtures/areneon/teams.txt --games 15000 --seed 0
 """
 
 from __future__ import annotations

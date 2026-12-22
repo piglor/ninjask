@@ -138,7 +138,7 @@ cargo test --release --locked
 pytest -q
 cargo run --release --locked --example fingerprint -- data/derived/format/gen9championsvgc2026regmc.json tests/fixtures/regmc_teams.txt 2000
 python scripts/check_reference.py --synthetic --games 2000 --workers 4
-python scripts/check_reference.py --pool pools/vgcpastes-regmc.txt --games 400 --workers 4
+python scripts/check_reference.py --pool tests/fixtures/areneon/teams.txt --games 400 --workers 4
 python scripts/check_reference.py --synthetic --games 1000 --workers 4 --require ID1,ID2     # each changed entity
 for mix in chaos wide mixed; do for seed in 1 2; do
   python scripts/check_chaos.py --games 1500 --seed $seed --mix $mix --workers 4
