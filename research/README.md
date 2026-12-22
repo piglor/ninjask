@@ -2,8 +2,10 @@
 
 What can Ninjask gain by giving up parity with Showdown, and how much does
 a faster simulator speed up training? Measured on 4 November 2026 on one
-core of a 4-vCPU cloud VM (Xeon @ 2.8 GHz), on the 766 VGCPastes teams in
-`pools/`. Raw outputs are in `results/`; every script here reruns them.
+core of a 4-vCPU cloud VM (Xeon @ 2.8 GHz), on 766 real tournament teams from
+upstream's `pools/`, which this fork does not include (it holds no real teams). Raw outputs are in `results/`;
+every script here reruns them on a pool of packed teams you give it, for example
+`tests/fixtures/areneon/teams.txt`, so the numbers will differ.
 
 ## Summary
 
@@ -199,10 +201,10 @@ So, for training:
 ## Rerunning
 
 ```sh
-cargo run --release --features approx --example approx_frontier -- data/derived/format/gen9championsvgc2026regmc.json pools/vgcpastes-regmc.txt
-python research/python_loop_anatomy.py pools/vgcpastes-regmc.txt 400
-python research/python_loop_native.py pools/vgcpastes-regmc.txt 2000
-python research/train_reinforce.py --pool pools/vgcpastes-regmc.txt --games 4000 --eval-every 250 --eval-games 300 --opponent heuristic --seed 0
+cargo run --release --features approx --example approx_frontier -- data/derived/format/gen9championsvgc2026regmc.json tests/fixtures/areneon/teams.txt
+python research/python_loop_anatomy.py tests/fixtures/areneon/teams.txt 400
+python research/python_loop_native.py tests/fixtures/areneon/teams.txt 2000
+python research/train_reinforce.py --pool tests/fixtures/areneon/teams.txt --games 4000 --eval-every 250 --eval-games 300 --opponent heuristic --seed 0
 ```
 
 Training on the approximate engine needs a build with the feature

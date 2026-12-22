@@ -4,7 +4,7 @@ name: Parity at scale
 # (Actions > Parity at scale > Run workflow). Each shard runs on its own runner
 # and plays its own range of games (--first), so no game repeats; both pools
 # play every range, synthetic teams (every supported move, item and ability)
-# and the VGCPastes tournament teams in pools/. The summary job adds up every
+# and the synthetic fixture teams in tests/fixtures/areneon/teams.txt. The summary job adds up every
 # shard, writes a table to the run's summary page, and fails if any game
 # diverged or any shard is missing. The defaults play 200,000 games (50 shards of 2,000 per pool, on normal runners, each under 20 minutes).
 
@@ -25,12 +25,12 @@ on:
           - gen9championsvgc2026regmd
         default: gen9championsvgc2026regmc
       pools:
-        description: "Team pools to play (the VGCPastes pool holds Regulation M-C teams: play only synthetic for Regulation M-D)"
+        description: "Team pools to play (the fixture pool holds Regulation M-C teams: play only synthetic for Regulation M-D)"
         type: choice
         options:
           - both
           - synthetic
-          - vgcpastes
+          - fixture
         default: both
       seed:
         description: "Seed for teams and choices (empty: this run's id)"
@@ -64,8 +64,8 @@ jobs:
           echo "shards=$(python3 -c "import json, sys; print(json.dumps(list(range(int(sys.argv[1])))))" "$SHARDS")" >> "$GITHUB_OUTPUT"
           echo "games=$GAMES" >> "$GITHUB_OUTPUT"
           case "$POOLS" in
-            synthetic|vgcpastes) echo "pools=[\"$POOLS\"]" >> "$GITHUB_OUTPUT" ;;
-            *) echo 'pools=["synthetic","vgcpastes"]' >> "$GITHUB_OUTPUT" ;;
+            synthetic|fixture) echo "pools=[\"$POOLS\"]" >> "$GITHUB_OUTPUT" ;;
+            *) echo 'pools=["synthetic","fixture"]' >> "$GITHUB_OUTPUT" ;;
           esac
           echo "seed=$seed" >> "$GITHUB_OUTPUT"
           echo "Planned $SHARDS shards x pools ($POOLS) x $GAMES games, seed $seed" >> "$GITHUB_STEP_SUMMARY"
@@ -119,7 +119,7 @@ jobs:
           SEED: ${{ needs.plan.outputs.seed }}
         run: |
           first=$(( SHARD * GAMES ))
-          if [ "$POOL" = synthetic ]; then teams=(--synthetic); else teams=(--pool pools/vgcpastes-regmc.txt); fi
+          if [ "$POOL" = synthetic ]; then teams=(--synthetic); else teams=(--pool tests/fixtures/areneon/teams.txt); fi
           set +e
           .venv/bin/python scripts/check_reference.py "${teams[@]}" --games "$GAMES" --first "$first" --seed "$SEED" --workers "$(nproc)" --show 5 | tee out.txt
           code=${PIPESTATUS[0]}
