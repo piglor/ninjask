@@ -55,6 +55,10 @@ pub struct Combatant {
     pub status: Option<String>,
     pub hp: Option<u32>,
     pub mega: bool,
+    /// The ability in force (an engine id, `noability` for a suppressed one) where the set, or its Mega forme, gives another.
+    /// Only a `damage` query answers it; the other kinds abstain.
+    #[serde(default)]
+    pub ability: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]

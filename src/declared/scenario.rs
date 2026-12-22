@@ -244,3 +244,25 @@ pub(super) fn restore_stages_and_item(
         m.boosts[i] = *s;
     }
 }
+
+/// The declared ability in force: written, not set through the engine's setter, which would run what the ability does on entering
+/// (Intimidate, a weather) and refuses an ability that cannot be replaced. The declared stages and field hold those already. It comes
+/// after the Evolution, which gives the forme's own ability, and before the status, which the ability in force can refuse.
+pub(super) fn declare_ability(b: &mut Battle, r: MonRef, c: &Combatant) -> Result<(), Abstain> {
+    let Some(id) = &c.ability else {
+        return Ok(());
+    };
+    let ability = b
+        .dex
+        .ability_id(id)
+        .filter(|&a| b.dex.ability(a).id == *id)
+        .ok_or_else(|| {
+            Abstain::new(
+                format!("ability:{id}"),
+                "the ability is not an engine ability",
+            )
+        })?;
+    b.mon_mut(r).ability = ability;
+    b.reset_ability_state(r);
+    Ok(())
+}

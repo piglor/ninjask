@@ -9,7 +9,8 @@ use crate::state::Terrain;
 use super::classify::Pre;
 use super::outcome::{Abstain, Answer, CritChance, Ko, Outcome, Reason};
 use super::scenario::{
-    declare_field, declare_hp, declare_status, evolve, restore_stages_and_item, Teams,
+    declare_ability, declare_field, declare_hp, declare_status, evolve, restore_stages_and_item,
+    Teams,
 };
 use super::spec::{Combatant, FieldState};
 use super::Prober;
@@ -53,12 +54,13 @@ impl Prober {
         let mut b = self.started(vec![0, a.set, d.set], &teams)?;
         b.rng.trace = Some(Vec::new());
 
-        // The declared state, in the reference's order: each combatant (Evolution, HP, status, stages), then the field,
+        // The declared state, in the reference's order: each combatant (Evolution, ability, HP, status, stages), then the field,
         // then the stages and items again (an Evolution's ability can change either).
         for (r, c) in [(ATTACKER, a), (DEFENDER, d)] {
             if c.mega {
                 evolve(&mut b, r)?;
             }
+            declare_ability(&mut b, r, c)?;
             declare_hp(&mut b, r, c)?;
             if let Some(status) = &c.status {
                 declare_status(&mut b, r, status)?;

@@ -115,6 +115,13 @@ impl Prober {
             }
             key.push(combatants.len() as u32);
             for (i, c) in combatants.iter().enumerate() {
+                if c.ability.is_some() {
+                    return Err(Abstain::new(
+                        "query:ability",
+                        "an ability in force is declared by a damage query only",
+                    )
+                    .into());
+                }
                 let reg = self.registered(c.set)?;
                 teams[s].push(reg.mon.clone());
                 items[s][i] = reg.item;
