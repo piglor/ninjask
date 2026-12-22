@@ -3,7 +3,7 @@
 use crate::battle::{Battle, MonRef};
 use crate::calc::CritRule;
 use crate::dex::types::*;
-use crate::kinds::{AbilityKind, MoveKind};
+use crate::kinds::{AbilityKind, ItemKind, MoveKind};
 use crate::state::Terrain;
 
 use super::classify::Pre;
@@ -137,17 +137,24 @@ impl Prober {
         }
         let hp = calc.target_hp;
         let max = calc.target_maxhp;
-        // A move that deals nothing of its own is out of scope whatever else it does (the reference checks it first).
-        if calc.hits.len() > 1 {
+        // The engine's immunity and protection steps remove the defender: the move deals nothing. Psychic Terrain's
+        // `TryHit` stops a priority move at a grounded target; the step reads the move's own priority (the reference's
+        // scenario has no queue to modify it), so it is the dex priority.
+        let blocked = calc.immune || self.psychic_terrain_blocks(&b, move_id);
+        // A move of more than one hit (Parental Bond's second one) is out of scope. The reference learns of the second hit in the
+        // damage loop, so a move the steps above stop deals nothing there, however many hits it would have had.
+        if calc.hits.len() > 1 && !blocked {
             return Ok(Outcome::Unsupported {
                 reason: Reason::QueryKind,
                 position: None,
             });
         }
-        // The engine's immunity and protection steps remove the defender: the move deals nothing. Psychic Terrain's
-        // `TryHit` stops a priority move at a grounded target; the step reads the move's own priority (the reference's
-        // scenario has no queue to modify it), so it is the dex priority.
-        let blocked = calc.immune || self.psychic_terrain_blocks(&b, move_id);
+        // A crash move that fails hurts its user, whose Focus Band draws at that damage; Magic Guard stops the damage before the
+        // item is asked. The reference records the draw as a random effect, though the move itself deals nothing.
+        random_effect |= blocked
+            && kind == MoveKind::Crash
+            && !b.has_ability(ATTACKER, AbilityKind::MagicGuard)
+            && b.item_kind(ATTACKER) == Some(ItemKind::FocusBand);
         // Magician's after-move event sorts the move's hit targets by speed: two equal speeds (the defender and its partner, the
         // same species) draw, and the reference records any draw but the roll and the crit as a random effect.
         if !blocked
