@@ -3,7 +3,8 @@
 //!
 //! `tests/fixtures/declared/cases_declared_ability.jsonl` holds each case in the layer's own form and the answer the pinned probe gave it,
 //! recorded from Areneon's mechanics probe, not written by hand: abilities gained and suppressed on either side, on a Mega Evolution, and
-//! abilities that do something on entering, which a declared one must not do. Needs the format export (`common`); skipped without it.
+//! abilities that do something on entering, which a declared one must not do; and Magic Guard against the crash damage of a failed move,
+//! which no legal set of the regulation shows (its user would hold a Focus Band). Needs the format export (`common`); skipped without it.
 
 mod common;
 
@@ -47,7 +48,7 @@ fn a_declared_ability_is_in_force_as_the_probe_has_it() {
         .lines()
         .map(|line| serde_json::from_str(line).expect("a case is JSON"))
         .collect();
-    assert_eq!(cases.len(), 27, "the fixture changed size");
+    assert_eq!(cases.len(), 29, "the fixture changed size");
     let mut wrong: Vec<String> = Vec::new();
     for case in &cases {
         register(&mut p, case);
