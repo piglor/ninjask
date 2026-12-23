@@ -1,0 +1,124 @@
+{
+ "id": "psychic-terrain-raised-priority",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Psychic Terrain stops Prankster's Thunder Wave and Gale Wings' Brave Bird at grounded targets.",
+ "seed": "sodium,1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
+ "teams": {
+  "p1": "Indeedee|||PsychicSurge|Protect,Psychic,CalmMind,TrickRoom|Hardy|32,,,,,2||||50|]Klefki|||Prankster|ThunderWave,Protect,Reflect,Spikes|Hardy|32,,,,,2||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Tauros|||SheerForce|Protect,BodySlam,RockSlide,Earthquake|Hardy|32,,,,,2||||50|]Talonflame|||GaleWings|BraveBird,Protect,Tailwind,FlareBlitz|Hardy|32,,,,,2||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Milotic|||MarvelScale|Protect,Recover,Surf,Coil|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 2 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 -1"
+  }
+ ]
+}

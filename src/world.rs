@@ -29,6 +29,11 @@
 //! (an extending item) gets the default length unless it already outlasted
 //! it. Anything that would have needed the log beyond the view (an exact
 //! partial-trap length, a hidden Illusion) is left at its default.
+//!
+//! A limit: Showdown settles at the start of a battle whether a Pokémon may
+//! Mega Evolve, but a world reads the item the view shows now. A Pokémon that
+//! got its own Mega Stone during the battle is therefore offered a Mega
+//! Evolution here that the real battle refuses. Its damage is not affected.
 
 use std::sync::Arc;
 
@@ -509,6 +514,10 @@ impl<'a> Builder<'a> {
         // Base ability: the one before Trace or a Mega Evolution, when shown.
         mon.base_ability = m.base_ability.unwrap_or(ability);
         mon.mega_evolved = m.mega || dex.species(species).is_mega;
+        // `build_mon` reads the item it is seen with: a stone it got during the battle counts here.
+        if mon.mega_evolved {
+            mon.mega_forme = None;
+        }
         if own {
             if let Some(st) = m.stats {
                 mon.stats[1..].copy_from_slice(&st);

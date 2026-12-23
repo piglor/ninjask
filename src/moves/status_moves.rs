@@ -155,7 +155,12 @@ impl Battle {
                     b[Boost::Spa as usize] = -1;
                     let effect = self.move_ref(mv);
                     let worked = self.boost(t, &b, Some(r), effect, false, false);
-                    if worked || self.dex.ability(self.mon(t).ability).id == "mirrorarmor" {
+                    // `!target.hasAbility('mirrorarmor')`: Mold Breaker does not hide it,
+                    // Gastro Acid does.
+                    let mirror = self.dex.ability(self.mon(t).ability).id == "mirrorarmor"
+                        && !self.transform_ignores_ability(t)
+                        && !self.ignoring_ability(t);
+                    if worked || mirror {
                         self.set_self_switch(r, mv.idx);
                     }
                     // onHit returns nothing: the move counts as doing something.
@@ -619,8 +624,14 @@ impl Battle {
                 true
             }
             MoveKind::Wish => {
-                let slot = &mut self.slot_conds[t.0][t.1];
-                if slot.wish.is_some() {
+                if let Some(waiting) = &self.slot_conds[t.0][t.1].wish {
+                    // onRestart, for a Wish that never comes (see below).
+                    if waiting.starting_turn == 255 {
+                        self.add(
+                            "|-hint|A previous Wish is stuck on this slot and will never resolve."
+                                .to_string(),
+                        );
+                    }
                     self.fail_move(r);
                     return false;
                 }
@@ -796,6 +807,8 @@ impl Battle {
             // heal is NOT_FAIL.
             MoveKind::PollenPuff => {
                 let amount = self.mon(t).maxhp as u32 / 2;
+                // TryHeal, before Heal Block's answer below.
+                self.try_heal_sort(t, r);
                 // Heal Block's onTryHeal on the target: the heal names Pollen
                 // Puff as `cant` (`[still]` on the move line) unless the
                 // target is at full HP.
@@ -888,7 +901,7 @@ impl Battle {
                 } else {
                     maxhp.div_ceil(2)
                 };
-                if self.heal(t, amount, "") == 0 {
+                if self.heal_from(t, r, amount, "") == 0 {
                     // NOT_FAIL: no `[still]`, and the move counts as done.
                     let ti = self.ident(t);
                     log_line!(self, "|-fail|{ti}|heal");

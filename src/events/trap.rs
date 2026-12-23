@@ -26,11 +26,18 @@ impl Battle {
         if self.mon(r).fainted {
             return;
         }
-        let tags: Small<ModHandler> = self
+        // Every foe's Shadow Tag sorts, a suppressed one too (Gastro Acid): it is skipped when run.
+        let holders: Small<MonRef> = self
             .foes_of(r)
             .into_iter()
-            .filter(|&f| self.has_ability(f, AbilityKind::ShadowTag))
-            .map(|f| ModHandler::new(0, self.mon(f).speed, 7))
+            .filter(|&f| self.raw_ability_kind(f) == AbilityKind::ShadowTag)
+            .collect();
+        let tagged = holders
+            .iter()
+            .any(|&f| self.has_ability(f, AbilityKind::ShadowTag));
+        let tags: Small<ModHandler> = holders
+            .iter()
+            .map(|&f| ModHandler::new(0, self.mon(f).speed, 7))
             .collect();
         // The Pokémon's own volatiles (subOrder 2): partial trapping,
         // Ingrain, `trapped` (linked, or No Retreat's own) and Octolock.
@@ -76,7 +83,7 @@ impl Battle {
         let immune = self.trapping_immune_mon(r);
         // `tryTrap()` checks `runTrappingImmunity` (a Ghost): no Immunity event, so no sort.
         let own_tag = self.has_ability(r, AbilityKind::ShadowTag);
-        if !tags.is_empty() && !own_tag && !immune {
+        if tagged && !own_tag && !immune {
             self.mon_mut(r).trapped = Trapped::Hidden;
         }
         // The effects that trap (`tryTrap()`, not hidden).
@@ -86,7 +93,7 @@ impl Battle {
             || v.ingrain
             || v.trapped.is_some()
             || v.trapped_free
-            || v.octolock.is_some_and(|s| self.mon(s).is_active)
+            || v.octolock.is_some_and(|s| self.source_active(s))
             || self.field.fairy_lock > 0;
         if !immune && traps {
             self.mon_mut(r).trapped = Trapped::Yes;
@@ -112,7 +119,7 @@ impl Battle {
             if draw && maybe.len() > 1 {
                 self.speed_sort_by(&mut maybe, compare_mod);
             }
-            if !tags.is_empty() && !own_tag {
+            if tagged && !own_tag {
                 self.mon_mut(r).maybe_trapped = true;
             }
         }

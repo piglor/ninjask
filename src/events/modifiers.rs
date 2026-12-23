@@ -16,9 +16,9 @@ impl Battle {
     /// (priority -101: finalize the chain, then halve).
     pub(crate) fn modify_speed(&self, r: MonRef, spe: u32) -> u32 {
         let m = self.mon(r);
-        // A fainted Pokémon is no longer active, and runEvent finds no
-        // handlers for it: no item, ability, Tailwind or paralysis.
-        if m.fainted || !m.is_active {
+        // A fainted Pokémon is no longer active, nor is one revived in its slot, and runEvent finds
+        // no handlers for it: no item, ability, Tailwind or paralysis.
+        if !self.source_active(r) {
             return spe;
         }
         let mut chain = Chain::ONE;
@@ -85,46 +85,48 @@ impl Battle {
         if mv.has_callback("onBasePower") {
             hs.push((H::Move, key(mv.num("onBasePowerPriority"), speed, 0)));
         }
-        if self.mon(src).vol.helping_hand > 0 {
-            hs.push((
-                H::HelpingHand,
-                key(dex.cond_num("helpinghand", "onBasePowerPriority"), speed, 2),
-            ));
-        }
-        if self.mon(src).vol.charge {
-            hs.push((
-                H::Charge,
-                key(dex.cond_num("charge", "onBasePowerPriority"), speed, 2),
-            ));
-        }
-        if self.mon(src).vol.gem {
-            hs.push((
-                H::Gem,
-                key(dex.cond_num("gem", "onBasePowerPriority"), speed, 2),
-            ));
-        }
         let event = Event::BasePower;
         let ability_handlers = |r: MonRef| &dex.ability_handlers[self.mon(r).ability as usize];
-        if let Some(p) = ability_handlers(src).priority(event, Role::Own) {
-            hs.push((H::Ability, ModHandler::new(p, speed, SUB_ORDER_ABILITY)));
-        }
-        if let Some(item) = self.mon(src).item {
-            if let Some(p) = dex.item_handlers[item as usize].priority(event, Role::Own) {
-                hs.push((H::Item, ModHandler::new(p, speed, SUB_ORDER_ITEM)));
+        if self.collects(src, Some(tgt)) {
+            if self.mon(src).vol.helping_hand > 0 {
+                hs.push((
+                    H::HelpingHand,
+                    key(dex.cond_num("helpinghand", "onBasePowerPriority"), speed, 2),
+                ));
             }
-        }
-        for s in [src.0, 1 - src.0] {
-            let side_role = if s == src.0 { Role::Ally } else { Role::Foe };
-            for slot in 0..self.sides[s].n_active {
-                let Some(r) = self.active(s, slot).filter(|&r| self.mon(r).hp > 0) else {
-                    continue;
-                };
-                let sp = self.mon(r).speed;
-                if let Some(p) = ability_handlers(r).priority(event, side_role) {
-                    hs.push((H::Other(r), ModHandler::new(p, sp, SUB_ORDER_ABILITY)));
+            if self.mon(src).vol.charge {
+                hs.push((
+                    H::Charge,
+                    key(dex.cond_num("charge", "onBasePowerPriority"), speed, 2),
+                ));
+            }
+            if self.mon(src).vol.gem {
+                hs.push((
+                    H::Gem,
+                    key(dex.cond_num("gem", "onBasePowerPriority"), speed, 2),
+                ));
+            }
+            if let Some(p) = ability_handlers(src).priority(event, Role::Own) {
+                hs.push((H::Ability, ModHandler::new(p, speed, SUB_ORDER_ABILITY)));
+            }
+            if let Some(item) = self.mon(src).item {
+                if let Some(p) = dex.item_handlers[item as usize].priority(event, Role::Own) {
+                    hs.push((H::Item, ModHandler::new(p, speed, SUB_ORDER_ITEM)));
                 }
-                if let Some(p) = ability_handlers(r).priority(event, Role::Any) {
-                    hs.push((H::Any(r), ModHandler::new(p, sp, SUB_ORDER_ABILITY)));
+            }
+            for s in [src.0, 1 - src.0] {
+                let side_role = if s == src.0 { Role::Ally } else { Role::Foe };
+                for slot in 0..self.sides[s].n_active {
+                    let Some(r) = self.active(s, slot).filter(|&r| self.mon(r).hp > 0) else {
+                        continue;
+                    };
+                    let sp = self.mon(r).speed;
+                    if let Some(p) = ability_handlers(r).priority(event, side_role) {
+                        hs.push((H::Other(r), ModHandler::new(p, sp, SUB_ORDER_ABILITY)));
+                    }
+                    if let Some(p) = ability_handlers(r).priority(event, Role::Any) {
+                        hs.push((H::Any(r), ModHandler::new(p, sp, SUB_ORDER_ABILITY)));
+                    }
                 }
             }
         }

@@ -700,9 +700,11 @@ impl Battle {
         self.ability_breaker = None;
         self.active_move.bypass.clear();
         self.active_move.hit_targets = None;
+        self.active_move.target_type = None;
         self.active_move.fling = None;
         let dex = self.dex.clone();
         let mv = dex.mv(move_id);
+        self.active_move.priority = Some((r, move_id, self.move_priority(r, mv)));
         let kind = dex.move_kind[move_id as usize];
         // The queued action's move, as resolveAction left it: a Curse aimed
         // at its user (`self_target`) keeps that target type.
@@ -804,6 +806,7 @@ impl Battle {
         let target_type = self
             .modify_move_target_type(r, mv, target)
             .unwrap_or_else(|| self.move_target_type(r, mv));
+        self.active_move.target_type = Some((r, move_id, target_type));
         if target_type != mv.target {
             self.get_random_target(r, target_type);
         }
@@ -911,6 +914,7 @@ impl Battle {
             }
             None => mv,
         };
+        self.active_move.sheer_force = mv.sheer_force;
         // Stench's ModifyMove (-1): a copy with the 10% flinch secondary.
         let stench;
         let mv = if let Some(m) = self.stench_on_modify_move(r, mv) {
@@ -1428,25 +1432,6 @@ impl Battle {
             live = next;
         }
         smart = self.smart_target;
-        // Magic Bounce (TryHit priority 1): the holder uses a reflectable
-        // move back on the user, and the move stops there.
-        if !bounced && mv.has(MoveFlag::Reflectable) {
-            let mut next = ActiveList::new();
-            for &t in &live {
-                if t != r
-                    && self.has_ability(t, crate::kinds::AbilityKind::MagicBounce)
-                    && !self.semi_invulnerable(t)
-                {
-                    self.bounce_move(r, t, move_id);
-                    failed = true;
-                } else {
-                    next.push(t);
-                }
-            }
-            live = next;
-            // Later attributes go to the line written last (Showdown `attrLastMove`).
-            line = self.last_move_line.unwrap_or(line);
-        }
         // The abilities' TryHit handlers run as one `runEvent('TryHit', targets, ...)`, sorted by
         // `compareLeftToRightOrder`: priority first (Sap Sipper and Magic Bounce set 1; Telepathy,
         // Dry Skin and the rest 0), the target's place in the list only
@@ -1465,6 +1450,21 @@ impl Battle {
         let mut stopped = 0u32;
         for &(i, _) in order.iter() {
             let t = live[i];
+            // Magic Bounce: the holder uses a reflectable move back on the user, and the move
+            // stops there.
+            if t != r
+                && !bounced
+                && mv.has(MoveFlag::Reflectable)
+                && self.has_ability(t, crate::kinds::AbilityKind::MagicBounce)
+                && !self.semi_invulnerable(t)
+            {
+                self.bounce_move(r, t, move_id);
+                failed = true;
+                stopped |= 1 << i;
+                // Later attributes go to the line written last (Showdown `attrLastMove`).
+                line = self.last_move_line.unwrap_or(line);
+                continue;
+            }
             if t != r && self.ability_try_hit(r, t, mv, move_type) {
                 failed = true;
                 stopped |= 1 << i;
@@ -1752,7 +1752,11 @@ impl Battle {
                 Some(t) => t.iter().copied().collect(),
                 None => live.to_vec(),
             };
-            if !self.magician_on_after_move_secondary_self(r, &hit_targets, mv) {
+            // A user that the target's reaction knocked out (Rocky Helmet) has left the field in the
+            // hit loop: its ability and item are ignored. One that its own recoil took to 0 HP has not.
+            if !self.mon(r).fainted
+                && !self.magician_on_after_move_secondary_self(r, &hit_targets, mv)
+            {
                 self.after_move_secondary_self(r, last_target, mv, total_damage);
             }
             // EmergencyExit for a user that Life Orb took to half HP or less.

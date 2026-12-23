@@ -16,17 +16,29 @@ pub enum LockedMove {
 }
 
 impl Battle {
-    /// Showdown `getLockedMove`: a move the Pokémon must use this turn.
+    /// Showdown `getLockedMove`: a move the Pokémon must use this turn. With
+    /// two locks at once the `LockMove` event answers with the volatile that
+    /// was added first: Raging Fury used by Instruct, then the user's own
+    /// Hyper Beam or Dig. The rampage is always the older one, so it also
+    /// comes first where the order is not known (`world.rs`).
     pub fn locked_move(&self, r: MonRef) -> Option<LockedMove> {
         let v = &self.mon(r).vol;
-        if v.must_recharge > 0 {
-            Some(LockedMove::Recharge)
-        } else {
-            v.two_turn
-                .or(v.locked_move)
-                .or_else(|| self.uproar_lock(r))
-                .map(LockedMove::Move)
-        }
+        [
+            (v.locked_move.map(LockedMove::Move), ResidualVol::LockedMove),
+            (
+                (v.must_recharge > 0).then_some(LockedMove::Recharge),
+                ResidualVol::MustRecharge,
+            ),
+            (v.two_turn.map(LockedMove::Move), ResidualVol::TwoTurnMove),
+            (
+                self.uproar_lock(r).map(LockedMove::Move),
+                ResidualVol::Uproar,
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(lock, vol)| lock.map(|l| (v.added[vol as usize], l)))
+        .min_by_key(|&(added, _)| added)
+        .map(|(_, l)| l)
     }
 
     /// The move slot and target location a locked Pokémon's action uses

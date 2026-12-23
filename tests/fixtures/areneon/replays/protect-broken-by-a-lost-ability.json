@@ -1,0 +1,220 @@
+{
+ "id": "protect-broken-by-a-lost-ability",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: targeted battle 31307 of a campaign on synthetic generator teams (CC0). Lopunny's Triple Axel goes through Excadrill's Protect with Piercing Drill; the first hit swaps that ability for Wandering Spirit, and every hit still names Piercing Drill.",
+ "seed": "sodium,14af031ef5b5ab7016aa45720c37d533",
+ "teams": {
+  "p1": "Runerigus||ChilanBerry|WanderingSpirit|TrickRoom,BodyPress,WillOWisp,Poltergeist|Calm|,22,32,,8,4||||50|]Excadrill||Excadrite|MoldBreaker|IronHead,SwordsDance,RockSlide,Protect|Quirky|,30,29,2,,5||||50|]Basculegion|BasculegionF|OccaBerry|Adaptability|LastRespects,MuddyWater,FlipTurn,WaveCrash|Docile|18,27,,10,,11|F|||50|]Cofagrigus||LumBerry|Mummy|WillOWisp,TrickRoom,ShadowBall,BodyPress|Brave|10,2,,24,4,26||||50|]Flapple||KingsRock|Ripen|DragonDance,GravApple,DragonRush,Protect|Modest|32,2,,,32,||||50|]Mawile||ChestoBerry|Intimidate|IronHead,SuckerPunch,Protect,IcyWind|Modest|10,24,32,,,||||50|",
+  "p2": "Lopunny||MetalCoat|Klutz|PlayRough,TripleAxel,DoubleHit,RainDance|Gentle|9,21,,10,23,3||||50|]Reuniclus||HeatRock|MagicGuard|Protect,TrickRoom,FocusBlast,Psychic|Timid|32,,27,,7,||||50|]Alcremie|AlcremieMatchaCream|MentalHerb|SweetVeil|Fling,MistyTerrain,EnergyBall,Safeguard|Lax|19,,14,,26,7|F|||50|]Forretress||MiracleSeed|Overcoat|Gravity,GyroBall,ZapCannon,ThunderWave|Relaxed|2,9,32,22,,1||||50|]Grumpig||PasshoBerry|ThickFat|Bounce,FlashCannon,Round,Uproar|Adamant|,12,,32,22,||||50|]Meganium||SitrusBerry|LeafGuard|Ingrain,Trailblaze,LeafStorm,SweetScent|Mild|2,2,24,12,26,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1265"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1264"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 4 mega"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 2 -1"
+  }
+ ]
+}

@@ -479,6 +479,9 @@ pub struct Mon {
     /// switch skips it (Showdown `skipBeforeSwitchOutEventFlag`).
     pub skip_before_switch_out: bool,
     pub mega_evolved: bool,
+    /// Showdown `canMegaEvo`: the forme its item gives it, asked once when the battle starts (a
+    /// stone it gets later does nothing) and gone for a whole side when one of it evolves.
+    pub mega_forme: Option<SpeciesId>,
     /// Showdown `trapped` from the end-of-turn trap pass: can't choose to
     /// switch. `Hidden` (Shadow Tag) isn't shown in the request of the
     /// side's last active Pokémon.

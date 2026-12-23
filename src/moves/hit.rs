@@ -55,6 +55,19 @@ enum Accuracy {
 }
 
 impl Battle {
+    /// What every guard does to the user of the move it blocks: a rampage (`lockedmove`) that
+    /// began or went on in this very turn (`duration === 2`) is deleted, without its end, so
+    /// without the confusion. Only a second move in one turn meets it: Instruct on Raging
+    /// Fury, or a move that Magic Bounce sends back.
+    fn guard_ends_new_rampage(&mut self, src: MonRef) {
+        let v = &mut self.mon_mut(src).vol;
+        if v.locked_move.is_some() && v.locked_duration == 2 {
+            v.locked_move = None;
+            v.locked_duration = 0;
+            v.locked_true_duration = 0;
+        }
+    }
+
     /// The priority that the `move.priority > 0.1` tests read: Quick Guard and Psychic Terrain
     /// (`try_hit`), Armor Tail, Dazzling and Queenly Majesty (`run_try_move`). The move's, after
     /// `ModifyPriority` in battle play (`getActionSpeed` writes it into `action.move`). A probe run
@@ -65,6 +78,14 @@ impl Battle {
             mv.priority
         } else {
             self.move_priority(src, mv)
+        }
+    }
+
+    /// The priority the TryHit guards read: the one the move in use started with.
+    fn try_hit_priority(&self, src: MonRef, mv: &Move) -> i8 {
+        match self.active_move.priority {
+            Some((r, id, p)) if self.probe_run.is_none() && r == src && id == mv.idx => p,
+            _ => self.probe_priority(src, mv),
         }
     }
 
@@ -89,6 +110,7 @@ impl Battle {
                     } else {
                         log_line!(self, "|-activate|{ti}|move: Protect");
                     }
+                    self.guard_ends_new_rampage(src);
                     if mv.has(MoveFlag::Contact) {
                         self.protect_contact_effect(src, t, kind);
                     }
@@ -98,30 +120,28 @@ impl Battle {
             return TryHit::Hit;
         }
         let conds = self.sides[t.0].conds;
-        let spread_move = matches!(
-            self.move_target_type(src, mv),
-            Target::AllAdjacent | Target::AllAdjacentFoes
-        );
-        if conds.wide_guard > 0
-            && spread_move
-            && protectable
-            && !self.move_bypasses_protect(src, t, mv)
-        {
-            log_line!(self, "|-activate|{ti}|move: Wide Guard");
-            return TryHit::Blocked;
-        }
-        if conds.quick_guard > 0
-            && self.probe_priority(src, mv) > 0
-            && protectable
-            && !self.move_bypasses_protect(src, t, mv)
-        {
-            log_line!(self, "|-activate|{ti}|move: Quick Guard");
-            return TryHit::Blocked;
+        let target_type = match self.active_move.target_type {
+            Some((r, id, t)) if r == src && id == mv.idx => t,
+            _ => self.move_target_type(src, mv),
+        };
+        let spread_move = matches!(target_type, Target::AllAdjacent | Target::AllAdjacentFoes);
+        // Both guards have the same priority: the one set up first answers.
+        for c in conds.in_order() {
+            let stops = match c {
+                SideCond::WideGuard => spread_move,
+                SideCond::QuickGuard => self.try_hit_priority(src, mv) > 0,
+                _ => false,
+            };
+            if stops && protectable && !self.move_bypasses_protect(src, t, mv) {
+                log_line!(self, "|-activate|{ti}|move: {}", c.log_name());
+                self.guard_ends_new_rampage(src);
+                return TryHit::Blocked;
+            }
         }
         // Psychic Terrain's onTryHit: `target.isSemiInvulnerable() || target.isAlly(source)` returns
         // before the grounded test, so a target in the air of Fly or under Dig is not protected.
         if self.field.terrain == Some(Terrain::Psychic)
-            && self.probe_priority(src, mv) > 0
+            && self.try_hit_priority(src, mv) > 0
             && mv.target != Target::SelfTarget
             && t.0 != src.0
             && !self.semi_invulnerable(t)
@@ -343,18 +363,21 @@ impl Battle {
     pub(super) fn accuracy_event(&mut self, r: MonRef, t: MonRef, mv: &Move) -> bool {
         use crate::abilities::{compare_mod, ModHandler};
         let mut hs: Small<(Option<MonRef>, ModHandler)> = Small::new();
+        let collects = self.collects(t, Some(r));
         // The target's volatiles in the order they were added (Minimize's
         // can't miss a `minimize` move).
-        let minimized = self.mon(t).vol.minimize;
-        if minimized {
+        if collects && self.mon(t).vol.minimize {
             hs.push((None, ModHandler::new(0, self.mon(t).speed, 2)));
         }
-        if self.mon(t).vol.glaive_rush {
+        if collects && self.mon(t).vol.glaive_rush {
             hs.push((None, ModHandler::new(0, self.mon(t).speed, 2)));
         }
         for s in [t.0, 1 - t.0] {
             for slot in 0..self.sides[s].n_active {
-                let Some(h) = self.active(s, slot).filter(|&h| self.mon(h).hp > 0) else {
+                let Some(h) = self
+                    .active(s, slot)
+                    .filter(|&h| collects && self.mon(h).hp > 0)
+                else {
                     continue;
                 };
                 // A suppressed No Guard still sorts (findEventHandlers).
@@ -453,7 +476,7 @@ impl Battle {
                     return Did::Null;
                 }
                 let amount = ((m.maxhp as f64 * n as f64 / d as f64) + 0.5).floor() as u32;
-                if self.heal(t, amount, "") == 0 {
+                if self.heal_from(t, src, amount, "") == 0 {
                     // TryHeal refused it (Heal Block): the move fails here.
                     let si = self.ident(src);
                     log_line!(self, "|-fail|{si}");
@@ -1151,8 +1174,9 @@ impl Battle {
         if !self.has_ability(src, AbilityKind::BypassProtect) || !mv.has(MoveFlag::Contact) {
             return false;
         }
-        if !self.active_move.bypass.contains(&t) {
-            self.active_move.bypass.push(t);
+        if !self.active_move.bypass.iter().any(|&(x, _)| x == t) {
+            let ability = self.mon(src).ability;
+            self.active_move.bypass.push((t, ability));
         }
         true
     }
@@ -1160,11 +1184,12 @@ impl Battle {
     /// `modifyDamage` after ModifyDamage: a hit through Protect names the
     /// ability and breaks the protection; it does a quarter.
     pub(crate) fn hit_protect_modify_damage(&mut self, src: MonRef, tgt: MonRef) -> bool {
-        if !self.active_move.bypass.contains(&tgt) {
+        let found = self.active_move.bypass.iter().find(|&&(x, _)| x == tgt);
+        let Some(&(_, ability)) = found else {
             return false;
-        }
+        };
         let (si, ti) = (self.ident(src), self.ident(tgt));
-        let name = self.ability_name(src);
+        let name = self.dex.ability(ability).name.clone();
         log_line!(self, "|-ability|{si}|{name}");
         log_line!(self, "|-zbroken|{ti}");
         true

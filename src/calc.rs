@@ -362,6 +362,10 @@ impl Battle {
         if !out.damaging || out.immune || self.mon(t).hp == 0 {
             return out;
         }
+        // A limit: the user may have changed its type just before (Protean),
+        // and a move whose targets, type or power ask for its grounding
+        // (Expanding Force, Terrain Pulse) is asked again here, where Showdown
+        // keeps the first answer. It needs a Flying user of such a move.
         let target_type = self
             .modify_move_target_type(r, &mv, Some(t))
             .unwrap_or_else(|| self.move_target_type(r, &mv));

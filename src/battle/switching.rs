@@ -319,7 +319,6 @@ impl Battle {
                 if !drag && !self.sides[s].mons[o].skip_before_switch_out {
                     self.run_update();
                 }
-                self.sides[s].mons[o].skip_before_switch_out = false;
                 self.ability_switch_out((s, o));
                 // The ability's End (Flash Fire drops its boost), then the item's.
                 self.turn_state.called_back = true;
@@ -327,6 +326,7 @@ impl Battle {
                 self.turn_state.called_back = false;
                 self.item_on_end((s, o));
             }
+            self.sides[s].mons[o].skip_before_switch_out = false;
             // After BeforeSwitchOut's Update: the Pokémon is no longer active.
             self.attract_source_leaves((s, o));
         }
@@ -639,10 +639,20 @@ impl Battle {
         a != b && (a.0 != b.0 || a.1.abs_diff(b.1) == 1)
     }
 
-    /// The source Pokémon is still on the field (`source.isActive`).
+    /// The source Pokémon is still on the field (`source.isActive`). Showdown clears that at the
+    /// faint, and a Pokémon revived in its slot (Revival Blessing) gets it back only when it is sent
+    /// in again; the engine's own `is_active` stays set in both cases until the slot is filled.
     pub(crate) fn source_active(&self, s: MonRef) -> bool {
         let m = self.mon(s);
-        m.is_active && !m.fainted
+        m.is_active && !m.fainted && !m.revived
+    }
+
+    /// Whether an event on `target` from `source` collects the handlers of Pokémon and of sides:
+    /// Showdown's `findEventHandlers` asks the target, its allies, its foes and both sides only while
+    /// the target or the source is on the field. The source's own `onSource` handlers and those of
+    /// the field it always collects.
+    pub(crate) fn collects(&self, target: MonRef, source: Option<MonRef>) -> bool {
+        self.source_active(target) || source.is_some_and(|s| self.source_active(s))
     }
 
     /// The Pokémon leaves its slot: an Attract it caused ends at the next
@@ -665,11 +675,12 @@ impl Battle {
         self.mon_mut(r).vol.gastro_acid = false;
         // Receiver's onAllyFaint joins Destiny Bond's onFaint in the sort,
         // and so does the fainting Pokémon's own Illusion (its onFaint only
-        // drops the disguise, which fainting does here anyway).
+        // drops the disguise, which fainting does here anyway). A suppressed Receiver (Gastro
+        // Acid) sorts too, and is skipped when it is run.
         let receivers: Small<MonRef> = self
             .allies_of(r)
             .into_iter()
-            .filter(|&a| self.has_ability(a, AbilityKind::Receiver))
+            .filter(|&a| self.raw_ability_kind(a) == AbilityKind::Receiver)
             .collect();
         let illusion = self.raw_ability_kind(r) == AbilityKind::Illusion;
         if !receivers.is_empty() || (illusion && self.mon(r).vol.destiny_bond) {
@@ -693,7 +704,10 @@ impl Battle {
             self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.0, &b.0));
             for &(_, h) in hs.iter() {
                 match h {
-                    H::Receiver(a) => self.receiver(a, r),
+                    H::Receiver(a) if self.has_ability(a, AbilityKind::Receiver) => {
+                        self.receiver(a, r)
+                    }
+                    H::Receiver(_) => {}
                     H::DestinyBond => self.destiny_bond_faint(r),
                     H::Illusion => {}
                 }

@@ -52,18 +52,13 @@ impl Battle {
         let try_eat = !force;
         let ident = self.ident(r);
         let name = self.item_name(r);
-        // `heal` names the source when it is another Pokémon (Teatime's user).
-        let of = match source.filter(|&s| s != r) {
-            Some(s) => format!("|[of] {}", self.ident(s)),
-            None => String::new(),
-        };
         // Ripen's TryEatItem (priority -1, after the berry's own); a forced
         // eat (Teatime, Stuff Cheeks) skips the event.
         if try_eat {
             self.ripen_on_try_eat_item(r);
         }
         log_line!(self, "|-enditem|{ident}|{name}|[eat]");
-        self.run_eat(r, kind, &name, &of);
+        self.run_eat(r, kind, &name, source.unwrap_or(r));
         // runEvent('EatItem'): Cheek Pouch, Cud Chew.
         if let Some(item) = self.mon(r).item {
             self.run_eat_item(r, item, source.or(Some(r)), true);
@@ -73,17 +68,22 @@ impl Battle {
     }
 
     /// A berry's `onEat` (Showdown `singleEvent('Eat')`). `name` is the
-    /// berry's name and `of` the `[of]` naming another Pokémon as the
-    /// heal's source.
-    pub(crate) fn run_eat(&mut self, r: MonRef, kind: ItemKind, name: &str, of: &str) {
+    /// berry's name and `source` the event's source, which the heal names
+    /// when it is another Pokémon (Teatime's user).
+    pub(crate) fn run_eat(&mut self, r: MonRef, kind: ItemKind, name: &str, source: MonRef) {
+        let of = if source == r {
+            String::new()
+        } else {
+            format!("|[of] {}", self.ident(source))
+        };
         match kind {
             ItemKind::SitrusBerry => {
                 let amount = self.ripen_on_try_heal((self.mon(r).maxhp as u32 / 4).max(1), r);
-                self.heal(r, amount, &format!("|[from] item: {name}{of}"));
+                self.heal_from(r, source, amount, &format!("|[from] item: {name}{of}"));
             }
             ItemKind::OranBerry => {
                 let amount = self.ripen_on_try_heal(10, r);
-                self.heal(r, amount, &format!("|[from] item: {name}{of}"));
+                self.heal_from(r, source, amount, &format!("|[from] item: {name}{of}"));
             }
             ItemKind::CureBerry(c) => {
                 if c.cures(self.mon(r).status) {
@@ -128,7 +128,7 @@ impl Battle {
     /// Fling).
     pub(crate) fn berry_on_eat(&mut self, r: MonRef, item: ItemId) {
         let name = self.dex.item(item).name.clone();
-        self.run_eat(r, self.dex.item_kind[item as usize], &name, "");
+        self.run_eat(r, self.dex.item_kind[item as usize], &name, r);
     }
 
     /// Berserk's `onTryEatItem`: a healing berry waits while

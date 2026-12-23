@@ -1,0 +1,228 @@
+{
+ "id": "raging-fury-locked-before-the-recharge",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Infernape is told by Instruct to use Raging Fury and then makes its own move, so it has two locks. The older one is asked first: the request offers Raging Fury, not Recharge.",
+ "seed": "sodium,04040404040404040404040404040404",
+ "teams": {
+  "p1": "Infernape|||Blaze|RagingFury,HyperBeam,Protect,BulkUp|Hardy|32,,,,,||||50|]Oranguru||ChoiceScarf|InnerFocus|Instruct,Protect,CalmMind,Psychic|Hardy|32,,,,,32||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Pawmot|||NaturalCure|RevivalBlessing,Protect,Charge,VoltSwitch|Hardy|32,,,,,||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Dondozo|||Unaware|Protect,Rest,Curse,WaveCrash|Hardy|32,,,,,||||50|]Milotic|||MarvelScale|Protect,Recover,Surf,Coil|Hardy|32,,,,,2||||50|]Kommo-o|||Soundproof|Protect,IronDefense,BellyDrum,DragonClaw|Hardy|32,,,,,||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 4 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 4 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4 -1"
+  }
+ ]
+}

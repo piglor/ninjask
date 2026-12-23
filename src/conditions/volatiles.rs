@@ -615,9 +615,8 @@ impl Battle {
     pub(crate) fn volatiles_on_update(&mut self, r: MonRef) {
         let v = self.mon(r).vol;
         let Some(src) = v.attract else { return };
-        let s = self.mon(src);
         // removeVolatile does nothing at 0 HP (a recoil KO before its faint).
-        if (v.attract_source_gone || !s.is_active || s.fainted) && self.mon(r).hp > 0 {
+        if (v.attract_source_gone || !self.source_active(src)) && self.mon(r).hp > 0 {
             self.end_attract(r);
         }
     }
@@ -731,6 +730,9 @@ impl Battle {
         v.torment = false;
         v.syrup_bomb = None;
         v.syrup_bomb_duration = 0;
+        // `noCopy`: Counter and Mirror Coat.
+        v.counter = None;
+        v.mirror_coat = None;
         Some((v, m.boosts))
     }
 
@@ -828,7 +830,7 @@ impl Battle {
         if self.dex.move_kind[m as usize] != MoveKind::SpiritShackle {
             return false;
         }
-        if self.mon(src).is_active && !self.trapping_immune_mon(t) {
+        if self.source_active(src) && !self.trapping_immune_mon(t) {
             self.add_trapped(t, src);
         }
         true

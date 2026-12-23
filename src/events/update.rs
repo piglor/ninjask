@@ -93,7 +93,7 @@ impl Battle {
         if let Some(src) = self.mon(r).vol.syrup_bomb {
             // removeVolatile does nothing without HP (the holder fell to
             // recoil as its thrower fainted).
-            if self.mon(r).hp > 0 && (!self.mon(src).is_active || self.mon(src).fainted) {
+            if self.mon(r).hp > 0 && !self.source_active(src) {
                 let v = &mut self.mon_mut(r).vol;
                 v.syrup_bomb = None;
                 v.syrup_bomb_duration = 0;

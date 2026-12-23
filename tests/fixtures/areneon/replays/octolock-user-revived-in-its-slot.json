@@ -1,0 +1,156 @@
+{
+ "id": "octolock-user-revived-in-its-slot",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Grapploct faints after its Octolock and Pawmot, the last to move, revives it in its slot: it is not on the field in the residual step, so the Octolock ends and lowers nothing.",
+ "seed": "sodium,04040404040404040404040404040404",
+ "teams": {
+  "p1": "Grapploct|||Limber|Octolock,Protect,BulkUp,CloseCombat|Hardy|||||50|]Pawmot|||NaturalCure|RevivalBlessing,Protect,Charge,VoltSwitch|Hardy|32,,,,,||||50|]Milotic|||MarvelScale|Protect,Recover,Surf,Coil|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Gardevoir|||Trace|Moonblast,Protect,TrickRoom,Psychic|Hardy|,,,32,,||||50|]Kommo-o|||Soundproof|Protect,IronDefense,BellyDrum,DragonClaw|Hardy|32,,,,,||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 4 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 1 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, move 4 1"
+  }
+ ]
+}

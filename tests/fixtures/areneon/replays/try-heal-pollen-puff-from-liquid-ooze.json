@@ -1,0 +1,260 @@
+{
+ "id": "try-heal-pollen-puff-from-liquid-ooze",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Florges took Liquid Ooze by Skill Swap and uses Pollen Puff on an equally fast Flapple (Ripen). The TryHeal event draws the order of Ripen and Liquid Ooze.",
+ "seed": "sodium,1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
+ "teams": {
+  "p1": "Florges|||FlowerVeil|SkillSwap,PollenPuff,Protect,CalmMind|Hardy|32,,,,,||||50|]Flapple|||Ripen|GigaDrain,Protect,DragonDance,Acrobatics|Hardy|32,,,,,5||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Swalot|||LiquidOoze|Amnesia,Protect,AcidSpray,SludgeBomb|Hardy|32,,,,,15||||50|]Milotic|||MarvelScale|Protect,Recover,Surf,Coil|Hardy|32,,,,,2||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 4 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 4 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 4 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, pass"
+  }
+ ]
+}

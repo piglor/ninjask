@@ -421,8 +421,10 @@ impl Battle {
             }
             _ => None,
         };
-        // The item.
-        let item = match self.item_kind(r) {
+        // The item, ignored or not (Klutz, Magic Room, a holder revived in its slot and not
+        // yet sent back in): `findPokemonEventHandlers` takes `getItem()`, and `singleEvent`
+        // skips an ignored one when it runs.
+        let item = match self.raw_item_kind(r) {
             Some(ItemKind::Leftovers) => Some((HandlerKind::Leftovers(r), 5, 4)),
             // `onResidualOrder: 28`, `onResidualSubOrder: 3`.
             Some(k @ (ItemKind::FlameOrb | ItemKind::ToxicOrb)) => {
@@ -436,17 +438,12 @@ impl Battle {
                     .map(|i| (HandlerKind::StatusOrb(r, st, i), 28, 3))
             }
             Some(ItemKind::WhiteHerb) => Some((HandlerKind::WhiteHerb(r), 29, 8)),
-            _ => None,
-        };
-        // Mirror Herb's handler is collected even for a holder that ignores it (Klutz, Magic
-        // Room): `singleEvent` skips it when it runs.
-        let item = item.or_else(|| match self.held_item_kind(r) {
             Some(ItemKind::MirrorHerb) => self
                 .mon(r)
                 .item
                 .map(|i| (HandlerKind::MirrorHerb(r, i), 29, 8)),
             _ => None,
-        });
+        };
         // The slot conditions of the Pokémon's slot: Future Sight, Wish,
         // Revival Blessing, in the order they were added (Showdown walks
         // `side.slotConditions[position]` in insertion order).
@@ -1282,9 +1279,7 @@ impl Battle {
             None => true,
             Some(s) => {
                 let sm = self.mon(s);
-                // A user revived in its slot (Revival Blessing) isn't active
-                // until it is sent back in.
-                !sm.is_active || sm.revived || sm.fainted || sm.hp == 0 || sm.active_turns == 0
+                !self.source_active(s) || sm.hp == 0 || sm.active_turns == 0
             }
         };
         if gone {
@@ -1327,8 +1322,8 @@ impl Battle {
             return Some(false);
         }
         if self.mon(r).last_move.is_some() && self.mon(r).last_move == self.dex.ids.moves.struggle {
+            // Deleted without its end; the upkeep line is still printed.
             self.mon_mut(r).vol.uproar = 0;
-            return Some(false);
         }
         log_line!(self, "|-start|{ri}|Uproar|[upkeep]");
         Some(false)
@@ -1487,7 +1482,7 @@ impl Battle {
             ResidualVol::Octolock => {
                 let src = self.mon(r).vol.octolock?;
                 let s = self.mon(src);
-                if !s.is_active || s.hp == 0 || s.active_turns == 0 {
+                if !self.source_active(src) || s.hp == 0 || s.active_turns == 0 {
                     self.mon_mut(r).vol.octolock = None;
                     let ti = self.ident(r);
                     log_line!(self, "|-end|{ti}|Octolock|[partiallytrapped]|[silent]");

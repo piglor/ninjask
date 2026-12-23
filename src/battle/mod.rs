@@ -253,6 +253,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         switch_from_move: None,
         skip_before_switch_out: false,
         mega_evolved: false,
+        mega_forme: set.item.and_then(|i| dex.mega_forme(i, set.species)),
         trapped: Trapped::No,
         maybe_trapped: false,
         times_attacked: 0,
@@ -714,15 +715,11 @@ impl Battle {
         v
     }
 
-    /// `getStat(stat, false, true)` as Showdown runs it: the boosted, unmodified stat, whose
-    /// `ModifyBoost` event sorts the `onAnyModifyBoost` handlers (Unaware) and so draws on a tie.
-    /// Under Wonder Room it reads the other defensive stat's stage on the stat's own stored value
-    /// ("Download ignores Wonder Room's effect, but this results in stat stages being calculated
-    /// on the opposite defensive stat").
-    pub(crate) fn stat_after_boost_event(&mut self, r: MonRef, stat: Stat) -> u32 {
-        if self.collects_handlers(r) {
-            self.sort_unaware_handlers();
-        }
+    /// `getStat(stat, false, true)`: the boosted, unmodified stat. It runs no `ModifyBoost` event, so
+    /// two equally fast Unaware holders draw nothing. Under Wonder Room it reads the other defensive
+    /// stat's stage on the stat's own stored value ("Download ignores Wonder Room's effect, but this
+    /// results in stat stages being calculated on the opposite defensive stat").
+    pub(crate) fn unmodified_stat(&self, r: MonRef, stat: Stat) -> u32 {
         let stage = Boost::of_stat(self.wonder_room_stat(stat));
         let m = self.mon(r);
         damage::apply_boost(m.stats[stat as usize] as u32, m.boosts[stage as usize])
@@ -1088,10 +1085,12 @@ impl Battle {
                             if self.ended {
                                 return true;
                             }
+                            // Not when the Update cancelled the switch (Emergency Exit). It stays
+                            // until the Pokémon leaves, also when it passes and a later request
+                            // of its side does not ask it.
+                            let m = self.mon_mut(r);
+                            m.skip_before_switch_out = m.hp == 0 || m.switch_flag;
                         }
-                        let m = self.mon_mut(r);
-                        // The switch was cancelled (Emergency Exit): the flag is cleared.
-                        m.skip_before_switch_out = m.hp > 0 && m.switch_flag && !revival;
                     }
                 }
             }
@@ -1333,6 +1332,9 @@ impl Battle {
             m.speed = m.stats[Stat::Spe as usize] as i32;
         }
         self.sides[r.0].mega_used = true;
+        for m in &mut self.sides[r.0].mons {
+            m.mega_forme = None;
+        }
         let ident = self.ident(r);
         let details = self.details(r.0, r.1);
         log_line!(self, "|detailschange|{ident}|{details}");

@@ -75,7 +75,8 @@ def replay(world, name: str) -> int:
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert recording["format"] == FORMAT
     script = _Script(recording["choices"])
-    joint, preview = module.joint_choices, module.team_preview_choices
+    joint, preview, limit = module.joint_choices, module.team_preview_choices, module.TURN_LIMIT
+    skipped = module.SKIP
 
     def noting(real):
         def wrapped(request, *args, **kwargs):
@@ -85,10 +86,13 @@ def replay(world, name: str) -> int:
         return wrapped
 
     module.joint_choices, module.team_preview_choices = noting(joint), noting(preview)
+    module.TURN_LIMIT = 1001  # a recording is played to its end; Showdown ends every battle at turn 1000
+    module.SKIP = tuple(start for start in skipped if start != "|-hint|")  # hints are lines of the battle too
     try:
         module.play(sim, d, recording["seed"], recording["teams"]["p1"], recording["teams"]["p2"], script, False)
     finally:
-        module.joint_choices, module.team_preview_choices = joint, preview
+        module.joint_choices, module.team_preview_choices, module.TURN_LIMIT = joint, preview, limit
+        module.SKIP = skipped
     assert not any(script.queues.values()), f"recorded choices were not used: {script.queues}"
     return script.sent
 
@@ -223,3 +227,244 @@ def test_what_does_nothing_still_counts(world, name):
     that volatile does not come off a user with no HP left, which then gets no hint."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "protect-broken-by-a-lost-ability",
+        "revived-leftovers-holder-in-the-residual-sort",
+        "revived-flame-orb-holder-in-the-residual-sort",
+    ],
+)
+def test_what_was_kept_and_who_is_counted(world, name):
+    """The ability that went through Protect is named at every hit, also after a hit took it from the user; the item of a
+    Pokémon revived in its slot counts in the residual sort before that Pokémon is back in."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "baneful-bunker-infiltrator-safeguard",
+        "grassy-glide-protean-quick-guard",
+        "sparkling-aria-receiver-sheer-force",
+        "expanding-force-protean-wide-guard",
+    ],
+)
+def test_the_move_in_use_keeps_what_it_started_with(world, name):
+    """Showdown marks the move in use (`infiltrates`, `priority`, `target`, `hasSheerForce`) and reads the mark later: a user whose
+    ability or type changed meanwhile does not change it, and another move's status has no mark (the recording says which)."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize("name", ["suppressed-shadow-tag-in-the-trap-sort", "suppressed-receiver-in-the-faint-sort"])
+def test_a_suppressed_ability_still_sorts(world, name):
+    """An ability under Gastro Acid ties with an equally fast handler, which draws, and is skipped when it is run."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name", ["draws-suppressed-shadow-tag", "draws-suppressed-poison-heal", "draws-revived-leftovers"]
+)
+def test_a_handler_that_does_nothing_counts_in_the_length_of_the_shuffle(world, name):
+    """The handler ties with nobody, so the generator moves on alike without it, and only the arguments of the draw between
+    the others show that it was left out: the recording holds Showdown's draws after every step."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert recording["format"] == FORMAT
+    teams = recording["teams"]
+    battle = ninjask.Battle.reference(
+        world[2], teams["p1"], teams["p2"], recording["seed"], names=("p1", "p2"), record_draws=True
+    )
+
+    def as_tuples(draws):
+        return [(method, list(args), list(result)) for method, args, result in draws]
+
+    assert battle.take_draws() == as_tuples(recording["start"])
+    for number, step in enumerate(recording["steps"]):
+        for c in step["choices"]:
+            battle.choose(c["player"], c["choice"])
+        assert battle.take_draws() == as_tuples(step["draws"]), number
+
+
+@needs_showdown
+def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
+    """Showdown asks once, when the battle starts, whether a Pokémon can Mega Evolve (`canMegaEvo`): Delphox takes the
+    Delphoxite of a foe by Magician, and its next request offers no Mega Evolution."""
+    recording = json.loads((REPLAYS / "mega-stone-gained-in-battle.json").read_text())
+    assert replay(world, "mega-stone-gained-in-battle") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "rampage-blocked-after-instruct",
+        "rampage-blocked-by-kings-shield",
+        "rampage-blocked-by-spiky-shield",
+        "rampage-blocked-by-baneful-bunker",
+        "rampage-bounced-move-blocked-by-protect",
+        "rampage-bounced-move-blocked-by-wide-guard",
+        "rampage-bounced-move-blocked-by-quick-guard",
+    ],
+)
+def test_a_guard_drops_a_rampage_that_began_this_turn(world, name):
+    """Every guard deletes the `lockedmove` of the user it blocks when that began or went on this turn, without the
+    confusion. The user needs a second move in the turn: Raging Fury by Instruct, or a move that Magic Bounce sends back."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "magic-bounce-after-sap-sipper",
+        "magic-bounce-after-overcoat",
+        "magic-bounce-before-good-as-gold",
+        "quick-guard-before-wide-guard",
+    ],
+)
+def test_the_try_hit_handlers_of_a_spread_move_run_in_showdowns_order(world, name):
+    """One event for all targets: by priority, then by the target's place, then in the order the handlers were added. The
+    Good as Gold battle guards the priority; the others found a handler out of its place."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name", ["aftermath-damp-tie", "aftermath-magic-guard-before-damp", "aftermath-damp-before-magic-guard"]
+)
+def test_damp_stops_aftermath_in_the_damage_event(world, name):
+    """The event sorts its handlers before Damp stops the damage: two equally fast Damp holders draw, and an attacker with
+    Magic Guard that is faster than the Damp holder still names Aftermath (a slower one does not: a guard)."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "try-heal-drain-from-suppressed-liquid-ooze",
+        "try-heal-heal-pulse-from-liquid-ooze",
+        "try-heal-life-dew-from-liquid-ooze",
+        "try-heal-pollen-puff-from-liquid-ooze",
+        "try-heal-shell-bell-from-liquid-ooze",
+        "try-heal-teatime-from-liquid-ooze",
+    ],
+)
+def test_every_heal_from_another_pokemon_sorts_the_try_heal_handlers(world, name):
+    """Ripen of the healed Pokemon and Liquid Ooze of an equally fast source draw their order at any heal, also where
+    Liquid Ooze does nothing (suppressed, or neither a drain nor Leech Seed nor Strength Sap)."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_download_draws_nothing_beside_two_unaware_holders(world):
+    """Download reads the unmodified stats, for which Showdown runs no ModifyBoost event."""
+    recording = json.loads((REPLAYS / "download-beside-two-unaware.json").read_text())
+    assert replay(world, "download-beside-two-unaware") == len(recording["choices"])
+
+
+@needs_showdown
+def test_octolock_lets_go_when_its_user_has_fainted_and_nobody_replaced_it(world):
+    """The user falls to Perish Song after Octolock's own residual step; the target may switch at the next choice."""
+    recording = json.loads((REPLAYS / "octolock-user-fainted-with-no-replacement.json").read_text())
+    assert replay(world, "octolock-user-fainted-with-no-replacement") == len(recording["choices"])
+
+
+@needs_showdown
+def test_octolock_lets_go_when_its_user_was_revived_in_its_slot(world):
+    """Revived by the last move of the turn, the user is not on the field in the residual step: no stat falls."""
+    recording = json.loads((REPLAYS / "octolock-user-revived-in-its-slot.json").read_text())
+    assert replay(world, "octolock-user-revived-in-its-slot") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "future-sight-on-a-pokemon-revived-in-its-slot",
+        "future-sight-on-a-revived-pokemon-behind-two-screens",
+    ],
+)
+def test_future_sight_with_neither_pokemon_on_the_field_asks_nobody(world, name):
+    """The target was revived in its slot and the user has left: two equally fast Unaware holders draw nothing, and
+    neither do two screens on the target's side."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_pokemon_that_passed_its_switch_request_runs_no_second_update(world):
+    """Golisopod passes, its ally's Volt Switch asks the side again, then it leaves: `skipPursuit` still holds."""
+    recording = json.loads((REPLAYS / "switch-request-passed-by-emergency-exit.json").read_text())
+    assert replay(world, "switch-request-passed-by-emergency-exit") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_user_killed_by_rocky_helmet_uses_no_magician(world):
+    """The hit loop resolves the faint first; the Sticky Hold holder is not asked for its item."""
+    recording = json.loads((REPLAYS / "magician-user-killed-by-rocky-helmet.json").read_text())
+    assert replay(world, "magician-user-killed-by-rocky-helmet") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_user_killed_by_rocky_helmet_uses_no_shell_bell(world):
+    """No TryHeal event runs for it. The engine drew no order for any Shell Bell once, so an older one passes too."""
+    recording = json.loads((REPLAYS / "shell-bell-user-killed-by-rocky-helmet.json").read_text())
+    assert replay(world, "shell-bell-user-killed-by-rocky-helmet") == len(recording["choices"])
+
+
+@needs_showdown
+def test_tailwind_does_not_reach_a_pokemon_revived_in_its_slot(world):
+    """Its plain Speed is below the other holder's, the double above: the order of two Future Sights shows it."""
+    recording = json.loads((REPLAYS / "future-sight-order-with-a-revived-pokemon-in-tailwind.json").read_text())
+    assert replay(world, "future-sight-order-with-a-revived-pokemon-in-tailwind") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize("name", ["raging-fury-locked-before-the-recharge", "raging-fury-locked-before-dig"])
+def test_of_two_locks_the_older_one_decides(world, name):
+    """Instruct starts Infernape's rampage, then it makes its own move: the next request offers Raging Fury."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_parting_shot_into_a_suppressed_mirror_armor_keeps_its_user_in(world):
+    """`!target.hasAbility('mirrorarmor')` is asked with Gastro Acid: when no stat can fall any more, the user stays."""
+    recording = json.loads((REPLAYS / "parting-shot-into-suppressed-mirror-armor.json").read_text())
+    assert replay(world, "parting-shot-into-suppressed-mirror-armor") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_wish_that_never_comes_says_so_to_the_next_one(world):
+    """The Wish of turn 256 is stuck in its slot (an 8-bit turn count); every later Wish there prints a hint and fails."""
+    recording = json.loads((REPLAYS / "wish-stuck-after-turn-256.json").read_text())
+    assert replay(world, "wish-stuck-after-turn-256") == len(recording["choices"])
+
+
+@needs_showdown
+def test_baton_pass_leaves_counter_behind(world):
+    """Counter is `noCopy`. Blaziken chooses it after a failed Baton Pass and is Encored into that Baton Pass: the newcomer has
+    no Counter volatile, so one handler fewer ties with those of an equally fast foe in the residual step."""
+    recording = json.loads((REPLAYS / "baton-pass-leaves-counter.json").read_text())
+    assert replay(world, "baton-pass-leaves-counter") == len(recording["choices"])
+
+
+@needs_showdown
+def test_psychic_terrain_stops_a_priority_that_an_ability_raised(world):
+    """A guard, no fault was found here: Prankster's Thunder Wave and Gale Wings' Brave Bird fail at grounded targets."""
+    recording = json.loads((REPLAYS / "psychic-terrain-raised-priority.json").read_text())
+    assert replay(world, "psychic-terrain-raised-priority") == len(recording["choices"])

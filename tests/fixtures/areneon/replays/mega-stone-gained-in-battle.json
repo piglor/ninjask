@@ -1,0 +1,156 @@
+{
+ "id": "mega-stone-gained-in-battle",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Delphox takes the Delphoxite of the foe by Magician: whether it can Mega Evolve was asked when the battle started, so it is not offered.",
+ "seed": "sodium,04040404040404040404040404040404",
+ "teams": {
+  "p1": "Delphox|||Magician|Psychic,Protect,CalmMind,Flamethrower|Hardy|32,,,,,2||||50|]Tauros|||SheerForce|Protect,BodySlam,RockSlide,Earthquake|Hardy|32,,,,,2||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Garchomp||Delphoxite|RoughSkin|Protect,SwordsDance,DragonClaw,RockSlide|Hardy|32,,,,,2||||50|]Milotic|||MarvelScale|Protect,Recover,Surf,Coil|Hardy|32,,,,,2||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Alakazam|||Synchronize|Protect,SkillSwap,Reflect,LightScreen|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 2"
+  }
+ ]
+}

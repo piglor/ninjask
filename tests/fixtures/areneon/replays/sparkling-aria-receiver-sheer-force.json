@@ -1,0 +1,224 @@
+{
+ "id": "sparkling-aria-receiver-sheer-force",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Primarina's Sparkling Aria knocks out its own Tauros, and Receiver takes Sheer Force from it before the move ends: the burn of Milotic is cured all the same.",
+ "seed": "sodium,1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
+ "teams": {
+  "p1": "Malamar|||Contrary|SkillSwap,Protect,Taunt,Rest|Hardy|32,,,,,2||||50|]Passimian|||Receiver|Protect,BulkUp,CloseCombat,Uturn|Hardy|32,,,,,2||||50|]Primarina|||Torrent|SparklingAria,Protect,CalmMind,Haze|Hardy|32,,,32,,||||50|]Tauros|||SheerForce|BodySlam,RainDance,Protect,RockSlide|Hardy|||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Milotic||FlameOrb|MarvelScale|Protect,Recover,Coil,IceBeam|Hardy|32,,,,,2||||50|]Garchomp|||RoughSkin|Protect,DragonClaw,SwordsDance,RockSlide|Hardy|32,,,,,32||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 4"
+  }
+ ]
+}
