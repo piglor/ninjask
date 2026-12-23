@@ -83,7 +83,11 @@ impl Battle {
         self.bounce = Some(priority);
         self.priority_override = Some((holder, move_id, priority));
         let loc = self.loc_of(holder, src);
+        // `move.ignoreEvasion` is the first move's own mark: the bounced one is a new move, and the
+        // first goes on to the targets it has left with the mark it had.
+        let ignore_evasion = self.active_move.ignore_evasion;
         let result = self.use_move(holder, move_id, Some(src), loc, false, false);
+        self.active_move.ignore_evasion = ignore_evasion;
         self.priority_override = None;
         self.mon_mut(holder).move_this_turn_result = result;
     }
