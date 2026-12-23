@@ -1332,7 +1332,8 @@ impl Battle {
         }
     }
 
-    /// Whether screens are bypassed (Infiltrator).
+    /// Whether the user has Infiltrator now. What a move in use bypasses is `Move::infiltrates`,
+    /// set once for all its hits.
     pub(crate) fn infiltrates(&self, src: MonRef) -> bool {
         self.has_ability(src, AbilityKind::Infiltrator)
     }

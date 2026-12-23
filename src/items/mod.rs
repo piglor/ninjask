@@ -681,7 +681,7 @@ impl Battle {
                         }
                     }
                 }
-                H::Screen(s, c) if s == tgt.0 && src != tgt && !crit && !self.infiltrates(src) => {
+                H::Screen(s, c) if s == tgt.0 && src != tgt && !crit && !mv.infiltrates => {
                     let conds = self.sides[s].conds;
                     let weakens = match c {
                         SideCond::Reflect => physical,

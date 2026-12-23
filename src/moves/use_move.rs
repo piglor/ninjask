@@ -907,6 +907,14 @@ impl Battle {
         } else {
             mv
         };
+        let fixed;
+        let mv = match self.fixed_on_modify_move(r, mv, kind) {
+            Some(m) => {
+                fixed = m;
+                &fixed
+            }
+            None => mv,
+        };
         let ident = self.ident(r);
         // Showdown prints the target with a template string: none is "null".
         let target_ident = target
@@ -1930,6 +1938,37 @@ impl Battle {
             ..Default::default()
         });
         Some(m)
+    }
+
+    /// What `onModifyMove` fixes for all hits of the move, whatever they
+    /// change (Seed Sower's terrain, Sand Spit's sandstorm, a Mummy that takes
+    /// the user's ability): Weather Ball's and Terrain Pulse's doubled power,
+    /// Infiltrator, and the move flags the ability sets (Champions Stalwart's
+    /// `bypasssub`).
+    pub(crate) fn fixed_on_modify_move(
+        &self,
+        r: MonRef,
+        mv: &Move,
+        kind: MoveKind,
+    ) -> Option<Move> {
+        let doubled = match kind {
+            MoveKind::WeatherBall => self.move_weather().is_some(),
+            MoveKind::TerrainPulse => self.field.terrain.is_some() && self.is_grounded(r),
+            _ => false,
+        };
+        let infiltrates = self.infiltrates(r);
+        let bypass_sub = self.ability_sets_move_flag(r, "bypasssub");
+        (doubled || infiltrates || bypass_sub).then(|| {
+            let mut m = mv.clone();
+            if doubled {
+                m.base_power *= 2;
+            }
+            m.infiltrates = infiltrates;
+            if bypass_sub {
+                m.flags.insert(MoveFlag::BypassSub);
+            }
+            m
+        })
     }
 
     /// Stalwart's `onModifyMove`: the move tracks its target (no redirection).

@@ -120,6 +120,8 @@ pub struct Move {
     /// Set on the copy a Sheer Force user strikes with, its secondaries gone
     /// (`move.hasSheerForce`); never in the dex.
     pub sheer_force: bool,
+    /// Set on the copy an Infiltrator user strikes with (`move.infiltrates`); never in the dex.
+    pub infiltrates: bool,
     pub callbacks: Vec<String>,
     /// Handler sort keys (`onBasePowerPriority`...), as `nums_of` reads them.
     pub nums: Vec<(String, f64)>,
@@ -652,6 +654,7 @@ impl Dex {
                 has_sheer_force_boost: m["hasSheerForceBoost"].as_bool().unwrap_or(false),
                 no_pp_boosts: m["noPPBoosts"].as_bool().unwrap_or(false),
                 sheer_force: false,
+                infiltrates: false,
                 callbacks: strings(&m["callbacks"]),
                 nums: nums_of(m),
                 core_ref: m["coreRef"].as_bool().unwrap_or(false),
@@ -829,6 +832,7 @@ impl Dex {
                 has_sheer_force_boost: false,
                 no_pp_boosts: false,
                 sheer_force: false,
+                infiltrates: false,
                 callbacks: vec!["onModifyMove".into()],
                 nums: vec![],
                 core_ref: false,
