@@ -1151,8 +1151,9 @@ impl Battle {
         if !self.has_ability(src, AbilityKind::BypassProtect) || !mv.has(MoveFlag::Contact) {
             return false;
         }
-        if !self.active_move.bypass.contains(&t) {
-            self.active_move.bypass.push(t);
+        if !self.active_move.bypass.iter().any(|&(x, _)| x == t) {
+            let ability = self.mon(src).ability;
+            self.active_move.bypass.push((t, ability));
         }
         true
     }
@@ -1160,11 +1161,12 @@ impl Battle {
     /// `modifyDamage` after ModifyDamage: a hit through Protect names the
     /// ability and breaks the protection; it does a quarter.
     pub(crate) fn hit_protect_modify_damage(&mut self, src: MonRef, tgt: MonRef) -> bool {
-        if !self.active_move.bypass.contains(&tgt) {
+        let found = self.active_move.bypass.iter().find(|&&(x, _)| x == tgt);
+        let Some(&(_, ability)) = found else {
             return false;
-        }
+        };
         let (si, ti) = (self.ident(src), self.ident(tgt));
-        let name = self.ability_name(src);
+        let name = self.dex.ability(ability).name.clone();
         log_line!(self, "|-ability|{si}|{name}");
         log_line!(self, "|-zbroken|{ti}");
         true

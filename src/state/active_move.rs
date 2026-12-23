@@ -57,8 +57,9 @@ pub struct ActiveMove {
     /// handlers (Counter) and `gotAttacked`.
     pub hit_dealt: Vec<(MonRef, u32)>,
     /// Targets whose Protect a Piercing Drill or Unseen Fist went through
-    /// (`getMoveHitData(move).bypassProtect`): the hit does a quarter.
-    pub bypass: Vec<MonRef>,
+    /// (`getMoveHitData(move).bypassProtect`), with that ability: the hit does a quarter and
+    /// names it, also when the user has lost it since.
+    pub bypass: Vec<(MonRef, AbilityId)>,
     /// The item Fling threw, and who threw it (the `onHit` it installed).
     pub fling: Option<(ItemId, MonRef)>,
     /// The targets a status move took effect on, past any substitute: the
