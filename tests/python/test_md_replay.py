@@ -172,10 +172,21 @@ def test_the_accuracy_event_runs_for_the_targets_left_after_flash_fire(world):
 
 
 @needs_showdown
-@pytest.mark.parametrize("name", ["immunity-order-sandstorm", "immunity-order-yawn", "immunity-order-helping-hand"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "immunity-order-sandstorm",
+        "immunity-order-yawn",
+        "immunity-order-toxic",
+        "immunity-order-helping-hand",
+        "immunity-order-confusion",
+        "immunity-order-throat-chop",
+        "immunity-order-rage-powder",
+    ],
+)
 def test_the_immunity_event_draws_the_order_of_dig_and_magnet_rise(world, name):
     """Both volatiles of an underground Dedenne answer the Immunity event with equal priority and Speed: sandstorm damage, a
-    status and a new volatile each ask for them, and each draws their order."""
+    status, a new volatile and Rage Powder each ask for them, and each draws their order."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
 
@@ -187,3 +198,17 @@ def test_a_move_aimed_at_a_side_goes_by_the_current_speed(world, name):
     by the plain stat): a draw when those are equal, none when only the stats are."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_thrown_berry_draws_the_order_of_ripen_and_liquid_ooze(world):
+    """The thrower is the source of the berry's heal: its Liquid Ooze ties with the Ripen of an equally fast target."""
+    recording = json.loads((REPLAYS / "fling-berry-ripen-liquid-ooze.json").read_text())
+    assert replay(world, "fling-berry-ripen-liquid-ooze") == len(recording["choices"])
+
+
+@needs_showdown
+def test_taunt_ends_once(world):
+    """Mental Herb ends Taunt in the residual step, after the handlers were collected: Taunt's own turn to end does nothing."""
+    recording = json.loads((REPLAYS / "taunt-ends-once.json").read_text())
+    assert replay(world, "taunt-ends-once") == len(recording["choices"])
