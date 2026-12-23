@@ -972,6 +972,9 @@ impl Battle {
     /// negative, they act before every ability. Returns them in that order;
     /// the caller applies each in turn until one stops the volatile.
     pub(crate) fn try_add_volatile_handlers(&mut self, t: MonRef) -> Small<TavHandler> {
+        // `addVolatile` asks `runStatusImmunity` first: the Immunity event, whose sort draws between
+        // the two volatiles of an underground Pokémon with Magnet Rise.
+        self.event_sort(Event::Immunity, t, None, &[]);
         let event = Event::TryAddVolatile;
         let mut hs: Small<(ModHandler, TavHandler)> = Small::new();
         let handlers = |h: MonRef| &self.dex.ability_handlers[self.mon(h).ability as usize];
@@ -1049,27 +1052,33 @@ impl Battle {
         target: MonRef,
         move_type: TypeId,
     ) -> MonRef {
-        // Follow Me and Rage Powder (priority 1); Rage Powder doesn't draw
-        // Pokémon immune to powder.
-        let powder_immune = {
-            let ty = self.types_of(src);
-            ty.iter()
-                .any(|&t| self.dex.type_immune_to_effect(t, "powder"))
-                || self.has_ability(src, AbilityKind::Overcoat)
-        };
+        // Follow Me and Rage Powder (priority 1).
         let mut centers: Small<(MonRef, i32)> = self
             .foes_of(src)
             .into_iter()
-            .filter(|&h| {
-                self.mon(h).vol.follow_me || (self.mon(h).vol.rage_powder && !powder_immune)
-            })
+            .filter(|&h| self.mon(h).vol.follow_me || self.mon(h).vol.rage_powder)
             .map(|h| (h, self.mon(h).speed))
             .collect();
-        if !centers.is_empty() {
-            // compareRedirectOrder: speed, then the older ability state.
-            centers.sort_by_key(|&(h, s)| (-(s as i64), self.mon(h).ability_order));
+        // compareRedirectOrder: speed, then the older ability state.
+        centers.sort_by_key(|&(h, s)| (-(s as i64), self.mon(h).ability_order));
+        for (h, _) in centers {
+            // Rage Powder doesn't draw a Pokémon immune to powder: it asks `runStatusImmunity`,
+            // the type first, then the Immunity event (Overcoat).
+            if !self.mon(h).vol.follow_me {
+                let natural = self
+                    .types_of(src)
+                    .iter()
+                    .any(|&t| self.dex.type_immune_to_effect(t, "powder"));
+                if natural {
+                    continue;
+                }
+                self.event_sort(Event::Immunity, src, None, &[]);
+                if self.has_ability(src, AbilityKind::Overcoat) {
+                    continue;
+                }
+            }
             self.smart_target = false;
-            return centers[0].0;
+            return h;
         }
         let mut holders: Small<(MonRef, i32)> = self
             .all_active()
@@ -1218,6 +1227,7 @@ impl Battle {
                         if self.mon(t).vol.flash_fire {
                             false
                         } else {
+                            self.try_add_volatile_sort(t);
                             self.mon_mut(t).vol.flash_fire = true;
                             log_line!(self, "|-start|{ti}|ability: Flash Fire");
                             true

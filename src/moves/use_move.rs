@@ -234,6 +234,10 @@ impl Battle {
         // it off after AfterMove and hints if it was still there.
         let again = self.mon(r).last_move == Some(move_id)
             && self.dex.mv(move_id).has(MoveFlag::CantUseTwice);
+        if again && self.mon(r).hp > 0 {
+            // That `addVolatile`'s sorts.
+            self.try_add_volatile_sort(r);
+        }
         // beforeMoveCallback: Focus Punch after a hit.
         if self.focus_punch_before_move_callback(r, move_id) {
             self.active_move.cur_move = None;
@@ -281,7 +285,8 @@ impl Battle {
         self.run_after_move(r, called_id, target);
         // The volatile is gone when the user was switched out in between (a
         // Red Card), and it was never put on for a move another one called.
-        if again && called_id == move_id && self.mon(r).is_active {
+        // `removeVolatile` does nothing for a user with no HP left.
+        if again && called_id == move_id && self.mon(r).is_active && self.mon(r).hp > 0 {
             let name = &self.dex.mv(move_id).name;
             self.add(format!(
                 "|-hint|Some effects can force a Pokemon to use {name} again in a row."
@@ -628,7 +633,14 @@ impl Battle {
         let ri = self.ident(r);
         log_line!(self, "|-fail|{ri}");
         if let Some(line) = self.last_move_line {
-            self.attr_move_line(line, "[still]");
+            // `attrLastMove('[still]')` takes an `-anim` line out instead, and there is no last
+            // move line then (the second of two Dragon Darts at one target).
+            if matches!(self.log.get(line), Some(LogEntry::Plain(l)) if l.starts_with("|-anim|")) {
+                self.log.remove(line);
+                self.last_move_line = None;
+            } else {
+                self.attr_move_line(line, "[still]");
+            }
         }
     }
 
@@ -1224,8 +1236,7 @@ impl Battle {
         ) {
             // TryHitSide on the move's first target (the first active
             // Pokémon of the side it aims at): the `onAllyTryHitSide`
-            // handlers of that side, sorted by plain Speed stat
-            // (`getStat('spe', true, true)`). Magic Bounce sends a reflectable
+            // handlers of that side, sorted by Speed. Magic Bounce sends a reflectable
             // foe-side move back (stopping the event); Sap Sipper drinks a
             // Grass move aimed at its own side; Soundproof announces a sound
             // move. A suppressed handler still sorts.
@@ -1262,15 +1273,14 @@ impl Battle {
                             "soundproof" => A::Soundproof,
                             _ => A::Inert,
                         };
-                        Some((
-                            h,
-                            k,
-                            ModHandler::new(
-                                priority,
-                                self.mon(h).stats[Stat::Spe as usize] as i32,
-                                7,
-                            ),
-                        ))
+                        // `resolvePriority`: only Magic Bounce goes by the plain stat
+                        // (`getStat('spe', true, true)`), the others by the current Speed.
+                        let speed = if matches!(k, A::MagicBounce) {
+                            self.mon(h).stats[Stat::Spe as usize] as i32
+                        } else {
+                            self.mon(h).speed
+                        };
+                        Some((h, k, ModHandler::new(priority, speed, 7)))
                     })
                     .collect();
                 if holders.len() > 1 {
@@ -1564,7 +1574,15 @@ impl Battle {
             if mv.ohko.is_none() {
                 self.event_sort(Event::ModifyAccuracy, t, Some(r), &[]);
             }
-            if always_hits || self.accuracy_hits(r, t, mv) {
+            // Flash Fire only made `move.accuracy` true: the Accuracy event still runs for each
+            // target left (its sort draws between equal No Guards), without the stages' events.
+            let hits = if always_hits {
+                self.accuracy_event(r, t, mv);
+                true
+            } else {
+                self.accuracy_hits(r, t, mv)
+            };
+            if hits {
                 if probing {
                     windows.push((t, self.script_chances_since(window), true));
                 }

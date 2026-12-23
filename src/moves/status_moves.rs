@@ -49,6 +49,10 @@ impl Battle {
                 self.fail_move(r);
                 continue;
             }
+            // Its `runStatusImmunity('slp')`, asked before `addVolatile` asks for its own.
+            if kind == MoveKind::Yawn {
+                self.event_sort(Event::Immunity, t, None, &[]);
+            }
             if self.move_on_try_hit(r, t, kind) {
                 continue;
             }

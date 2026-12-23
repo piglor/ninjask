@@ -1,7 +1,6 @@
 //! Applying volatile conditions.
 
 use crate::battle::{Battle, MonRef};
-use crate::dex::events::Event;
 use crate::dex::types::*;
 use crate::dex::Move;
 use crate::kinds::{AbilityKind, ItemKind, MoveKind};
@@ -267,7 +266,6 @@ impl Battle {
         if self.mon(t).hp == 0 || present {
             return Some(false);
         }
-        self.event_sort(Event::Immunity, t, None, &[]);
         self.try_add_volatile_sort(t);
         let ti = self.ident(t);
         let (rv, msg) = match v {
@@ -322,7 +320,6 @@ impl Battle {
             log_line!(self, "|-start|{ti}|Smack Down");
             return Some(true);
         }
-        self.event_sort(Event::Immunity, t, None, &[]);
         self.try_add_volatile_sort(t);
         let mut applies = self
             .dex
@@ -376,7 +373,6 @@ impl Battle {
         if self.mon(t).hp == 0 || self.mon(t).vol.partial_trap > 0 {
             return Some(false);
         }
-        self.event_sort(Event::Immunity, t, None, &[]);
         self.try_add_volatile_sort(t);
         let duration = self.rng.random_range(5, 7) as u8;
         let divisor = if self.item_kind(src) == Some(ItemKind::BindingBand) {
@@ -425,7 +421,6 @@ impl Battle {
         if self.mon(r).hp == 0 || self.mon(r).vol.uproar > 0 {
             return;
         }
-        self.event_sort(Event::Immunity, r, None, &[]);
         self.try_add_volatile_sort(r);
         self.mon_mut(r).vol.uproar = self
             .dex
@@ -492,7 +487,6 @@ impl Battle {
             return Some(false);
         }
         if layers == 0 {
-            self.event_sort(Event::Immunity, t, None, &[]);
             self.try_add_volatile_sort(t);
             let v = &mut self.mon_mut(t).vol;
             v.stockpile_def = 0;

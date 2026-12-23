@@ -1,0 +1,116 @@
+{
+ "id": "targeted-53262",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: targeted battle 53262 of a campaign trial on synthetic generator teams (CC0). Araquanid's Soak on Mimikyu, then Mamoswine's Double Hit breaks its Disguise.",
+ "seed": "sodium,b5e7887ec191d9deed43e39b60dd1b98",
+ "teams": {
+  "p1": "Registeel||ToxicOrb|ClearBody|Explosion,DoubleEdge,SandTomb,HardPress|Timid|,32,8,2,24,|N|||50|]Torkoal||EjectButton|Drought|HeatWave,WillOWisp,BodyPress,Protect|Impish|25,4,,,6,31||||50|]Araquanid||SoftSand|WaterAbsorb|Soak,SpitUp,WonderRoom,Pounce|Jolly|31,4,,5,,26||||50|]Flapple||BindingBand|Hustle|GrassyGlide,Snore,HyperBeam,GrassKnot|Lonely|5,6,2,13,8,32||||50|]Jolteon||WeaknessPolicy|VoltAbsorb|Covet,LightScreen,AlluringVoice,Copycat|Careful|,27,28,,11,||||50|]Mamoswine||AdrenalineOrb|Oblivious|DoubleHit,Avalanche,EarthPower,BodyPress|Sassy|15,32,9,,10,||||50|",
+  "p2": "Mimikyu||ChopleBerry|Disguise|ShadowClaw,Protect,SwordsDance,ShadowSneak|Bold|24,14,4,,24,||||50|]Roserade||AdrenalineOrb|NaturalCure|GigaDrain,LeafStorm,Protect,ToxicSpikes|Gentle|18,4,12,,,32||||50|]Alcremie||TangaBerry|AromaVeil|Protect,Decorate,Encore,DazzlingGleam|Bashful|5,1,28,25,7,|F|||50|]Arcanine|ArcanineHisui|ElectricSeed|Intimidate|ExtremeSpeed,HeadSmash,FlareBlitz,RockSlide|Careful|2,2,22,4,4,32||||50|]Golurk||LightBall|IronFist|DrainPunch,Poltergeist,Protect,HeadlongRush|Gentle|3,2,29,,32,|N|||50|]Liepard||HeatRock|Prankster|Encore,KnockOff,ThunderWave,FakeOut|Adamant|2,,,32,,32||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1263"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1263"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, move 3 1"
+  }
+ ]
+}

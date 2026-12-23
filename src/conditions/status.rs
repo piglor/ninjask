@@ -1,6 +1,7 @@
 //! Applying statuses.
 
 use crate::battle::{Battle, MonRef};
+use crate::dex::events::Event;
 use crate::dex::types::*;
 use crate::kinds::EffectRef;
 use crate::state::*;
@@ -83,13 +84,15 @@ impl Battle {
         let sun_freeze = st == Status::Frz && self.effective_weather() == Some(Weather::Sun);
         let magma = st == Status::Frz && self.ability_id(t) == "magmaarmor";
         let corrosion = self.corrosion_poisons(src, st);
-        if (!corrosion
+        let natural = !corrosion
             && types
                 .iter()
-                .any(|&x| self.dex.type_immune_to_effect(x, immunity)))
-            || sun_freeze
-            || magma
-        {
+                .any(|&x| self.dex.type_immune_to_effect(x, immunity));
+        // `runStatusImmunity`: the Immunity event runs unless the type already answers.
+        if !corrosion && !natural {
+            self.event_sort(Event::Immunity, t, None, &[]);
+        }
+        if natural || sun_freeze || magma {
             if status_move {
                 log_line!(self, "|-immune|{ti}");
             }

@@ -141,3 +141,85 @@ def test_what_follows_a_hit_whose_user_a_contact_reaction_knocked_out(world, nam
     its Leech Seed or trap stays, and Thief and Covet still ask the target for its item (the recording says which)."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "second-hit-immune-doublehit",
+        "second-hit-immune-drainpunch",
+        "second-hit-immune-hammerarm",
+        "second-hit-immune-outrage",
+        "second-hit-immune-dragondarts",
+        "second-hit-scrappy-doublehit",
+        "targeted-53262",
+    ],
+)
+def test_type_immunity_is_asked_at_every_hit(world, name):
+    """Soak made Mimikyu a Water type; the first hit breaks its Disguise, it is Ghost and Fairy again, and the second hit has
+    no effect. What the move ignores stays as it was when it was used: a Scrappy user hits twice."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_the_accuracy_event_runs_for_the_targets_left_after_flash_fire(world):
+    """Flash Fire makes the shared move sure to hit, but the Accuracy event still runs for the other target of a spread move:
+    two equally fast No Guard users draw their order there."""
+    recording = json.loads((REPLAYS / "flash-fire-spread-equal-no-guards.json").read_text())
+    assert replay(world, "flash-fire-spread-equal-no-guards") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "immunity-order-sandstorm",
+        "immunity-order-yawn",
+        "immunity-order-toxic",
+        "immunity-order-helping-hand",
+        "immunity-order-confusion",
+        "immunity-order-throat-chop",
+        "immunity-order-rage-powder",
+    ],
+)
+def test_the_immunity_event_draws_the_order_of_dig_and_magnet_rise(world, name):
+    """Both volatiles of an underground Dedenne answer the Immunity event with equal priority and Speed: sandstorm damage, a
+    status, a new volatile and Rage Powder each ask for them, and each draws their order."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize("name", ["side-event-equal-stats", "side-event-equal-speeds"])
+def test_a_move_aimed_at_a_side_goes_by_the_current_speed(world, name):
+    """Sap Sipper and Soundproof answer a move aimed at their side in the order of their current Speed (only Magic Bounce goes
+    by the plain stat): a draw when those are equal, none when only the stats are."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_thrown_berry_draws_the_order_of_ripen_and_liquid_ooze(world):
+    """The thrower is the source of the berry's heal: its Liquid Ooze ties with the Ripen of an equally fast target."""
+    recording = json.loads((REPLAYS / "fling-berry-ripen-liquid-ooze.json").read_text())
+    assert replay(world, "fling-berry-ripen-liquid-ooze") == len(recording["choices"])
+
+
+@needs_showdown
+def test_taunt_ends_once(world):
+    """Mental Herb ends Taunt in the residual step, after the handlers were collected: Taunt's own turn to end does nothing."""
+    recording = json.loads((REPLAYS / "taunt-ends-once.json").read_text())
+    assert replay(world, "taunt-ends-once") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name", ["red-cards-in-magic-room", "gigaton-hammer-again-sweet-veil", "gigaton-hammer-again-fainted"]
+)
+def test_what_does_nothing_still_counts(world, name):
+    """A Red Card its holder ignores still sorts, and so do the handlers for the volatile that marks a repeated Gigaton Hammer;
+    that volatile does not come off a user with no HP left, which then gets no hint."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])

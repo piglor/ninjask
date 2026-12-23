@@ -1,7 +1,6 @@
 //! Fling.
 
 use crate::battle::{Battle, MonRef};
-use crate::dex::events::Event;
 use crate::dex::types::*;
 use crate::dex::Move;
 use crate::kinds::{AbilityKind, ItemKind};
@@ -55,7 +54,6 @@ impl Battle {
             m.secondaries.push(sec(None, None, Some("flinch")));
         }
         // addVolatile('fling')
-        self.event_sort(Event::Immunity, r, None, &[]);
         self.try_add_volatile_sort(r);
         self.mon_mut(r).vol.fling = true;
         self.stamp_volatile(r, ResidualVol::Fling);
@@ -94,6 +92,15 @@ impl Battle {
     pub(crate) fn fling_on_eat(&mut self, t: MonRef, src: MonRef, item: ItemId) {
         let name = self.dex.item(item).name.clone();
         let of = format!("|[of] {}", self.ident(src));
+        // The heal has the thrower as its source, whose Liquid Ooze joins the TryHeal sort (it lets a
+        // berry's heal pass).
+        if matches!(
+            self.dex.item_kind[item as usize],
+            ItemKind::SitrusBerry | ItemKind::OranBerry
+        ) && !self.mon(src).fainted
+        {
+            self.try_heal_sort(t, src);
+        }
         match self.dex.item_kind[item as usize] {
             ItemKind::SitrusBerry => {
                 let amount = self.ripen_on_try_heal((self.mon(t).maxhp as u32 / 4).max(1), t);
