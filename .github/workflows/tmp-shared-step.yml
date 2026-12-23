@@ -1,0 +1,65 @@
+name: Shared step check (throwaway)
+on:
+  push:
+    branches: [spike/1598-shared-step-check]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # pinned: rust-toolchain.toml
+        with:
+          toolchain: 1.97.1
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the package (pip install -e '.[test]')
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e '.[test]'
+
+      - name: Build Pokémon Showdown at the pinned commit
+        run: ./scripts/setup_showdown.sh
+
+      - name: Export the Reg M-C and Reg M-D formats
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
+
+      - name: Format and lint
+        run: |
+          cargo fmt --check
+          cargo clippy --release --locked --all-targets -- -D warnings
+      - name: Tests
+        if: always()
+        env:
+          NINJASK_REQUIRE_EXPORT: "1"
+        run: cargo test --release --locked --no-fail-fast 2>&1 | grep -vE "^test .* ok$" | tail -300; exit ${PIPESTATUS[0]}
+      - name: Each planted fault is found by the check
+        if: always()
+        env:
+          NINJASK_REQUIRE_EXPORT: "1"
+        run: |
+          bad=0
+          for f in A B C D E; do
+            python3 -I spike/plant.py $f
+            if cargo test --release --locked --test declared_check > out.txt 2>&1; then echo "$f NOT FOUND"; bad=1
+            elif grep -q "the battle_deals\|panicked at tests/declared_check" out.txt; then echo "== $f found:"; grep -E "roll [0-9]+ crit" out.txt | cut -c1-260 | head -40
+            else echo "$f did not build"; tail -40 out.txt; bad=1; fi
+            git checkout -q -- src
+          done
+          exit $bad
