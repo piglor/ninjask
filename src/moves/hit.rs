@@ -342,9 +342,21 @@ impl Battle {
                 if sure {
                     return None;
                 }
-                let mut boost = self.accuracy_stage(r, t) as i32;
+                // Unaware compares with `activePokemon`: once Magic Bounce sent the move back, that is the
+                // holder, also for the targets the first move has left, and no stage of theirs is ignored.
+                let sent_back = drawn && self.active_move.cur_user.is_some_and(|u| u != r);
+                let mut boost = if sent_back {
+                    self.mon(r).boosts[Boost::Accuracy as usize]
+                } else {
+                    self.accuracy_stage(r, t)
+                } as i32;
                 if !self.ignores_evasion(r, mv) {
-                    boost = (boost - self.evasion_stage(r, t) as i32).clamp(-6, 6);
+                    let evasion = if sent_back {
+                        self.mon(t).boosts[Boost::Evasion as usize]
+                    } else {
+                        self.evasion_stage(r, t)
+                    };
+                    boost = (boost - evasion as i32).clamp(-6, 6);
                 }
                 if boost > 0 {
                     a = a * (3 + boost as u32) / 3;
