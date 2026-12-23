@@ -473,7 +473,7 @@ impl Battle {
                     return Did::Null;
                 }
                 let amount = ((m.maxhp as f64 * n as f64 / d as f64) + 0.5).floor() as u32;
-                if self.heal(t, amount, "") == 0 {
+                if self.heal_from(t, src, amount, "") == 0 {
                     // TryHeal refused it (Heal Block): the move fails here.
                     let si = self.ident(src);
                     log_line!(self, "|-fail|{si}");

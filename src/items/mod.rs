@@ -769,8 +769,9 @@ impl Battle {
                 } else {
                     String::new()
                 };
-                self.heal(
+                self.heal_from(
                     r,
+                    last_target,
                     (total_damage / 8).max(1),
                     &format!("|[from] item: Shell Bell{of}"),
                 );

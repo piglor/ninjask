@@ -902,13 +902,17 @@ impl Battle {
     /// `healer` takes from `source` (the heal as given, before Big Root's chainModify applies): the heal
     /// becomes damage to the healer. Heal Block's `onTryHeal` (a volatile,
     /// subOrder 2) sorts with it at the same priority and stops the event
-    /// if it comes first. True when the ooze took the heal.
+    /// if it comes first. True when the ooze took the heal; if not, the event's sort has run and the
+    /// caller goes on with `heal`.
     pub(crate) fn liquid_ooze_on_source_try_heal(
         &mut self,
         healer: MonRef,
         source: MonRef,
         amount: u32,
     ) -> bool {
+        // The event sorts whatever the handlers then do: a suppressed Liquid Ooze and a healer at
+        // 0 HP (an earlier target's ooze) draw too.
+        let first = self.try_heal_sort(healer, source);
         if self.mon(source).fainted
             || self.mon(healer).hp == 0
             || !self.has_ability(source, AbilityKind::LiquidOoze)
@@ -916,7 +920,7 @@ impl Battle {
             return false;
         }
         // The first of the two that act stops the event.
-        if self.try_heal_sort(healer, source) == Some(TryHealStop::HealBlock) {
+        if first == Some(TryHealStop::HealBlock) {
             return false;
         }
         let si = self.ident(source);

@@ -92,23 +92,14 @@ impl Battle {
     pub(crate) fn fling_on_eat(&mut self, t: MonRef, src: MonRef, item: ItemId) {
         let name = self.dex.item(item).name.clone();
         let of = format!("|[of] {}", self.ident(src));
-        // The heal has the thrower as its source, whose Liquid Ooze joins the TryHeal sort (it lets a
-        // berry's heal pass).
-        if matches!(
-            self.dex.item_kind[item as usize],
-            ItemKind::SitrusBerry | ItemKind::OranBerry
-        ) && !self.mon(src).fainted
-        {
-            self.try_heal_sort(t, src);
-        }
         match self.dex.item_kind[item as usize] {
             ItemKind::SitrusBerry => {
                 let amount = self.ripen_on_try_heal((self.mon(t).maxhp as u32 / 4).max(1), t);
-                self.heal(t, amount, &format!("|[from] item: {name}{of}"));
+                self.heal_from(t, src, amount, &format!("|[from] item: {name}{of}"));
             }
             ItemKind::OranBerry => {
                 let amount = self.ripen_on_try_heal(10, t);
-                self.heal(t, amount, &format!("|[from] item: {name}{of}"));
+                self.heal_from(t, src, amount, &format!("|[from] item: {name}{of}"));
             }
             _ => self.berry_on_eat(t, item),
         }

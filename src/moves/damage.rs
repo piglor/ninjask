@@ -805,9 +805,18 @@ impl Battle {
         dealt
     }
 
-    /// Showdown `heal`. Returns HP restored.
-    /// Showdown `battle.heal`: the `TryHeal` event (Heal Block stops it),
-    /// then the heal.
+    /// Showdown `battle.heal` with another Pokémon as its source: the `TryHeal` event's sort, which
+    /// runs even when nothing is healed, then the heal. Returns the HP restored.
+    pub(crate) fn heal_from(&mut self, t: MonRef, source: MonRef, amount: u32, from: &str) -> u32 {
+        self.try_heal_sort(t, source);
+        self.heal(t, amount, from)
+    }
+
+    /// Showdown `battle.heal` from the Pokémon itself or from no Pokémon: the `TryHeal` event (Heal
+    /// Block stops it), then the heal. Returns the HP restored. The event's handlers are then all
+    /// `t`'s own, at different priorities or sub-orders, so its sort draws nothing. The same holds
+    /// for a heal by an ability: `t`'s own leaves no place for Ripen, the source's none for Liquid
+    /// Ooze. Any other heal with a source goes through `heal_from`.
     pub(crate) fn heal(&mut self, t: MonRef, amount: u32, from: &str) -> u32 {
         let m = self.mon_mut(t);
         if m.hp == 0 || m.hp >= m.maxhp || amount == 0 || m.vol.heal_block > 0 || m.revived {

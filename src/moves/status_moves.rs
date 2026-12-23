@@ -807,6 +807,8 @@ impl Battle {
             // heal is NOT_FAIL.
             MoveKind::PollenPuff => {
                 let amount = self.mon(t).maxhp as u32 / 2;
+                // TryHeal, before Heal Block's answer below.
+                self.try_heal_sort(t, r);
                 // Heal Block's onTryHeal on the target: the heal names Pollen
                 // Puff as `cant` (`[still]` on the move line) unless the
                 // target is at full HP.
@@ -899,7 +901,7 @@ impl Battle {
                 } else {
                     maxhp.div_ceil(2)
                 };
-                if self.heal(t, amount, "") == 0 {
+                if self.heal_from(t, r, amount, "") == 0 {
                     // NOT_FAIL: no `[still]`, and the move counts as done.
                     let ti = self.ident(t);
                     log_line!(self, "|-fail|{ti}|heal");
