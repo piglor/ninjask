@@ -139,7 +139,10 @@ impl Battle {
             if self.mon(t).status == Status::Frz {
                 handlers.push((t, SecondaryHandler::Thaw, 0, speed, 0));
             }
-            if self.item_kind(t) == Some(ItemKind::EjectButton) && !mv.has(MoveFlag::FutureMove) {
+            // The items too: one that its holder ignores (Klutz, Magic Room) still sorts.
+            if self.held_item_kind(t) == Some(ItemKind::EjectButton)
+                && !mv.has(MoveFlag::FutureMove)
+            {
                 handlers.push((t, SecondaryHandler::EjectButton, 2, speed, 8));
             }
             // Collected by the raw ability (a suppressed one still sorts),
@@ -147,7 +150,7 @@ impl Battle {
             if self.raw_ability_kind(t) == AbilityKind::Pickpocket {
                 handlers.push((t, SecondaryHandler::Pickpocket, 0, speed, 7));
             }
-            if self.item_kind(t) == Some(ItemKind::RedCard) {
+            if self.held_item_kind(t) == Some(ItemKind::RedCard) {
                 handlers.push((t, SecondaryHandler::RedCard, 0, speed, 8));
             }
             if self.raw_ability_kind(t) == AbilityKind::Berserk {

@@ -8,6 +8,10 @@
 
 - **A berry thrown by a Liquid Ooze holder draws its order with Ripen** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Both answer the TryHeal event of the berry's heal. Test: a scripted battle in `tests/python/test_md_replay.py`.
 
+- **A Red Card or an Eject Button that its holder ignores still sorts** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Klutz and Magic Room stop the item when it is run, not when it is collected, so two equally fast holders draw. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
+- **A repeated Gigaton Hammer** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Showdown marks it with a volatile: adding it runs the Immunity and TryAddVolatile sorts, and it does not come off a user with no HP left, so there is no hint then. Tests: two scripted battles in `tests/python/test_md_replay.py`.
+
 - **Taunt ends once** (Areneon #1598, found by reading, Showdown `a2eddd7d`). When Mental Herb ended Taunt in the residual step, Taunt's own handler printed its end again. Test: a scripted battle in `tests/python/test_md_replay.py`.
 
 - **Sap Sipper and Soundproof answer a move aimed at their side by their current Speed** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Only Magic Bounce goes by the plain Speed stat there. Tests: two scripted battles in `tests/python/test_md_replay.py`.

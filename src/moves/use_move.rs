@@ -234,6 +234,10 @@ impl Battle {
         // it off after AfterMove and hints if it was still there.
         let again = self.mon(r).last_move == Some(move_id)
             && self.dex.mv(move_id).has(MoveFlag::CantUseTwice);
+        if again && self.mon(r).hp > 0 {
+            // That `addVolatile`'s sorts.
+            self.try_add_volatile_sort(r);
+        }
         // beforeMoveCallback: Focus Punch after a hit.
         if self.focus_punch_before_move_callback(r, move_id) {
             self.active_move.cur_move = None;
@@ -281,7 +285,8 @@ impl Battle {
         self.run_after_move(r, called_id, target);
         // The volatile is gone when the user was switched out in between (a
         // Red Card), and it was never put on for a move another one called.
-        if again && called_id == move_id && self.mon(r).is_active {
+        // `removeVolatile` does nothing for a user with no HP left.
+        if again && called_id == move_id && self.mon(r).is_active && self.mon(r).hp > 0 {
             let name = &self.dex.mv(move_id).name;
             self.add(format!(
                 "|-hint|Some effects can force a Pokemon to use {name} again in a row."
