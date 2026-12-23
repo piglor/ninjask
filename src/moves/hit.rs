@@ -106,10 +106,11 @@ impl Battle {
             return TryHit::Hit;
         }
         let conds = self.sides[t.0].conds;
-        let spread_move = matches!(
-            self.move_target_type(src, mv),
-            Target::AllAdjacent | Target::AllAdjacentFoes
-        );
+        let target_type = match self.active_move.target_type {
+            Some((r, id, t)) if r == src && id == mv.idx => t,
+            _ => self.move_target_type(src, mv),
+        };
+        let spread_move = matches!(target_type, Target::AllAdjacent | Target::AllAdjacentFoes);
         if conds.wide_guard > 0
             && spread_move
             && protectable

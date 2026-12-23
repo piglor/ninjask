@@ -8,6 +8,8 @@
 
 - **Quick Guard and Psychic Terrain read the priority the move started with** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Protean grounds a Flying user before the hit; the engine then gave its Grassy Glide the raised priority, and Quick Guard stopped it. Test: a scripted battle in `tests/python/test_md_replay.py`.
 
+- **Wide Guard reads the target type the move started with** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Expanding Force becomes a spread move in ModifyMove, for a grounded user in Psychic Terrain; Protean grounds a Flying user after that. The engine asked again, and Wide Guard stopped a move aimed at one Pokémon. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
 - **Sparkling Aria cures burns by its own Sheer Force mark** (Areneon #1598, found by reading, Showdown `a2eddd7d`). A Receiver user that knocked out its Sheer Force ally has that ability only after the hit, so the burns are still cured. Test: a scripted battle in `tests/python/test_md_replay.py`.
 
 - **The ability that went through Protect keeps its name** (Areneon #1598, found in targeted campaign battle 31307, Showdown `a2eddd7d`). Showdown keeps the effect (`bypassProtect = this.effect`) and names it at every hit. The engine named the ability the user has at that hit, which Wandering Spirit had swapped away. Test: that battle in `tests/python/test_md_replay.py`.

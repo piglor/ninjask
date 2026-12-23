@@ -66,6 +66,10 @@ pub struct ActiveMove {
     /// move starts, so what PrepareHit changes (Protean's type, and with it whether the user is
     /// grounded for Grassy Glide) does not count for the TryHit guards.
     pub priority: Option<(MonRef, MoveId, i8)>,
+    /// The target type of the move in use (`move.target`), and whose move it is: fixed in
+    /// ModifyMove (Expanding Force in Psychic Terrain), so Protean's grounding the user in
+    /// PrepareHit does not make it a spread move for Wide Guard.
+    pub target_type: Option<(MonRef, MoveId, Target)>,
     /// The item Fling threw, and who threw it (the `onHit` it installed).
     pub fling: Option<(ItemId, MonRef)>,
     /// The targets a status move took effect on, past any substitute: the

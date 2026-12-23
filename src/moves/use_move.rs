@@ -700,6 +700,7 @@ impl Battle {
         self.ability_breaker = None;
         self.active_move.bypass.clear();
         self.active_move.hit_targets = None;
+        self.active_move.target_type = None;
         self.active_move.fling = None;
         let dex = self.dex.clone();
         let mv = dex.mv(move_id);
@@ -805,6 +806,7 @@ impl Battle {
         let target_type = self
             .modify_move_target_type(r, mv, target)
             .unwrap_or_else(|| self.move_target_type(r, mv));
+        self.active_move.target_type = Some((r, move_id, target_type));
         if target_type != mv.target {
             self.get_random_target(r, target_type);
         }
