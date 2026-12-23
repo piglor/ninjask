@@ -366,6 +366,26 @@ def test_a_move_without_power_left_hits_for_0(world, name):
 
 @needs_showdown
 @pytest.mark.parametrize(
+    "name", ["hit-for-0-cursed-body", "hit-for-0-red-card", "hit-for-0-focus-punch", "hit-for-0-anger-point"]
+)
+def test_a_hit_for_0_still_counts_as_a_hit(world, name):
+    """What follows a hit does not ask for its damage: Cursed Body rolls, Red Card is used, Focus Punch loses its focus and a
+    critical hit reaches Anger Point."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize("name", ["damage-above-65535-is-cut", "damage-of-65536-is-0"])
+def test_damage_is_cut_to_16_bits(world, name):
+    """`modifyDamage` ends with a cut to 16 bits, after its minimum of 1. Stored Power with every boost gets there: 65573 deals 37,
+    and 65536 deals 0 but still counts as a super effective hit for Weakness Policy."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
     "name", ["aftermath-damp-tie", "aftermath-magic-guard-before-damp", "aftermath-damp-before-magic-guard"]
 )
 def test_damp_stops_aftermath_in_the_damage_event(world, name):
