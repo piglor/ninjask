@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A Mega Stone gained during the battle gives no Mega Evolution** (Areneon #1598, found by reading, Showdown `a2eddd7d`). `canMegaEvo` is asked once, when the battle starts, and kept until one of the side evolves; the engine asked the item held now, so a Pokémon that took its own stone from another holder (Magician) was offered Mega Evolution. `Mon::mega_forme` keeps the answer, and the projection reads it back. A battle made from a player's view (`world.rs`) still reads the item it is seen with. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
 - **A suppressed Shadow Tag, Receiver or Poison Heal still sorts** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Showdown collects the handlers with the ability a Pokémon has and skips a suppressed one (Gastro Acid) when it is run. The engine left these three out: a draw between two equally fast holders was missed (Shadow Tag in the trap step, Receiver with the Illusion of the ally that faints), or the shuffle of the others had another length (Poison Heal in the Damage event). Tests: four recorded battles in `tests/python/test_md_replay.py`.
 
 - **Baneful Bunker's poison is stopped by Safeguard, also from an Infiltrator user** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Infiltrator marks the move in use (`move.infiltrates`); Baneful Bunker poisons with a fresh copy of itself, which has no mark. The engine asked for the user's ability. Test: a scripted battle in `tests/python/test_md_replay.py`.

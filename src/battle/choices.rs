@@ -164,13 +164,9 @@ impl Battle {
         }
     }
 
-    /// Showdown `canMegaEvo` (Champions): the held item's Mega Stone for this species.
+    /// Showdown `canMegaEvo`: the forme of the Mega Stone the Pokémon started the battle with.
     pub fn can_mega_evo(&self, r: MonRef) -> Option<SpeciesId> {
-        let m = self.mon(r);
-        if m.mega_evolved {
-            return None;
-        }
-        self.dex.mega_forme(m.item?, m.base_species)
+        self.mon(r).mega_forme
     }
 
     /// Whether `s` has something to decide in the current request, whether

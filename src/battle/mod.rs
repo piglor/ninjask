@@ -253,6 +253,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         switch_from_move: None,
         skip_before_switch_out: false,
         mega_evolved: false,
+        mega_forme: set.item.and_then(|i| dex.mega_forme(i, set.species)),
         trapped: Trapped::No,
         maybe_trapped: false,
         times_attacked: 0,
@@ -1333,6 +1334,9 @@ impl Battle {
             m.speed = m.stats[Stat::Spe as usize] as i32;
         }
         self.sides[r.0].mega_used = true;
+        for m in &mut self.sides[r.0].mons {
+            m.mega_forme = None;
+        }
         let ident = self.ident(r);
         let details = self.details(r.0, r.1);
         log_line!(self, "|detailschange|{ident}|{details}");

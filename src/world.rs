@@ -509,6 +509,10 @@ impl<'a> Builder<'a> {
         // Base ability: the one before Trace or a Mega Evolution, when shown.
         mon.base_ability = m.base_ability.unwrap_or(ability);
         mon.mega_evolved = m.mega || dex.species(species).is_mega;
+        // `build_mon` reads the item it is seen with: a stone it got during the battle counts here.
+        if mon.mega_evolved {
+            mon.mega_forme = None;
+        }
         if own {
             if let Some(st) = m.stats {
                 mon.stats[1..].copy_from_slice(&st);
