@@ -63,6 +63,15 @@ def test_the_waiting_pokemon_of_targeted_battle_17975_is_not_offered(channels):
 
 
 @pytest.mark.parametrize("channels", [True, False])
+def test_a_traced_emergency_exit_reaches_the_same_state(channels):
+    recording = recorded("waiting-switch-trace")
+    batch = played(recording, prefix(recording), channels)
+    if channels:
+        assert "|-activate|p1b: Gardevoir|ability: Emergency Exit" in batch.channel(0, "p1")
+    assert batch.candidates(0, 0) == [(choice, False) for choice in recording["accepted"]] == [("pass, switch 3", False)]
+
+
+@pytest.mark.parametrize("channels", [True, False])
 def test_the_list_is_what_showdown_accepted_whichever_side_has_a_switch_waiting(channels):
     seen = set()
     for turn in turns():
