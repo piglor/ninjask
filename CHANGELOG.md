@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A guard drops the user's rampage that began or went on this turn** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Protect and its variants, Quick Guard and Wide Guard delete the `lockedmove` of the user they block while its duration is 2, without its end, so without the confusion. The engine kept the lock, so the next request offered one move and trapped the user. It takes a second move in the turn: Raging Fury repeated by Instruct, or a status move sent back by a rampaging Magic Bounce holder. Tests: three scripted battles in `tests/python/test_md_replay.py`.
+
 - **A Mega Stone gained during the battle gives no Mega Evolution** (Areneon #1598, found by reading, Showdown `a2eddd7d`). `canMegaEvo` is asked once, when the battle starts, and kept until one of the side evolves; the engine asked the item held now, so a Pokémon that took its own stone from another holder (Magician) was offered Mega Evolution. `Mon::mega_forme` keeps the answer, and the projection reads it back. A battle made from a player's view (`world.rs`) still reads the item it is seen with. Test: a scripted battle in `tests/python/test_md_replay.py`.
 
 - **A suppressed Shadow Tag, Receiver or Poison Heal still sorts** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Showdown collects the handlers with the ability a Pokémon has and skips a suppressed one (Gastro Acid) when it is run. The engine left these three out: a draw between two equally fast holders was missed (Shadow Tag in the trap step, Receiver with the Illusion of the ally that faints), or the shuffle of the others had another length (Poison Heal in the Damage event). Tests: four recorded battles in `tests/python/test_md_replay.py`.

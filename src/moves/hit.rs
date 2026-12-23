@@ -55,6 +55,19 @@ enum Accuracy {
 }
 
 impl Battle {
+    /// What every guard does to the user of the move it blocks: a rampage (`lockedmove`) that
+    /// began or went on in this very turn (`duration === 2`) is deleted, without its end, so
+    /// without the confusion. Only a second move in one turn meets it: Instruct on Raging
+    /// Fury, or a move that Magic Bounce sends back.
+    fn guard_ends_new_rampage(&mut self, src: MonRef) {
+        let v = &mut self.mon_mut(src).vol;
+        if v.locked_move.is_some() && v.locked_duration == 2 {
+            v.locked_move = None;
+            v.locked_duration = 0;
+            v.locked_true_duration = 0;
+        }
+    }
+
     /// The priority that the `move.priority > 0.1` tests read: Quick Guard and Psychic Terrain
     /// (`try_hit`), Armor Tail, Dazzling and Queenly Majesty (`run_try_move`). The move's, after
     /// `ModifyPriority` in battle play (`getActionSpeed` writes it into `action.move`). A probe run
@@ -97,6 +110,7 @@ impl Battle {
                     } else {
                         log_line!(self, "|-activate|{ti}|move: Protect");
                     }
+                    self.guard_ends_new_rampage(src);
                     if mv.has(MoveFlag::Contact) {
                         self.protect_contact_effect(src, t, kind);
                     }
@@ -117,6 +131,7 @@ impl Battle {
             && !self.move_bypasses_protect(src, t, mv)
         {
             log_line!(self, "|-activate|{ti}|move: Wide Guard");
+            self.guard_ends_new_rampage(src);
             return TryHit::Blocked;
         }
         if conds.quick_guard > 0
@@ -125,6 +140,7 @@ impl Battle {
             && !self.move_bypasses_protect(src, t, mv)
         {
             log_line!(self, "|-activate|{ti}|move: Quick Guard");
+            self.guard_ends_new_rampage(src);
             return TryHit::Blocked;
         }
         // Psychic Terrain's onTryHit: `target.isSemiInvulnerable() || target.isAlly(source)` returns
