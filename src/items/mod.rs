@@ -503,7 +503,7 @@ impl Battle {
         let key = |speed: i32, sub_order: u32| ModHandler::new(0, speed, sub_order);
         let mut hs: arrayvec::ArrayVec<(H, ModHandler), 40> = arrayvec::ArrayVec::new();
         let speed = self.mon(src).speed;
-        // With neither on the field only the target's `onSource` handlers and the screens are left.
+        // With neither on the field only the target's `onSource` handlers are left.
         let collects = self.collects(src, Some(tgt));
         if collects && self.mon(src).vol.metronome.is_some() {
             hs.push((H::Metronome, key(speed, 2)));
@@ -593,10 +593,12 @@ impl Battle {
         }
         for s in 0..2 {
             for c in self.sides[s].conds.in_order() {
-                if matches!(
-                    c,
-                    SideCond::Reflect | SideCond::LightScreen | SideCond::AuroraVeil
-                ) {
+                if collects
+                    && matches!(
+                        c,
+                        SideCond::Reflect | SideCond::LightScreen | SideCond::AuroraVeil
+                    )
+                {
                     hs.push((H::Screen(s, c), key(0, 4)));
                 }
             }

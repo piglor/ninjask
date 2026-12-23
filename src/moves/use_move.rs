@@ -1752,7 +1752,11 @@ impl Battle {
                 Some(t) => t.iter().copied().collect(),
                 None => live.to_vec(),
             };
-            if !self.magician_on_after_move_secondary_self(r, &hit_targets, mv) {
+            // A user that the target's reaction knocked out (Rocky Helmet) has left the field in the
+            // hit loop: its ability and item are ignored. One that its own recoil took to 0 HP has not.
+            if !self.mon(r).fainted
+                && !self.magician_on_after_move_secondary_self(r, &hit_targets, mv)
+            {
                 self.after_move_secondary_self(r, last_target, mv, total_damage);
             }
             // EmergencyExit for a user that Life Orb took to half HP or less.

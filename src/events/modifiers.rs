@@ -16,9 +16,9 @@ impl Battle {
     /// (priority -101: finalize the chain, then halve).
     pub(crate) fn modify_speed(&self, r: MonRef, spe: u32) -> u32 {
         let m = self.mon(r);
-        // A fainted Pokémon is no longer active, and runEvent finds no
-        // handlers for it: no item, ability, Tailwind or paralysis.
-        if m.fainted || !m.is_active {
+        // A fainted Pokémon is no longer active, nor is one revived in its slot, and runEvent finds
+        // no handlers for it: no item, ability, Tailwind or paralysis.
+        if !self.source_active(r) {
             return spe;
         }
         let mut chain = Chain::ONE;

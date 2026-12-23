@@ -647,10 +647,10 @@ impl Battle {
         m.is_active && !m.fainted && !m.revived
     }
 
-    /// Whether an event on `target` from `source` collects the handlers that Pokémon hold: Showdown's
-    /// `findEventHandlers` asks the target, its side and its foes only while the target or the source
-    /// is on the field. The source's own `onSource` handlers and those of sides and the field it
-    /// always collects.
+    /// Whether an event on `target` from `source` collects the handlers of Pokémon and of sides:
+    /// Showdown's `findEventHandlers` asks the target, its allies, its foes and both sides only while
+    /// the target or the source is on the field. The source's own `onSource` handlers and those of
+    /// the field it always collects.
     pub(crate) fn collects(&self, target: MonRef, source: Option<MonRef>) -> bool {
         self.source_active(target) || source.is_some_and(|s| self.source_active(s))
     }
