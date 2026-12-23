@@ -1279,9 +1279,7 @@ impl Battle {
             None => true,
             Some(s) => {
                 let sm = self.mon(s);
-                // A user revived in its slot (Revival Blessing) isn't active
-                // until it is sent back in.
-                !sm.is_active || sm.revived || sm.fainted || sm.hp == 0 || sm.active_turns == 0
+                !self.source_active(s) || sm.hp == 0 || sm.active_turns == 0
             }
         };
         if gone {
@@ -1484,7 +1482,7 @@ impl Battle {
             ResidualVol::Octolock => {
                 let src = self.mon(r).vol.octolock?;
                 let s = self.mon(src);
-                if !s.is_active || s.hp == 0 || s.active_turns == 0 {
+                if !self.source_active(src) || s.hp == 0 || s.active_turns == 0 {
                     self.mon_mut(r).vol.octolock = None;
                     let ti = self.ident(r);
                     log_line!(self, "|-end|{ti}|Octolock|[partiallytrapped]|[silent]");

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Octolock lets go of its target when its user has fainted and nobody replaced it** (Areneon #1598, found by reading, Showdown `a2eddd7d`). The user can faint after Octolock's own residual step (Perish Song); with an empty bench its slot stays empty, and the engine still refused the target's switch. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
+- **Every heal from another Pokémon sorts the TryHeal handlers** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Ripen of the healed Pokémon and Liquid Ooze of an equally fast source draw their order also where Liquid Ooze then does nothing: suppressed, or at Heal Pulse, Life Dew, Pollen Puff, Shell Bell and Teatime. The engine drew only when Liquid Ooze took the heal, and for a flung berry. Tests: six scripted battles in `tests/python/test_md_replay.py`.
+
+- **Download draws nothing** (Areneon #1598, found by reading, Showdown `a2eddd7d`). It reads the unmodified stats, for which Showdown runs no ModifyBoost event; the engine drew up to four times when two equally fast Unaware holders were out. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
 - **Damp stops Aftermath inside the Damage event** (Areneon #1598, found by reading, Showdown `a2eddd7d`). The engine left the event out when a Damp holder was there, and with it the draw between two equally fast Damp holders and the `-activate` line of an attacker with Magic Guard that is faster than the Damp holder. Tests: three scripted battles in `tests/python/test_md_replay.py`.
 
 - **Magic Bounce takes its place among the other abilities of priority 1** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Magic Bounce, Sap Sipper and Overcoat go by the target's place. The engine sent the move back before it asked any other ability, so a Cotton Spore was bounced before the Sap Sipper or Overcoat of the Pokémon to the left had stopped it. Tests: three scripted battles in `tests/python/test_md_replay.py`.

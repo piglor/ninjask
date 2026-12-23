@@ -639,10 +639,12 @@ impl Battle {
         a != b && (a.0 != b.0 || a.1.abs_diff(b.1) == 1)
     }
 
-    /// The source Pokémon is still on the field (`source.isActive`).
+    /// The source Pokémon is still on the field (`source.isActive`). Showdown clears that at the
+    /// faint, and a Pokémon revived in its slot (Revival Blessing) gets it back only when it is sent
+    /// in again; the engine's own `is_active` stays set in both cases until the slot is filled.
     pub(crate) fn source_active(&self, s: MonRef) -> bool {
         let m = self.mon(s);
-        m.is_active && !m.fainted
+        m.is_active && !m.fainted && !m.revived
     }
 
     /// The Pokémon leaves its slot: an Attract it caused ends at the next

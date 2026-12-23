@@ -93,7 +93,7 @@ impl Battle {
             || v.ingrain
             || v.trapped.is_some()
             || v.trapped_free
-            || v.octolock.is_some_and(|s| self.mon(s).is_active)
+            || v.octolock.is_some_and(|s| self.source_active(s))
             || self.field.fairy_lock > 0;
         if !immune && traps {
             self.mon_mut(r).trapped = Trapped::Yes;
