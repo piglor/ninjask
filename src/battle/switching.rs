@@ -319,7 +319,6 @@ impl Battle {
                 if !drag && !self.sides[s].mons[o].skip_before_switch_out {
                     self.run_update();
                 }
-                self.sides[s].mons[o].skip_before_switch_out = false;
                 self.ability_switch_out((s, o));
                 // The ability's End (Flash Fire drops its boost), then the item's.
                 self.turn_state.called_back = true;
@@ -327,6 +326,7 @@ impl Battle {
                 self.turn_state.called_back = false;
                 self.item_on_end((s, o));
             }
+            self.sides[s].mons[o].skip_before_switch_out = false;
             // After BeforeSwitchOut's Update: the Pokémon is no longer active.
             self.attract_source_leaves((s, o));
         }
@@ -645,6 +645,14 @@ impl Battle {
     pub(crate) fn source_active(&self, s: MonRef) -> bool {
         let m = self.mon(s);
         m.is_active && !m.fainted && !m.revived
+    }
+
+    /// Whether an event on `target` from `source` collects the handlers that Pokémon hold: Showdown's
+    /// `findEventHandlers` asks the target, its side and its foes only while the target or the source
+    /// is on the field. The source's own `onSource` handlers and those of sides and the field it
+    /// always collects.
+    pub(crate) fn collects(&self, target: MonRef, source: Option<MonRef>) -> bool {
+        self.source_active(target) || source.is_some_and(|s| self.source_active(s))
     }
 
     /// The Pokémon leaves its slot: an Attract it caused ends at the next

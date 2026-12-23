@@ -1085,10 +1085,12 @@ impl Battle {
                             if self.ended {
                                 return true;
                             }
+                            // Not when the Update cancelled the switch (Emergency Exit). It stays
+                            // until the Pokémon leaves, also when it passes and a later request
+                            // of its side does not ask it.
+                            let m = self.mon_mut(r);
+                            m.skip_before_switch_out = m.hp == 0 || m.switch_flag;
                         }
-                        let m = self.mon_mut(r);
-                        // The switch was cancelled (Emergency Exit): the flag is cleared.
-                        m.skip_before_switch_out = m.hp > 0 && m.switch_flag && !revival;
                     }
                 }
             }

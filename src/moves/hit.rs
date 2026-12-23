@@ -363,18 +363,21 @@ impl Battle {
     pub(super) fn accuracy_event(&mut self, r: MonRef, t: MonRef, mv: &Move) -> bool {
         use crate::abilities::{compare_mod, ModHandler};
         let mut hs: Small<(Option<MonRef>, ModHandler)> = Small::new();
+        let collects = self.collects(t, Some(r));
         // The target's volatiles in the order they were added (Minimize's
         // can't miss a `minimize` move).
-        let minimized = self.mon(t).vol.minimize;
-        if minimized {
+        if collects && self.mon(t).vol.minimize {
             hs.push((None, ModHandler::new(0, self.mon(t).speed, 2)));
         }
-        if self.mon(t).vol.glaive_rush {
+        if collects && self.mon(t).vol.glaive_rush {
             hs.push((None, ModHandler::new(0, self.mon(t).speed, 2)));
         }
         for s in [t.0, 1 - t.0] {
             for slot in 0..self.sides[s].n_active {
-                let Some(h) = self.active(s, slot).filter(|&h| self.mon(h).hp > 0) else {
+                let Some(h) = self
+                    .active(s, slot)
+                    .filter(|&h| collects && self.mon(h).hp > 0)
+                else {
                     continue;
                 };
                 // A suppressed No Guard still sorts (findEventHandlers).

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **An event with nobody on the field asks no Pokémon** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Future Sight can land on a Pokémon revived in its slot this turn while its user has left the field; then `findEventHandlers` collects only the source's own `onSource` handlers and those of sides and the field. The engine went on asking all others: draws between equally fast Unaware, No Guard or Aura holders, and a sure hit by No Guard. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
+- **A Pokémon that passed its switch request keeps its BeforeSwitchOut** (Areneon #1598, found by reading, Showdown `a2eddd7d`). `skipPursuit` stays until the Pokémon leaves. The engine cleared it when the same side was asked again for another Pokémon, and then ran a second Update, with its draws, when the first one left. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
+- **Octolock ends when its user was revived in its slot** (Areneon #1598, found by reading, Showdown `a2eddd7d`). A Pokémon that Revival Blessing brought back in its slot is not on the field until the next switch; the engine still let its Octolock lower the target's stats that turn. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
 - **Octolock lets go of its target when its user has fainted and nobody replaced it** (Areneon #1598, found by reading, Showdown `a2eddd7d`). The user can faint after Octolock's own residual step (Perish Song); with an empty bench its slot stays empty, and the engine still refused the target's switch. Test: a scripted battle in `tests/python/test_md_replay.py`.
 
 - **Every heal from another Pokémon sorts the TryHeal handlers** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Ripen of the healed Pokémon and Liquid Ooze of an equally fast source draw their order also where Liquid Ooze then does nothing: suppressed, or at Heal Pulse, Life Dew, Pollen Puff, Shell Bell and Teatime. The engine drew only when Liquid Ooze took the heal, and for a flung berry. Tests: six scripted battles in `tests/python/test_md_replay.py`.

@@ -503,7 +503,9 @@ impl Battle {
         let key = |speed: i32, sub_order: u32| ModHandler::new(0, speed, sub_order);
         let mut hs: arrayvec::ArrayVec<(H, ModHandler), 40> = arrayvec::ArrayVec::new();
         let speed = self.mon(src).speed;
-        if self.mon(src).vol.metronome.is_some() {
+        // With neither on the field only the target's `onSource` handlers and the screens are left.
+        let collects = self.collects(src, Some(tgt));
+        if collects && self.mon(src).vol.metronome.is_some() {
             hs.push((H::Metronome, key(speed, 2)));
         }
         // Every handler of the event that the dex's tables give an ability or an item joins the
@@ -518,7 +520,7 @@ impl Battle {
                 .item
                 .and_then(|i| b.dex.item_handlers[i as usize].priority(ev, role))
         };
-        if let Some(p) = ability_p(self, src, Role::Own) {
+        if let Some(p) = ability_p(self, src, Role::Own).filter(|_| collects) {
             let tag = if self.raw_ability_kind(src) == AbilityKind::Sniper {
                 H::Sniper
             } else {
@@ -528,7 +530,7 @@ impl Battle {
         }
         // Items are collected even while ignored (Magic Room, Klutz), and
         // checked when they run.
-        if let Some(p) = item_p(self, src, Role::Own) {
+        if let Some(p) = item_p(self, src, Role::Own).filter(|_| collects) {
             let tag = match self.raw_item_kind(src) {
                 Some(ItemKind::LifeOrb) => H::LifeOrb,
                 Some(ItemKind::ExpertBelt) => H::ExpertBelt,
@@ -541,7 +543,7 @@ impl Battle {
             around.extend(
                 (0..self.sides[s].n_active)
                     .filter_map(|slot| self.active(s, slot))
-                    .filter(|&r| self.mon(r).hp > 0),
+                    .filter(|&r| collects && self.mon(r).hp > 0),
             );
         }
         for r in around {
