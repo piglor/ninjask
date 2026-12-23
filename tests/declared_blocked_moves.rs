@@ -15,21 +15,21 @@ use ninjask::declared::{Prober, Query, SetSpec};
 use ninjask::Dex;
 use serde_json::Value;
 
-#[test]
-fn a_stopped_move_is_answered_as_the_probe_answers_it() {
+/// Each case of a fixture file whose answer is not the pinned probe's, and the number of cases; `None` without the format export.
+fn compare(file: &str) -> Option<(usize, Vec<String>)> {
     let Some(json) = common::format_export("gen9championsvgc2026regmd") else {
         assert!(
             std::env::var_os("NINJASK_REQUIRE_EXPORT").is_none(),
             "NINJASK_REQUIRE_EXPORT is set but there is no format export"
         );
-        return;
+        return None;
     };
     let mut p = Prober::new(Arc::new(
         Dex::from_json(&json).expect("the format export loads"),
     ));
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/declared/cases_blocked_moves.jsonl"
+    let path = format!(
+        "{}/tests/fixtures/declared/{file}",
+        env!("CARGO_MANIFEST_DIR")
     );
     let text = std::fs::read_to_string(path).expect("the case file");
     let mut wrong: Vec<String> = Vec::new();
@@ -57,6 +57,25 @@ fn a_stopped_move_is_answered_as_the_probe_answers_it() {
         }
         cases += 1;
     }
+    Some((cases, wrong))
+}
+
+#[test]
+fn a_stopped_move_is_answered_as_the_probe_answers_it() {
+    let Some((cases, wrong)) = compare("cases_blocked_moves.jsonl") else {
+        return;
+    };
     assert_eq!(cases, 13, "the fixture changed size");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// What happens as a move starts, before `getDamage`: a stop comes before the damage's event sorts (two equal screens draw only for a
+/// move that hits), and a freeze that the move thaws is gone before Guts reads the user's status. Each with its controls.
+#[test]
+fn a_move_starts_as_the_probe_starts_it() {
+    let Some((cases, wrong)) = compare("cases_move_start.jsonl") else {
+        return;
+    };
+    assert_eq!(cases, 16, "the fixture changed size");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

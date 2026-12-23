@@ -792,14 +792,7 @@ impl Battle {
             self.try_add_volatile_sort(r);
             self.mon_mut(r).vol.choice_lock = Some(move_id);
         }
-        if self.mon(r).status == Status::Frz && self.defrosts(r, move_id) {
-            let ident = self.ident(r);
-            log_line!(self, "|-curestatus|{ident}|frz|[from] move: {}", mv.name);
-            let m = self.mon_mut(r);
-            m.status = Status::None;
-            m.status_state = Status::None;
-            m.status_time = 0;
-        }
+        self.frz_on_modify_move(r, move_id);
         // ModifyMove changed the target type (Expanding Force in Psychic
         // Terrain): Showdown draws a new random target after the move's own
         // handler and again after the event, both compared with the base target.
@@ -1897,9 +1890,6 @@ impl Battle {
         log_line!(self, "|-start|{ri}|typechange|{ty}|[from] ability: {name}");
     }
 
-    /// `runEvent('ModifyMove')` for the abilities on the user: Stance
-    /// Change (priority 1) changes forme; Mold Breaker makes the move ignore
-    /// abilities.
     /// frz's onBeforeMove and onModifyMove: a defrost move thaws its user,
     /// except Burn Up from a user that isn't Fire type (which goes through
     /// the freeze check).
@@ -1915,6 +1905,26 @@ impl Battle {
                     .is_some_and(|f| self.has_type_of(r, f)))
     }
 
+    /// frz's `onModifyMove`: a move that thaws its user cures it as the move
+    /// begins, before anything reads the user's status (Guts). The one place
+    /// for the battle and for the read-only calculation.
+    pub(crate) fn frz_on_modify_move(&mut self, r: MonRef, id: MoveId) {
+        if self.mon(r).status != Status::Frz || !self.defrosts(r, id) {
+            return;
+        }
+        let ident = self.ident(r);
+        let dex = self.dex.clone();
+        let name = &dex.mv(id).name;
+        log_line!(self, "|-curestatus|{ident}|frz|[from] move: {name}");
+        let m = self.mon_mut(r);
+        m.status = Status::None;
+        m.status_state = Status::None;
+        m.status_time = 0;
+    }
+
+    /// `runEvent('ModifyMove')` for the abilities on the user: Stance
+    /// Change (priority 1) changes forme; Mold Breaker makes the move ignore
+    /// abilities.
     pub(crate) fn run_ability_modify_move(&mut self, r: MonRef, mv: &Move) {
         let kind = self.ability_kind(r);
         self.active_move.ignore_evasion = (kind == AbilityKind::KeenEye).then_some(r);

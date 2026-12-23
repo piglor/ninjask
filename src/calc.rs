@@ -214,8 +214,11 @@ impl Battle {
                 self.active_move.pbond,
                 self.active_move.ignore_evasion,
             ),
-            // Stance Change turns the user into its Blade forme: restored after.
-            user: (self.ability_kind(r) == AbilityKind::StanceChange).then(|| self.mon(r).clone()),
+            // What the move's start changes on its user is restored after: Stance Change's Blade forme, and a freeze
+            // that the move thaws.
+            user: (self.ability_kind(r) == AbilityKind::StanceChange
+                || self.mon(r).status == Status::Frz)
+                .then(|| self.mon(r).clone()),
         };
         self.probe = true;
         self.log_enabled = false;
@@ -256,6 +259,26 @@ impl Battle {
         let out = self.calc_prepared(attacker, &prep, target);
         self.calc_end(attacker, save);
         out
+    }
+
+    /// The answer for a move that a step before its hit stops at `target` (Psychic Terrain's `TryHit`): it deals nothing,
+    /// and `getDamage` never runs, so neither do its event sorts. What runs before the stop, the move's preparation, does.
+    pub(crate) fn calc_stopped(
+        &mut self,
+        attacker: MonRef,
+        move_id: MoveId,
+        target: MonRef,
+    ) -> DamageCalc {
+        let save = self.calc_begin(attacker);
+        self.prepare_move(attacker, move_id, Some(target));
+        self.calc_end(attacker, save);
+        DamageCalc {
+            target_hp: self.mon(target).hp as u32,
+            target_maxhp: self.mon(target).maxhp as u32,
+            damaging: self.dex.mv(move_id).category != Category::Status,
+            immune: true,
+            ..Default::default()
+        }
     }
 
     /// The calculation for `attacker`'s move `move_id` against each of
@@ -314,6 +337,7 @@ impl Battle {
             mv = Cow::Owned(m);
         }
         self.run_ability_modify_move(r, &mv);
+        self.frz_on_modify_move(r, move_id);
         if let Some(m) = self.sheer_force_on_modify_move(r, &mv) {
             mv = Cow::Owned(m);
         }
