@@ -101,16 +101,22 @@ def test_the_other_sides_waiting_switch_changes_nothing_the_player_is_given():
 
 def test_the_other_side_is_not_told_of_the_players_waiting_switch():
     """Against one choice of the other side, whether the player's partner switches or moves shows nowhere yet."""
-    against: dict[tuple, set] = {}
-    owns: dict[tuple, set] = {}
+    cases: dict[tuple, list[dict]] = {}
     for turn in turns():
-        batch = after(turn)
-        # Which slot the leaving Pokémon entered is public, so it is part of the case.
-        case = (turn["p2"], tuple(turn["force"]))
-        owns.setdefault(case, set()).add(turn["p1"])
-        against.setdefault(case, set()).add((tuple(batch.candidates(0, 1)), tuple(batch.channel(0, "p2"))))
-    assert all(len(own) > 1 for own in owns.values())
-    assert against and all(len(given) == 1 for given in against.values())
+        # A switch that is done is public, and so is the slot the leaving Pokémon entered: both are part of the case.
+        slots = [part.split()[1] for part in turn["p1"].split(", ") if part.startswith("switch ")]
+        done = tuple(slot for slot in slots if f"p1:{slot}" not in turn["waiting"])
+        cases.setdefault((turn["p2"], tuple(turn["force"]), done), []).append(turn)
+    hidden = [rows for rows in cases.values() if any(w.startswith("p1:") for row in rows for w in row["waiting"])]
+    assert len(hidden) == 3  # one for each choice of the other side
+    for rows in hidden:
+        # The control: the same public state without a waiting switch is in the case too.
+        assert any(not any(w.startswith("p1:") for w in row["waiting"]) for row in rows)
+        given = set()
+        for row in rows:
+            batch = after(row)
+            given.add((tuple(batch.candidates(0, 1)), tuple(batch.channel(0, "p2"))))
+        assert len(given) == 1, rows[0]["p2"]
 
 
 def test_the_engines_own_list_leaves_it_out_too():
