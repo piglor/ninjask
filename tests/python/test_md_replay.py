@@ -351,6 +351,39 @@ def test_damp_stops_aftermath_in_the_damage_event(world, name):
 
 
 @needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "try-heal-drain-from-suppressed-liquid-ooze",
+        "try-heal-heal-pulse-from-liquid-ooze",
+        "try-heal-life-dew-from-liquid-ooze",
+        "try-heal-pollen-puff-from-liquid-ooze",
+        "try-heal-shell-bell-from-liquid-ooze",
+        "try-heal-teatime-from-liquid-ooze",
+    ],
+)
+def test_every_heal_from_another_pokemon_sorts_the_try_heal_handlers(world, name):
+    """Ripen of the healed Pokemon and Liquid Ooze of an equally fast source draw their order at any heal, also where
+    Liquid Ooze does nothing (suppressed, or neither a drain nor Leech Seed nor Strength Sap)."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_download_draws_nothing_beside_two_unaware_holders(world):
+    """Download reads the unmodified stats, for which Showdown runs no ModifyBoost event."""
+    recording = json.loads((REPLAYS / "download-beside-two-unaware.json").read_text())
+    assert replay(world, "download-beside-two-unaware") == len(recording["choices"])
+
+
+@needs_showdown
+def test_octolock_lets_go_when_its_user_has_fainted_and_nobody_replaced_it(world):
+    """The user falls to Perish Song after Octolock's own residual step; the target may switch at the next choice."""
+    recording = json.loads((REPLAYS / "octolock-user-fainted-with-no-replacement.json").read_text())
+    assert replay(world, "octolock-user-fainted-with-no-replacement") == len(recording["choices"])
+
+
+@needs_showdown
 def test_parting_shot_into_a_suppressed_mirror_armor_keeps_its_user_in(world):
     """`!target.hasAbility('mirrorarmor')` is asked with Gastro Acid: when no stat can fall any more, the user stays."""
     recording = json.loads((REPLAYS / "parting-shot-into-suppressed-mirror-armor.json").read_text())
