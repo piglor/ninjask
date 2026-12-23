@@ -411,8 +411,8 @@ impl Battle {
     pub(crate) fn download(&mut self, r: MonRef) {
         let (mut total_def, mut total_spd) = (0u32, 0u32);
         for f in self.foes_of(r) {
-            total_def += self.stat_after_boost_event(f, Stat::Def);
-            total_spd += self.stat_after_boost_event(f, Stat::Spd);
+            total_def += self.unmodified_stat(f, Stat::Def);
+            total_spd += self.unmodified_stat(f, Stat::Spd);
         }
         let mut b = [0i8; 7];
         if total_def != 0 && total_def >= total_spd {

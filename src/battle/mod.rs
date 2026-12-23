@@ -715,15 +715,11 @@ impl Battle {
         v
     }
 
-    /// `getStat(stat, false, true)` as Showdown runs it: the boosted, unmodified stat, whose
-    /// `ModifyBoost` event sorts the `onAnyModifyBoost` handlers (Unaware) and so draws on a tie.
-    /// Under Wonder Room it reads the other defensive stat's stage on the stat's own stored value
-    /// ("Download ignores Wonder Room's effect, but this results in stat stages being calculated
-    /// on the opposite defensive stat").
-    pub(crate) fn stat_after_boost_event(&mut self, r: MonRef, stat: Stat) -> u32 {
-        if self.collects_handlers(r) {
-            self.sort_unaware_handlers();
-        }
+    /// `getStat(stat, false, true)`: the boosted, unmodified stat. It runs no `ModifyBoost` event, so
+    /// two equally fast Unaware holders draw nothing. Under Wonder Room it reads the other defensive
+    /// stat's stage on the stat's own stored value ("Download ignores Wonder Room's effect, but this
+    /// results in stat stages being calculated on the opposite defensive stat").
+    pub(crate) fn unmodified_stat(&self, r: MonRef, stat: Stat) -> u32 {
         let stage = Boost::of_stat(self.wonder_room_stat(stat));
         let m = self.mon(r);
         damage::apply_boost(m.stats[stat as usize] as u32, m.boosts[stage as usize])
