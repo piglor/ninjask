@@ -178,9 +178,6 @@ impl Battle {
         {
             return false;
         }
-        // `addVolatile` runs `runStatusImmunity('trapped')`: the Immunity event's sort, as in
-        // `add_trapped_free`.
-        self.event_sort(crate::dex::events::Event::Immunity, t, None, &[]);
         self.try_add_volatile_sort(t);
         self.mon_mut(t).vol.trapped = Some(src);
         let ti = self.ident(t);
@@ -203,7 +200,6 @@ impl Battle {
         {
             return false;
         }
-        self.event_sort(crate::dex::events::Event::Immunity, t, None, &[]);
         self.try_add_volatile_sort(t);
         self.mon_mut(t).vol.trapped_free = true;
         let ti = self.ident(t);

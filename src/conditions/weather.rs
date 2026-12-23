@@ -2,6 +2,7 @@
 
 use crate::battle::Small;
 use crate::battle::{Battle, MonRef};
+use crate::dex::events::Event;
 use crate::dex::types::*;
 use crate::kinds::AbilityKind;
 use crate::state::*;
@@ -78,9 +79,14 @@ impl Battle {
             let maxhp = self.mon(r).maxhp as u32;
             if w == Weather::Sand {
                 let types = self.types_of(r);
-                let immune = types
+                let natural = types
                     .iter()
-                    .any(|&t| self.dex.type_immune_to_effect(t, "sandstorm"))
+                    .any(|&t| self.dex.type_immune_to_effect(t, "sandstorm"));
+                // `runStatusImmunity`: the Immunity event runs unless the type already answers.
+                if !natural {
+                    self.event_sort(Event::Immunity, r, None, &[]);
+                }
+                let immune = natural
                     || self.ability_weather_immune(r, Weather::Sand)
                     || self.immune_to_sandstorm_while_digging(r);
                 if !immune {

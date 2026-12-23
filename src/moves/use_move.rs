@@ -1231,8 +1231,7 @@ impl Battle {
         ) {
             // TryHitSide on the move's first target (the first active
             // Pokémon of the side it aims at): the `onAllyTryHitSide`
-            // handlers of that side, sorted by plain Speed stat
-            // (`getStat('spe', true, true)`). Magic Bounce sends a reflectable
+            // handlers of that side, sorted by Speed. Magic Bounce sends a reflectable
             // foe-side move back (stopping the event); Sap Sipper drinks a
             // Grass move aimed at its own side; Soundproof announces a sound
             // move. A suppressed handler still sorts.
@@ -1269,15 +1268,14 @@ impl Battle {
                             "soundproof" => A::Soundproof,
                             _ => A::Inert,
                         };
-                        Some((
-                            h,
-                            k,
-                            ModHandler::new(
-                                priority,
-                                self.mon(h).stats[Stat::Spe as usize] as i32,
-                                7,
-                            ),
-                        ))
+                        // `resolvePriority`: only Magic Bounce goes by the plain stat
+                        // (`getStat('spe', true, true)`), the others by the current Speed.
+                        let speed = if matches!(k, A::MagicBounce) {
+                            self.mon(h).stats[Stat::Spe as usize] as i32
+                        } else {
+                            self.mon(h).speed
+                        };
+                        Some((h, k, ModHandler::new(priority, speed, 7)))
                     })
                     .collect();
                 if holders.len() > 1 {

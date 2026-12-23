@@ -1,7 +1,6 @@
 //! Fling.
 
 use crate::battle::{Battle, MonRef};
-use crate::dex::events::Event;
 use crate::dex::types::*;
 use crate::dex::Move;
 use crate::kinds::{AbilityKind, ItemKind};
@@ -55,7 +54,6 @@ impl Battle {
             m.secondaries.push(sec(None, None, Some("flinch")));
         }
         // addVolatile('fling')
-        self.event_sort(Event::Immunity, r, None, &[]);
         self.try_add_volatile_sort(r);
         self.mon_mut(r).vol.fling = true;
         self.stamp_volatile(r, ResidualVol::Fling);

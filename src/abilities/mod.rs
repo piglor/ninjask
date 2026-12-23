@@ -972,6 +972,9 @@ impl Battle {
     /// negative, they act before every ability. Returns them in that order;
     /// the caller applies each in turn until one stops the volatile.
     pub(crate) fn try_add_volatile_handlers(&mut self, t: MonRef) -> Small<TavHandler> {
+        // `addVolatile` asks `runStatusImmunity` first: the Immunity event, whose sort draws between
+        // the two volatiles of an underground Pokémon with Magnet Rise.
+        self.event_sort(Event::Immunity, t, None, &[]);
         let event = Event::TryAddVolatile;
         let mut hs: Small<(ModHandler, TavHandler)> = Small::new();
         let handlers = |h: MonRef| &self.dex.ability_handlers[self.mon(h).ability as usize];

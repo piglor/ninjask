@@ -1,7 +1,6 @@
 //! Moves that call other moves: Copycat, Sleep Talk, Instruct and Metronome.
 
 use crate::battle::{Battle, MonRef};
-use crate::dex::events::Event;
 use crate::dex::types::*;
 use crate::dex::Move;
 use crate::kinds::ItemKind;
@@ -24,7 +23,6 @@ impl Battle {
         if self.mon(r).hp == 0 || self.mon(r).vol.metronome.is_some() {
             return;
         }
-        self.event_sort(Event::Immunity, r, None, &[]);
         self.try_add_volatile_sort(r);
         self.mon_mut(r).vol.metronome = Some(MetronomeVol::default());
     }

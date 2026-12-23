@@ -2,7 +2,6 @@
 //! `conditions.ts`): a Tatsugiri whose ally is an active Dondozo hides inside it.
 
 use crate::battle::{Battle, MonRef};
-use crate::dex::events::Event;
 use crate::dex::types::*;
 use crate::kinds::{AbilityKind, EffectRef};
 use crate::state::*;
@@ -94,7 +93,6 @@ impl Battle {
         if self.mon(r).hp == 0 || self.mon(r).fainted {
             return;
         }
-        self.event_sort(Event::Immunity, r, None, &[]);
         self.try_add_volatile_sort(r);
         self.mon_mut(r).vol.commanding = true;
     }
@@ -105,7 +103,6 @@ impl Battle {
         if self.mon(r).hp == 0 || self.mon(r).fainted {
             return;
         }
-        self.event_sort(Event::Immunity, r, None, &[]);
         self.try_add_volatile_sort(r);
         self.mon_mut(r).vol.commanded = Some(tatsugiri);
         let mut vals = [0i8; 7];

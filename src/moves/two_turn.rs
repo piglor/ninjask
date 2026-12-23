@@ -1,7 +1,6 @@
 //! Two-turn moves: locked moves, charge turns and semi-invulnerability.
 
 use crate::battle::{Battle, MonRef};
-use crate::dex::events::Event;
 use crate::dex::types::*;
 use crate::kinds::EffectRef;
 use crate::kinds::MoveKind;
@@ -109,7 +108,6 @@ impl Battle {
         if self.mon(r).hp == 0 || self.mon(r).vol.chilly_reception {
             return;
         }
-        self.event_sort(Event::Immunity, r, None, &[]);
         self.try_add_volatile_sort(r);
         self.mon_mut(r).vol.chilly_reception = true;
         self.stamp_volatile(r, ResidualVol::ChillyReception);
@@ -140,7 +138,6 @@ impl Battle {
         if self.mon(r).hp == 0 || have {
             return;
         }
-        self.event_sort(Event::Immunity, r, None, &[]);
         self.try_add_volatile_sort(r);
         let ri = self.ident(r);
         if focus {
@@ -173,7 +170,6 @@ impl Battle {
         if self.mon(r).hp == 0 || have.is_some() {
             return;
         }
-        self.event_sort(Event::Immunity, r, None, &[]);
         self.try_add_volatile_sort(r);
         if mirror {
             self.mon_mut(r).vol.mirror_coat = Some(CounterVol::default());

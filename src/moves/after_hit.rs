@@ -620,7 +620,6 @@ impl Battle {
         if self.mon(t).vol.sparkling_aria {
             return Some(false);
         }
-        self.event_sort(Event::Immunity, t, None, &[]);
         self.try_add_volatile_sort(t);
         self.mon_mut(t).vol.sparkling_aria = true;
         Some(true)
