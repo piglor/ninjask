@@ -1,4 +1,4 @@
-"""A recorded Regulation M-D battle replayed on Showdown and the engine, compared after every input.
+"""Recorded Regulation M-D battles replayed on Showdown and the engine, compared after every input.
 
 `tests/fixtures/areneon/replays/b189.json` is a synthetic battle (seed, both packed teams, every choice in the order it was
 sent) of Areneon's search-fidelity corpus. The replay plays it through `check_reference.py` (Showdown and the engine, the log,
@@ -97,3 +97,22 @@ def replay(world, name: str) -> int:
 def test_b189_agrees_with_showdown_after_every_input(world):
     """The battle in which a Flareon in the sun burns a Umbreon down with Flamethrower on turn 8."""
     assert replay(world, "b189") == 33
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "once-terrain-pulse",
+        "once-weather-ball",
+        "once-infiltrator-screen",
+        "once-infiltrator-substitute",
+        "once-stalwart-substitute",
+        "fresh-219777",
+    ],
+)
+def test_what_is_fixed_once_per_move_use_does_not_change_between_its_hits(world, name):
+    """The first hit starts a terrain or weather, or costs the user its ability: the second hit keeps the power, the
+    screens it ignores and the substitute it bypasses, as `onModifyMove` runs once per use (the recording says which)."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])

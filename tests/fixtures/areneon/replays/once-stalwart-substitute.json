@@ -1,0 +1,164 @@
+{
+ "id": "once-stalwart-substitute",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and first turns, then seeded random legal choices (CC0). Mummy takes Stalwart between the two hits of a Dual Wingbeat past a substitute.",
+ "seed": "sodium,2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c",
+ "teams": {
+  "p1": "Skarmory||Skarmorite|Sturdy|DualWingbeat,Protect|Hardy|32,,,,,2||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Cofagrigus|||Mummy|Protect,Rest,WillOWisp,Substitute|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 mega, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 2 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1"
+  }
+ ]
+}
