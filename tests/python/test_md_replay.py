@@ -332,6 +332,14 @@ def test_a_wish_that_never_comes_says_so_to_the_next_one(world):
 
 
 @needs_showdown
+def test_baton_pass_leaves_counter_behind(world):
+    """Counter is `noCopy`. Blaziken chooses it after a failed Baton Pass and is Encored into that Baton Pass: the newcomer has
+    no Counter volatile, so one handler fewer ties with those of an equally fast foe in the residual step."""
+    recording = json.loads((REPLAYS / "baton-pass-leaves-counter.json").read_text())
+    assert replay(world, "baton-pass-leaves-counter") == len(recording["choices"])
+
+
+@needs_showdown
 def test_psychic_terrain_stops_a_priority_that_an_ability_raised(world):
     """A guard, no fault was found here: Prankster's Thunder Wave and Gale Wings' Brave Bird fail at grounded targets."""
     recording = json.loads((REPLAYS / "psychic-terrain-raised-priority.json").read_text())

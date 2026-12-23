@@ -6,7 +6,7 @@
 
 - **A Wish into a slot whose Wish never comes prints its hint** (Areneon #1598, found by reading, Showdown `a2eddd7d`). The Wish of turn 256 is stuck; Showdown says so at every later one. Test: a scripted battle in `tests/python/test_md_replay.py`.
 
-- **Baton Pass leaves Counter and Mirror Coat behind, and Uproar prints its upkeep after Struggle** (Areneon #1598, found by reading, Showdown `a2eddd7d`). No battle of the format was found that shows either, so they have no test of their own.
+- **Baton Pass leaves Counter and Mirror Coat behind, and Uproar prints its upkeep after Struggle** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Counter is taken over when its user is Encored into a Baton Pass that had failed; the extra handler then changes the draw of the residual order. Test: a scripted battle in `tests/python/test_md_replay.py`. No battle of the format was found that shows the Uproar line.
 
 - **A guard drops the user's rampage that began or went on this turn** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Protect and its variants, Quick Guard and Wide Guard delete the `lockedmove` of the user they block while its duration is 2, without its end, so without the confusion. The engine kept the lock, so the next request offered one move and trapped the user. It takes a second move in the turn: Raging Fury repeated by Instruct, or a status move sent back by a rampaging Magic Bounce holder. Tests: six scripted battles in `tests/python/test_md_replay.py`.
 
