@@ -341,6 +341,22 @@ def test_the_try_hit_handlers_of_a_spread_move_run_in_showdowns_order(world, nam
 
 @needs_showdown
 @pytest.mark.parametrize(
+    "name",
+    [
+        "bounced-spread-move-keeps-keen-eye",
+        "bounced-spread-move-unaware-user",
+        "bounced-spread-move-unaware-target",
+    ],
+)
+def test_a_spread_move_that_was_sent_back_goes_on_to_its_other_target(world, name):
+    """Magic Bounce uses a new move inside the first one. The first keeps its own mark (`ignoreEvasion` of Keen Eye), and the
+    holder is Showdown's `activePokemon` from then on, so Unaware ignores no stage for the target that is left."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
     "name", ["aftermath-damp-tie", "aftermath-magic-guard-before-damp", "aftermath-damp-before-magic-guard"]
 )
 def test_damp_stops_aftermath_in_the_damage_event(world, name):
