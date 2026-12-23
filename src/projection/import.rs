@@ -384,6 +384,8 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
         switch_flag: false,
         force_switch_flag: false,
         switch_from_move: None,
+        // Showdown's `skipPursuit` is not in the projection: true at a move request only for a Pokémon
+        // that was asked to switch and passed. A battle taken up there runs one more Update when it leaves.
         skip_before_switch_out: false,
         // A Pokémon transformed into a Mega (Ditto) has not Mega Evolved.
         mega_evolved: dex.species(species).is_mega && v["transformed"].as_bool() != Some(true),
