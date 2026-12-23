@@ -391,10 +391,18 @@ def test_octolock_lets_go_when_its_user_was_revived_in_its_slot(world):
 
 
 @needs_showdown
-def test_future_sight_with_neither_pokemon_on_the_field_asks_no_pokemon(world):
-    """The target was revived in its slot and the user has left: two equally fast Unaware holders draw nothing."""
-    recording = json.loads((REPLAYS / "future-sight-on-a-pokemon-revived-in-its-slot.json").read_text())
-    assert replay(world, "future-sight-on-a-pokemon-revived-in-its-slot") == len(recording["choices"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "future-sight-on-a-pokemon-revived-in-its-slot",
+        "future-sight-on-a-revived-pokemon-behind-two-screens",
+    ],
+)
+def test_future_sight_with_neither_pokemon_on_the_field_asks_nobody(world, name):
+    """The target was revived in its slot and the user has left: two equally fast Unaware holders draw nothing, and
+    neither do two screens on the target's side."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
 
 
 @needs_showdown
@@ -402,6 +410,27 @@ def test_a_pokemon_that_passed_its_switch_request_runs_no_second_update(world):
     """Golisopod passes, its ally's Volt Switch asks the side again, then it leaves: `skipPursuit` still holds."""
     recording = json.loads((REPLAYS / "switch-request-passed-by-emergency-exit.json").read_text())
     assert replay(world, "switch-request-passed-by-emergency-exit") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_user_killed_by_rocky_helmet_uses_no_magician(world):
+    """The hit loop resolves the faint first; the Sticky Hold holder is not asked for its item."""
+    recording = json.loads((REPLAYS / "magician-user-killed-by-rocky-helmet.json").read_text())
+    assert replay(world, "magician-user-killed-by-rocky-helmet") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_user_killed_by_rocky_helmet_uses_no_shell_bell(world):
+    """No TryHeal event runs for it. The engine drew no order for any Shell Bell once, so an older one passes too."""
+    recording = json.loads((REPLAYS / "shell-bell-user-killed-by-rocky-helmet.json").read_text())
+    assert replay(world, "shell-bell-user-killed-by-rocky-helmet") == len(recording["choices"])
+
+
+@needs_showdown
+def test_tailwind_does_not_reach_a_pokemon_revived_in_its_slot(world):
+    """Its plain Speed is below the other holder's, the double above: the order of two Future Sights shows it."""
+    recording = json.loads((REPLAYS / "future-sight-order-with-a-revived-pokemon-in-tailwind.json").read_text())
+    assert replay(world, "future-sight-order-with-a-revived-pokemon-in-tailwind") == len(recording["choices"])
 
 
 @needs_showdown
