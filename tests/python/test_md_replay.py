@@ -75,7 +75,8 @@ def replay(world, name: str) -> int:
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert recording["format"] == FORMAT
     script = _Script(recording["choices"])
-    joint, preview = module.joint_choices, module.team_preview_choices
+    joint, preview, limit = module.joint_choices, module.team_preview_choices, module.TURN_LIMIT
+    skipped = module.SKIP
 
     def noting(real):
         def wrapped(request, *args, **kwargs):
@@ -85,10 +86,13 @@ def replay(world, name: str) -> int:
         return wrapped
 
     module.joint_choices, module.team_preview_choices = noting(joint), noting(preview)
+    module.TURN_LIMIT = 1001  # a recording is played to its end; Showdown ends every battle at turn 1000
+    module.SKIP = tuple(start for start in skipped if start != "|-hint|")  # hints are lines of the battle too
     try:
         module.play(sim, d, recording["seed"], recording["teams"]["p1"], recording["teams"]["p2"], script, False)
     finally:
-        module.joint_choices, module.team_preview_choices = joint, preview
+        module.joint_choices, module.team_preview_choices, module.TURN_LIMIT = joint, preview, limit
+        module.SKIP = skipped
     assert not any(script.queues.values()), f"recorded choices were not used: {script.queues}"
     return script.sent
 
