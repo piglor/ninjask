@@ -1,0 +1,2252 @@
+{
+ "id": "wish-stuck-after-turn-256",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Both sides switch for 255 turns; the Wish of turn 256 never comes, and the one of turn 257 says so and fails.",
+ "seed": "sodium,04040404040404040404040404040404",
+ "teams": {
+  "p1": "Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Audino|||Regenerator|Wish,Protect,CalmMind,HealPulse|Hardy|32,,,,,||||50|]Cofagrigus|||Mummy|Protect,Rest,WillOWisp,Substitute|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Milotic|||MarvelScale|Protect,Recover,Surf,Coil|Hardy|32,,,,,2||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Alakazam|||Synchronize|Protect,SkillSwap,Reflect,LightScreen|Hardy|32,,,,,2||||50|]Gengar||Gengarite|CursedBody|NastyPlot,Protect,ShadowBall,Taunt|Hardy|32,,,,,||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3 1 mega"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, pass"
+  }
+ ]
+}

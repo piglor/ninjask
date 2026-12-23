@@ -315,6 +315,20 @@ def test_a_guard_drops_a_rampage_that_began_this_turn(world, name):
 
 
 @needs_showdown
+def test_parting_shot_into_a_suppressed_mirror_armor_keeps_its_user_in(world):
+    """`!target.hasAbility('mirrorarmor')` is asked with Gastro Acid: when no stat can fall any more, the user stays."""
+    recording = json.loads((REPLAYS / "parting-shot-into-suppressed-mirror-armor.json").read_text())
+    assert replay(world, "parting-shot-into-suppressed-mirror-armor") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_wish_that_never_comes_says_so_to_the_next_one(world):
+    """The Wish of turn 256 is stuck in its slot (an 8-bit turn count); every later Wish there prints a hint and fails."""
+    recording = json.loads((REPLAYS / "wish-stuck-after-turn-256.json").read_text())
+    assert replay(world, "wish-stuck-after-turn-256") == len(recording["choices"])
+
+
+@needs_showdown
 def test_psychic_terrain_stops_a_priority_that_an_ability_raised(world):
     """A guard, no fault was found here: Prankster's Thunder Wave and Gale Wings' Brave Bird fail at grounded targets."""
     recording = json.loads((REPLAYS / "psychic-terrain-raised-priority.json").read_text())

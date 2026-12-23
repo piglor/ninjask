@@ -1,0 +1,228 @@
+{
+ "id": "parting-shot-into-suppressed-mirror-armor",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Corviknight's Mirror Armor is suppressed by Gastro Acid and its Attack and Special Attack are at -6: Parting Shot changes nothing, so its user stays in.",
+ "seed": "sodium,04040404040404040404040404040404",
+ "teams": {
+  "p1": "Corviknight|||MirrorArmor|Agility,Roost,Protect,LightScreen|Hardy|32,,,,,||||50|]Milotic|||MarvelScale|Protect,Recover,Surf,Coil|Hardy|32,,,,,2||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Squawkabilly|||Hustle|PartingShot,FeatherDance,Protect,Roost|Hardy|32,,,,,32||||50|]Eelektross|||Levitate|GastroAcid,EerieImpulse,Protect,Coil|Hardy|32,,,,,||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Alakazam|||Synchronize|Protect,SkillSwap,Reflect,LightScreen|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 1 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 1"
+  }
+ ]
+}
