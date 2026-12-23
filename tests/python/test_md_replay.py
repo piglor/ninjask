@@ -212,3 +212,14 @@ def test_taunt_ends_once(world):
     """Mental Herb ends Taunt in the residual step, after the handlers were collected: Taunt's own turn to end does nothing."""
     recording = json.loads((REPLAYS / "taunt-ends-once.json").read_text())
     assert replay(world, "taunt-ends-once") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name", ["red-cards-in-magic-room", "gigaton-hammer-again-sweet-veil", "gigaton-hammer-again-fainted"]
+)
+def test_what_does_nothing_still_counts(world, name):
+    """A Red Card its holder ignores still sorts, and so do the handlers for the volatile that marks a repeated Gigaton Hammer;
+    that volatile does not come off a user with no HP left, which then gets no hint."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
