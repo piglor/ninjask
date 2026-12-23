@@ -129,7 +129,14 @@ impl Prober {
         // The event sorts the calculator skips are run (a tie of equal speeds draws, and the engine records that as a random effect).
         b.probe_sorts = true;
         b.calc_draws = 0;
-        let calc = b.calc(ATTACKER, move_id, DEFENDER);
+        // The engine asks first whether the move happens at all, and only a move that does reaches `getDamage`, whose sorts can
+        // draw (two equal screens). Psychic Terrain's `TryHit` stops a priority move at a grounded target; the step reads the
+        // move's own priority (the reference's scenario has no queue to modify it), so it is the dex priority.
+        let calc = if self.psychic_terrain_blocks(&b, move_id) {
+            b.calc_stopped(ATTACKER, move_id, DEFENDER)
+        } else {
+            b.calc(ATTACKER, move_id, DEFENDER)
+        };
         random_effect |= b.calc_draws > 0;
         if !calc.damaging {
             return Ok(Outcome::Unsupported {
@@ -139,10 +146,8 @@ impl Prober {
         }
         let hp = calc.target_hp;
         let max = calc.target_maxhp;
-        // The engine's immunity and protection steps remove the defender: the move deals nothing. Psychic Terrain's
-        // `TryHit` stops a priority move at a grounded target; the step reads the move's own priority (the reference's
-        // scenario has no queue to modify it), so it is the dex priority.
-        let blocked = calc.immune || self.psychic_terrain_blocks(&b, move_id);
+        // The engine's immunity and protection steps, or the terrain, remove the defender: the move deals nothing.
+        let blocked = calc.immune;
         // A move of more than one hit (Parental Bond's second one) is out of scope. The reference learns of the second hit in the
         // damage loop, so a move the steps above stop deals nothing there, however many hits it would have had.
         if calc.hits.len() > 1 && !blocked {
