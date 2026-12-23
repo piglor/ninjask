@@ -395,10 +395,12 @@ impl Battle {
     }
 
     /// Mortal Spin's `onAfterHit`: frees the user of Leech Seed, hazards on
-    /// its side and partial trapping.
+    /// its side and partial trapping. For a user with no HP left only the
+    /// hazards go: `removeVolatile` does nothing at 0 HP.
     pub(crate) fn mortal_spin_clear(&mut self, r: MonRef, name: &str) {
         let ri = self.ident(r);
-        if self.mon_mut(r).vol.leech_seed.take().is_some() {
+        let stands = self.mon(r).hp > 0;
+        if stands && self.mon_mut(r).vol.leech_seed.take().is_some() {
             log_line!(self, "|-end|{ri}|Leech Seed|[from] move: {name}|[of] {ri}");
         }
         let s = r.0;
@@ -414,7 +416,7 @@ impl Battle {
                 log_line!(self, "|-sideend|{si}|{cond}|[from] move: {name}|[of] {ri}");
             }
         }
-        if self.mon(r).vol.partial_trap > 0 {
+        if stands && self.mon(r).vol.partial_trap > 0 {
             let trap = self
                 .mon(r)
                 .vol

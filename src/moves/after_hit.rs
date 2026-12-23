@@ -717,8 +717,10 @@ impl Battle {
         self.mon_mut(r).ate_berry = true;
     }
 
-    /// The move's own `onAfterHit` on the targets it damaged, while the user
-    /// stands: Thief and Covet.
+    /// The move's own `onAfterHit` on the targets it damaged: Thief and Covet.
+    /// The champions mod runs it even for a user that a contact reaction has
+    /// just knocked out: the target's `onTakeItem` handlers still run (Sticky
+    /// Hold announces itself), then `setItem` refuses and the item stays.
     pub(crate) fn move_on_after_hit(
         &mut self,
         r: MonRef,
@@ -726,7 +728,7 @@ impl Battle {
         mv: &Move,
         kind: MoveKind,
     ) {
-        if kind != MoveKind::Thief || self.mon(r).hp == 0 {
+        if kind != MoveKind::Thief {
             return;
         }
         for &t in damaged {
