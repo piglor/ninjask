@@ -239,3 +239,51 @@ def test_what_was_kept_and_who_is_counted(world, name):
     Pokémon revived in its slot counts in the residual sort before that Pokémon is back in."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "baneful-bunker-infiltrator-safeguard",
+        "grassy-glide-protean-quick-guard",
+        "sparkling-aria-receiver-sheer-force",
+    ],
+)
+def test_the_move_in_use_keeps_what_it_started_with(world, name):
+    """Showdown marks the move in use (`infiltrates`, `priority`, `hasSheerForce`) and reads the mark later: a user whose
+    ability or type changed meanwhile does not change it, and another move's status has no mark (the recording says which)."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize("name", ["suppressed-shadow-tag-in-the-trap-sort", "suppressed-receiver-in-the-faint-sort"])
+def test_a_suppressed_ability_still_sorts(world, name):
+    """An ability under Gastro Acid ties with an equally fast handler, which draws, and is skipped when it is run."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name", ["draws-suppressed-shadow-tag", "draws-suppressed-poison-heal", "draws-revived-leftovers"]
+)
+def test_a_handler_that_does_nothing_counts_in_the_length_of_the_shuffle(world, name):
+    """The handler ties with nobody, so the generator moves on alike without it, and only the arguments of the draw between
+    the others show that it was left out: the recording holds Showdown's draws after every step."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert recording["format"] == FORMAT
+    teams = recording["teams"]
+    battle = ninjask.Battle.reference(
+        world[2], teams["p1"], teams["p2"], recording["seed"], names=("p1", "p2"), record_draws=True
+    )
+
+    def as_tuples(draws):
+        return [(method, list(args), list(result)) for method, args, result in draws]
+
+    assert battle.take_draws() == as_tuples(recording["start"])
+    for number, step in enumerate(recording["steps"]):
+        for c in step["choices"]:
+            battle.choose(c["player"], c["choice"])
+        assert battle.take_draws() == as_tuples(step["draws"]), number

@@ -1,0 +1,176 @@
+{
+ "id": "baneful-bunker-infiltrator-safeguard",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Toxapex has Infiltrator from a Skill Swap; Baneful Bunker poisons with a fresh copy of the move, which has no mark of Infiltrator: Safeguard stops it.",
+ "seed": "sodium,1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
+ "teams": {
+  "p1": "Malamar|||Infiltrator|SkillSwap,Protect,Taunt,Rest|Hardy|32,,,,,2||||50|]Toxapex|||Limber|BanefulBunker,Recover,Haze,Toxic|Hardy|32,,,,,2||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Clefable|||Unaware|Safeguard,Protect,Moonblast,CalmMind|Hardy|32,,,,,2||||50|]Garchomp|||RoughSkin|Protect,Earthquake,DragonClaw,RockSlide|Hardy|32,,,,,2||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 4 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 2 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 2 1"
+  }
+ ]
+}
