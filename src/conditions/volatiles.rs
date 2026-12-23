@@ -731,6 +731,9 @@ impl Battle {
         v.torment = false;
         v.syrup_bomb = None;
         v.syrup_bomb_duration = 0;
+        // `noCopy`: Counter and Mirror Coat.
+        v.counter = None;
+        v.mirror_coat = None;
         Some((v, m.boosts))
     }
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Parting Shot into a suppressed Mirror Armor keeps its user in** (Areneon #1598, found by reading, Showdown `a2eddd7d`). With Attack and Special Attack at -6 no stat falls; only a Mirror Armor in force still lets the user switch. The engine asked the ability without Gastro Acid. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
+- **A Wish into a slot whose Wish never comes prints its hint** (Areneon #1598, found by reading, Showdown `a2eddd7d`). The Wish of turn 256 is stuck; Showdown says so at every later one. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
+- **Baton Pass leaves Counter and Mirror Coat behind, and Uproar prints its upkeep after Struggle** (Areneon #1598, found by reading, Showdown `a2eddd7d`). No battle of the format was found that shows either, so they have no test of their own.
+
 - **A guard drops the user's rampage that began or went on this turn** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Protect and its variants, Quick Guard and Wide Guard delete the `lockedmove` of the user they block while its duration is 2, without its end, so without the confusion. The engine kept the lock, so the next request offered one move and trapped the user. It takes a second move in the turn: Raging Fury repeated by Instruct, or a status move sent back by a rampaging Magic Bounce holder. Tests: three scripted battles in `tests/python/test_md_replay.py`.
 
 - **A Mega Stone gained during the battle gives no Mega Evolution** (Areneon #1598, found by reading, Showdown `a2eddd7d`). `canMegaEvo` is asked once, when the battle starts, and kept until one of the side evolves; the engine asked the item held now, so a Pokémon that took its own stone from another holder (Magician) was offered Mega Evolution. `Mon::mega_forme` keeps the answer, and the projection reads it back. A battle made from a player's view (`world.rs`) still reads the item it is seen with. Test: a scripted battle in `tests/python/test_md_replay.py`.

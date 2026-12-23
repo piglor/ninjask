@@ -1324,8 +1324,8 @@ impl Battle {
             return Some(false);
         }
         if self.mon(r).last_move.is_some() && self.mon(r).last_move == self.dex.ids.moves.struggle {
+            // Deleted without its end; the upkeep line is still printed.
             self.mon_mut(r).vol.uproar = 0;
-            return Some(false);
         }
         log_line!(self, "|-start|{ri}|Uproar|[upkeep]");
         Some(false)

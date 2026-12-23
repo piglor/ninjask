@@ -155,7 +155,12 @@ impl Battle {
                     b[Boost::Spa as usize] = -1;
                     let effect = self.move_ref(mv);
                     let worked = self.boost(t, &b, Some(r), effect, false, false);
-                    if worked || self.dex.ability(self.mon(t).ability).id == "mirrorarmor" {
+                    // `!target.hasAbility('mirrorarmor')`: Mold Breaker does not hide it,
+                    // Gastro Acid does.
+                    let mirror = self.dex.ability(self.mon(t).ability).id == "mirrorarmor"
+                        && !self.transform_ignores_ability(t)
+                        && !self.ignoring_ability(t);
+                    if worked || mirror {
                         self.set_self_switch(r, mv.idx);
                     }
                     // onHit returns nothing: the move counts as doing something.
@@ -619,8 +624,14 @@ impl Battle {
                 true
             }
             MoveKind::Wish => {
-                let slot = &mut self.slot_conds[t.0][t.1];
-                if slot.wish.is_some() {
+                if let Some(waiting) = &self.slot_conds[t.0][t.1].wish {
+                    // onRestart, for a Wish that never comes (see below).
+                    if waiting.starting_turn == 255 {
+                        self.add(
+                            "|-hint|A previous Wish is stuck on this slot and will never resolve."
+                                .to_string(),
+                        );
+                    }
                     self.fail_move(r);
                     return false;
                 }
