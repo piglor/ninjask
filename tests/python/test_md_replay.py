@@ -312,6 +312,7 @@ def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
         "rampage-blocked-by-baneful-bunker",
         "rampage-bounced-move-blocked-by-protect",
         "rampage-bounced-move-blocked-by-wide-guard",
+        "rampage-bounced-move-blocked-by-quick-guard",
     ],
 )
 def test_a_guard_drops_a_rampage_that_began_this_turn(world, name):
