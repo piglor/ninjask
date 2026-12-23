@@ -39,6 +39,13 @@ fn compare_secondary_handlers(
     (a.4 - b.4) as i64
 }
 
+/// A `TryHeal` handler that can stop the heal (see [`Battle::try_heal_sort`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TryHealStop {
+    HealBlock,
+    LiquidOoze,
+}
+
 impl Battle {
     /// `applyRecoilDamage`, then EmergencyExit for the user.
     pub(super) fn recoil(&mut self, r: MonRef, mv: &Move, kind: MoveKind, dealt: u32) {
@@ -852,6 +859,41 @@ impl Battle {
         log_line!(self, "|-start|{ri}|confusion|[fatigue]");
     }
 
+    /// `runEvent('TryHeal', healer, source, ...)`: the healer's own handlers (Ripen's and Big Root's,
+    /// from the dex), its Heal Block volatile (subOrder 2) and the source's `onSourceTryHeal` (Liquid
+    /// Ooze) sort together, so equal ones draw. Which of the two that can stop a heal comes first;
+    /// Liquid Ooze stops only a drain, Leech Seed or Strength Sap.
+    pub(crate) fn try_heal_sort(&mut self, healer: MonRef, source: MonRef) -> Option<TryHealStop> {
+        use crate::abilities::{compare_mod, ModHandler};
+        use crate::dex::events::Role;
+        let ev = Event::TryHeal;
+        let (h, s) = (self.mon(healer), self.mon(source));
+        // `None`: a handler that acts elsewhere.
+        let mut hs: Small<(Option<TryHealStop>, ModHandler)> = Small::new();
+        if let Some(p) = self.dex.ability_handlers[h.ability as usize].priority(ev, Role::Own) {
+            hs.push((None, ModHandler::new(p, h.speed, 7)));
+        }
+        if let Some(p) = h
+            .item
+            .and_then(|i| self.dex.item_handlers[i as usize].priority(ev, Role::Own))
+        {
+            hs.push((None, ModHandler::new(p, h.speed, 8)));
+        }
+        if h.vol.heal_block > 0 {
+            hs.push((Some(TryHealStop::HealBlock), ModHandler::new(0, h.speed, 2)));
+        }
+        if let Some(p) = self.dex.ability_handlers[s.ability as usize].priority(ev, Role::Source) {
+            hs.push((
+                Some(TryHealStop::LiquidOoze),
+                ModHandler::new(p, s.speed, 7),
+            ));
+        }
+        if hs.len() > 1 {
+            self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.1, &b.1));
+        }
+        hs.iter().find_map(|x| x.0)
+    }
+
     /// Liquid Ooze's `onSourceTryHeal` for a drain or Leech Seed heal that
     /// `healer` takes from `source` (the heal as given, before Big Root's chainModify applies): the heal
     /// becomes damage to the healer. Heal Block's `onTryHeal` (a volatile,
@@ -869,40 +911,9 @@ impl Battle {
         {
             return false;
         }
-        {
-            // `runEvent('TryHeal', healer, source, ...)`: the healer's own handlers (Ripen's and Big
-            // Root's, from the dex), its Heal Block volatile (subOrder 2) and the source's
-            // `onSourceTryHeal` (Liquid Ooze) sort together; the first of the two that act stops it.
-            use crate::abilities::{compare_mod, ModHandler};
-            use crate::dex::events::{Event, Role};
-            let ev = Event::TryHeal;
-            let (h, s) = (self.mon(healer), self.mon(source));
-            // 0: Heal Block, 1: Liquid Ooze, 2: a handler that acts elsewhere
-            let mut hs: Small<(u8, ModHandler)> = Small::new();
-            if let Some(p) = self.dex.ability_handlers[h.ability as usize].priority(ev, Role::Own) {
-                hs.push((2, ModHandler::new(p, h.speed, 7)));
-            }
-            if let Some(p) = h
-                .item
-                .and_then(|i| self.dex.item_handlers[i as usize].priority(ev, Role::Own))
-            {
-                hs.push((2, ModHandler::new(p, h.speed, 8)));
-            }
-            if h.vol.heal_block > 0 {
-                hs.push((0, ModHandler::new(0, h.speed, 2)));
-            }
-            if let Some(p) =
-                self.dex.ability_handlers[s.ability as usize].priority(ev, Role::Source)
-            {
-                hs.push((1, ModHandler::new(p, s.speed, 7)));
-            }
-            if hs.len() > 1 {
-                self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.1, &b.1));
-            }
-            let first = hs.iter().map(|x| x.0).find(|&k| k < 2);
-            if first == Some(0) {
-                return false;
-            }
+        // The first of the two that act stops the event.
+        if self.try_heal_sort(healer, source) == Some(TryHealStop::HealBlock) {
+            return false;
         }
         let si = self.ident(source);
         self.apply_damage(

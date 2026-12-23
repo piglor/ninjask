@@ -848,6 +848,10 @@ impl Battle {
                 self.mon(r).vol.throat_chop == 0
             }
             HandlerKind::Taunt(r) => {
+                // Gone since the handlers were collected (Mental Herb, after another handler's Update).
+                if self.mon(r).vol.taunt == 0 {
+                    return None;
+                }
                 let m = self.mon_mut(r);
                 m.vol.taunt = m.vol.taunt.saturating_sub(1);
                 if m.vol.taunt == 0 {
