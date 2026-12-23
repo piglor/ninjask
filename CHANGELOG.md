@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Damp stops Aftermath inside the Damage event** (Areneon #1598, found by reading, Showdown `a2eddd7d`). The engine left the event out when a Damp holder was there, and with it the draw between two equally fast Damp holders and the `-activate` line of an attacker with Magic Guard that is faster than the Damp holder. Tests: three scripted battles in `tests/python/test_md_replay.py`.
+
 - **Magic Bounce takes its place among the other abilities of priority 1** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Magic Bounce, Sap Sipper and Overcoat go by the target's place. The engine sent the move back before it asked any other ability, so a Cotton Spore was bounced before the Sap Sipper or Overcoat of the Pokémon to the left had stopped it. Tests: three scripted battles in `tests/python/test_md_replay.py`.
 
 - **Of Quick Guard and Wide Guard, the one used first answers** (Areneon #1598, found by reading, Showdown `a2eddd7d`). A spread move with raised priority meets both; the engine always named Wide Guard. Test: a scripted battle in `tests/python/test_md_replay.py`.

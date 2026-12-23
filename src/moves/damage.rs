@@ -4,6 +4,7 @@
 //! `sim/battle-actions.ts` / `data/mods/champions/scripts.ts`
 //! (`getDamage`, `modifyDamage`).
 
+use crate::abilities::ModHandler;
 use crate::battle::Small;
 use arrayvec::ArrayVec;
 
@@ -14,6 +15,17 @@ use crate::dex::Move;
 use crate::kinds::AbilityKind;
 use crate::kinds::MoveKind;
 use crate::state::*;
+
+/// Whose handler of the `Damage` event it is.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum DamageHandler {
+    /// The target's own ability.
+    Ability,
+    /// The target's item or Endure.
+    Other,
+    /// An active Pokémon's `onAnyDamage` (Damp).
+    Any(MonRef),
+}
 
 /// Showdown's `trunc`: truncate to an unsigned 32-bit integer.
 #[inline]
@@ -667,7 +679,22 @@ impl Battle {
         if self.mon(t).hp == 0 || amount == 0 || self.mon(t).revived {
             return 0;
         }
-        self.damage_event_sort(t);
+        let order = self.damage_event_sort(t);
+        // Damp's `onAnyDamage` stops Aftermath. It goes by Speed among the handlers of priority 0,
+        // so the target's own ability may have acted before it.
+        let damp = if from.starts_with("|[from] ability: Aftermath") {
+            order.iter().position(|(h, _)| {
+                matches!(*h, DamageHandler::Any(q) if self.has_ability(q, AbilityKind::Damp))
+            })
+        } else {
+            None
+        };
+        let own = order
+            .iter()
+            .position(|(h, _)| matches!(h, DamageHandler::Ability));
+        if damp.is_some_and(|d| own.is_none_or(|o| d < o)) {
+            return 0;
+        }
         // Poison Heal's onDamage (priority 1): poison or toxic damage heals
         // an eighth of the max HP instead, and the damage is cancelled.
         if self.has_ability(t, AbilityKind::PoisonHeal) && from == "|[from] psn" {
@@ -686,6 +713,9 @@ impl Battle {
         // Berserk's onDamage: other damage leaves the berries free.
         if self.has_ability(t, AbilityKind::Berserk) {
             self.mon_mut(t).ability_state.checked_berserk = Some(true);
+        }
+        if damp.is_some() {
+            return 0;
         }
         // Focus Band rolls for any damage, though only a move's can be survived.
         if self.item_kind(t) == Some(crate::kinds::ItemKind::FocusBand) {
@@ -715,30 +745,30 @@ impl Battle {
     /// The `Damage` event's handler sort (`runEvent('Damage')`), from the dex's tables: the
     /// target's ability (Disguise and Poison Heal 1, Sturdy -30, Rock Head, Gluttony, Magic
     /// Guard, Berserk and Heatproof 0) and item (Focus Sash or Band -40), its Endure volatile
-    /// (-10) and every active Pokémon's `onAnyDamage` (Damp, 0). Equal ones draw; their effects
-    /// are applied where they act.
-    pub(super) fn damage_event_sort(&mut self, t: MonRef) {
-        use crate::abilities::{compare_mod, ModHandler};
+    /// (-10) and every active Pokémon's `onAnyDamage` (Damp, 0). Equal ones draw. Returns them in
+    /// order; their effects are applied where they act.
+    pub(super) fn damage_event_sort(&mut self, t: MonRef) -> Small<(DamageHandler, ModHandler)> {
+        use crate::abilities::compare_mod;
         use crate::dex::events::{Event, Role};
         let ev = Event::Damage;
         let speed = self.mon(t).speed;
-        let mut hs: Small<ModHandler> = Small::new();
+        let mut hs: Small<(DamageHandler, ModHandler)> = Small::new();
         // The ability's handler: by the raw ability (a suppressed one still sorts).
         if let Some(p) =
             self.dex.ability_handlers[self.mon(t).ability as usize].priority(ev, Role::Own)
         {
-            hs.push(ModHandler::new(p, speed, 7));
+            hs.push((DamageHandler::Ability, ModHandler::new(p, speed, 7)));
         }
         if let Some(p) = self
             .mon(t)
             .item
             .and_then(|i| self.dex.item_handlers[i as usize].priority(ev, Role::Own))
         {
-            hs.push(ModHandler::new(p, speed, 8));
+            hs.push((DamageHandler::Other, ModHandler::new(p, speed, 8)));
         }
         if self.mon(t).vol.endure {
             if let Some(p) = self.dex.condition_priority("endure", ev, Role::Own) {
-                hs.push(ModHandler::new(p, speed, 2));
+                hs.push((DamageHandler::Other, ModHandler::new(p, speed, 2)));
             }
         }
         // A suppressed Damp (Gastro Acid) still sorts; it's skipped when run.
@@ -747,13 +777,15 @@ impl Battle {
                 if let Some(p) =
                     self.dex.ability_handlers[self.mon(q).ability as usize].priority(ev, Role::Any)
                 {
-                    hs.push(ModHandler::new(p, self.mon(q).speed, 7));
+                    let speed = self.mon(q).speed;
+                    hs.push((DamageHandler::Any(q), ModHandler::new(p, speed, 7)));
                 }
             }
         }
         if hs.len() > 1 {
-            self.speed_sort_by(&mut hs, compare_mod);
+            self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.1, &b.1));
         }
+        hs
     }
 
     /// Showdown `directDamage` (Clangorous Soul's cost): no `Damage` event.

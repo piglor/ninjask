@@ -301,23 +301,16 @@ impl Battle {
                     }
                 }
                 // Aftermath (order 1) hurts a contact attacker that fainted
-                // its holder. Damp (`onAnyDamage`) on any active Pokémon stops
-                // the damage, silently.
+                // its holder. Damp may stop it, in the Damage event.
                 HitHandler::Aftermath(t) => {
                     if self.mon(t).hp == 0 && contact {
-                        let damp = self
-                            .all_active()
-                            .into_iter()
-                            .any(|p| self.mon(p).hp > 0 && self.has_ability(p, AbilityKind::Damp));
-                        if !damp {
-                            let amount = (self.mon(src).maxhp as u32 / 4).max(1);
-                            let ti = self.ident(t);
-                            self.apply_damage(
-                                src,
-                                amount,
-                                &format!("|[from] ability: Aftermath|[of] {ti}"),
-                            );
-                        }
+                        let amount = (self.mon(src).maxhp as u32 / 4).max(1);
+                        let ti = self.ident(t);
+                        self.apply_damage(
+                            src,
+                            amount,
+                            &format!("|[from] ability: Aftermath|[of] {ti}"),
+                        );
                     }
                 }
                 HitHandler::CursedBody(t) => {
