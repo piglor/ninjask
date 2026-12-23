@@ -28,21 +28,20 @@ abstention the caller routes to Showdown.
    stages, then the field (weather, terrain, Trick Room, the four side conditions: `set_weather`, `set_terrain`,
    `add_side_condition`, so a forme change a weather starts happens as in play), then the stages and items written again (a Mega's
    ability can lower a stage or consume an item; the item is put back silently).
-4. **The move step the calculator does not run.** The reference runs the engine's whole move step with only the accuracy step and the
-   damage loop replaced, so it also runs the pre-hit steps. The layer reproduces them for the move kinds it models
-   (`declared::classify`): the abilities' `TryMove` event (Armor Tail, Dazzling, Queenly Majesty, Damp: a stop), the move's own
-   `onTry`/`onTryMove`/`onPrepareHit` (charge moves, Fake Out, Sucker Punch, Fling, Belch, ...: a stop is `unsupported` with reason
-   `query_kind`), a target the move's `ModifyMove` changes (Expanding Force in Psychic Terrain), Protean and Libero's prepare-hit
-   type change, Psychic Terrain's block of a priority move. A move's own `onTryHit` runs inside the hit loop the reference replaces: it
-   changes nothing. The event sorts the calculator skips (a tie of equal speeds draws) are run with the engine's random source
-   recording, so a draw is the reference's `random_effect`.
+4. **The move step.** The reference runs the engine's whole move step with only the accuracy step and the damage loop replaced. The layer
+   does the same with the battle's own `Battle::use_move` (`probe_run`): every step before the hit (the move's changes to its user,
+   `TryMove`, self-destruct, `onTry`, `onPrepareHit`, `TryHit`, the immunities) and after it (crash damage, Magician) is the code a
+   battle plays. In place of the hit loop the defender's damage is read for each roll, without and with a crit
+   (`Battle::damage_phases`, which `getDamage` also calls). Any draw is the reference's `random_effect`.
+   Two things stay beside the battle's path: a target that `ModifyMove` changes (Expanding Force in Psychic Terrain) is asked before the
+   step, because the reference's random source gives that draw no Pokémon; and Power Herb's instant charge is an abstention.
 5. **Classification.** `computed`, `unsupported` (`query_kind` for a status, multi-hit, fixed-damage or OHKO move or a move that stops
    before the hit; `random_effect` for any draw other than the roll and the crit; a position for a speed query), or an abstention.
 
 ## What it refuses
 
-`Abstain { entity, why }`, with the entity named (`move:<id>`, `ability:<id>`, `item:<id>`, `state:<kind>`): a move with a pre-hit
-step the layer does not model (Aura Wheel, Shell Side Arm), a state the engine refuses (a status an ability blocks, a second Mega a
+`Abstain { entity, why }`, with the entity named (`move:<id>`, `ability:<id>`, `item:<id>`, `state:<kind>`): a charge move
+with a Power Herb, a target type the layer does not model, a state the engine refuses (a status an ability blocks, a second Mega a
 side), an action that queues more than a move and a Mega Evolution (Focus Punch, Counter), a fractional priority (Stall), a
 set the dex does not know, a weather or terrain the engine does not model. Every query struct refuses a field it does not know
 (`deny_unknown_fields`), so a `history` block is refused as a frame, not read without it.
@@ -50,7 +49,7 @@ set the dex does not know, a weather or terrain the engine does not model. Every
 ## Wire form and the process
 
 `declared::wire::serve(prober, frame) -> response`: JSON requests `sets`, `blockers` (the mechanics config's KO blockers), `batch`
-(a list of queries; the results in order) and `counts`. `ninjask-probe --dex EXPORT.json [--in PATH --out PATH]` serves `[u32
+(a list of queries; the results in order), `check` (damage queries, each compared with the battle: see Tests) and `counts`. `ninjask-probe --dex EXPORT.json [--in PATH --out PATH]` serves `[u32
 little-endian length][JSON]` frames on standard input and output, or on two named pipes the caller made. Python:
 `ninjask.Prober(dex).serve(frame)`.
 
@@ -62,6 +61,10 @@ layer answers differently): the hand-worked damage fixtures, a case for every cl
 interaction, move and speed sweeps and over the queries a feature builder issues, and queries the probe refuses (the layer must not
 answer them). The same suite also checks that an answer does not depend on the kept starts or the order of a batch. Regenerate the file
 only on a deliberate Showdown pin bump (`docs/repin.md`): the file names no pin itself, the cases do not change unless the engine does.
+
+`Prober::check` compares the layer with the engine itself, without the reference: from one declared state it plays the move step with each
+roll and crit forced and compares the damage dealt, whether the defender was reached, and whether anything was drawn.
+`tests/declared_check.rs` runs it over the damage queries of the case files.
 
 ## The `queue_read` note of a `move_outcome` answer
 

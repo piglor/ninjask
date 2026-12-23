@@ -1377,6 +1377,9 @@ impl Battle {
         let mut smart = self.smart_target && targets.len() > 1;
         let spread = targets.len() > 1 && !smart;
         let mut live = targets;
+        if let Some(run) = self.probe_run.as_deref_mut() {
+            run.at_steps = run.target().is_some_and(|t| live.contains(&t));
+        }
         // Whether a target dropped out with a failure (`false`), rather than
         // being blocked without one (`NOT_FAIL`: Protect, Wide Guard).
         let mut failed = false;
@@ -1537,7 +1540,12 @@ impl Battle {
         // 4. Accuracy.
         // A `move_outcome` run stops here (Areneon's probe replaces the engine's accuracy step by a read of its draws) when
         // a target is left to ask.
-        let probing = self.probe_run.is_some() && !live.is_empty();
+        // A `damage` run replaces the step: every target left is hit, and nothing is drawn.
+        let sure = self
+            .probe_run
+            .as_deref()
+            .is_some_and(|run| run.target().is_some());
+        let probing = self.probe_run.is_some() && !sure && !live.is_empty();
         let pre = if probing {
             self.script_chances_since(0)
         } else {
@@ -1546,6 +1554,10 @@ impl Battle {
         let mut windows = Vec::new();
         let mut next = ActiveList::new();
         for &t in &live {
+            if sure {
+                next.push(t);
+                continue;
+            }
             self.active_move.active_target = Some(t);
             let window = self.script_chances_len();
             // A one-hit KO can't hit a higher level or (Sheer Cold) an Ice
@@ -1711,6 +1723,8 @@ impl Battle {
                     }
                 }
             }
+        } else if self.probe_reads_hit() {
+            self.probe_read_hit(r, &live, mv, kind, move_type, type_changed, spread);
         } else {
             total_damage =
                 self.damaging_move_hit(r, &live, mv, kind, move_type, type_changed, spread, smart);

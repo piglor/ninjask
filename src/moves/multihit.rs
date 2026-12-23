@@ -110,6 +110,10 @@ impl Battle {
         mv: &Move,
         move_type: TypeId,
     ) {
+        // The reference probe replaces the hit loop, and `TryPrimaryHit` with it: no gem is used.
+        if self.probe_run.is_some() {
+            return;
+        }
         if t == r || mv.category == Category::Status || mv.has(MoveFlag::PledgeCombo) {
             return;
         }

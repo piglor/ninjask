@@ -532,6 +532,11 @@ impl ChargeKind {
 }
 
 impl MoveKind {
+    /// `selfdestruct: 'always'`: the user faints before the move hits.
+    pub(crate) fn self_destructs(self) -> bool {
+        matches!(self, MoveKind::Explode | MoveKind::MistyExplosion)
+    }
+
     pub fn from_id(id: &str) -> MoveKind {
         match id {
             "protect" | "detect" => MoveKind::Protect(ProtectKind::Protect),

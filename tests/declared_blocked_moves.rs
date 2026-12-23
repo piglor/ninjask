@@ -79,3 +79,14 @@ fn a_move_starts_as_the_probe_starts_it() {
     assert_eq!(cases, 16, "the fixture changed size");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// The move step the layer shares with the battle: a user that blew itself up has no Unaware or Fairy Aura left, a Mold Breaker user's priority
+/// move meets a Levitate target as grounded, and a move left without power asks no modifier. Each with its controls.
+#[test]
+fn a_move_step_is_the_battles_own() {
+    let Some((cases, wrong)) = compare("cases_shared_step.jsonl") else {
+        return;
+    };
+    assert_eq!(cases, 42, "the fixture changed size");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

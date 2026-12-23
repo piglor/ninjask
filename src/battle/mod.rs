@@ -138,11 +138,45 @@ pub struct Battle {
     pub(crate) accuracy_order: Vec<u16>,
 }
 
-/// What a `move_outcome` run (the declared-state layer) has read of the move step: the chances drawn before its accuracy step and,
-/// per target, the chances drawn by that target's accuracy check and whether it hit.
+/// A run of the move step for the declared-state layer ([`Battle::use_move`] on a scenario battle of its own). The move is a fresh one, as
+/// the reference probe makes it: the dex's priority, never Prankster-boosted. `mode` says where the run leaves the battle's own path.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ProbeRun {
+    pub(crate) mode: ProbeMode,
+    /// What an [`ProbeMode::Accuracy`] run read.
     pub(crate) reached: Option<ProbeReached>,
+    /// The target reached the steps that can remove it (invulnerability, `TryHit`, the immunities).
+    pub(crate) at_steps: bool,
+    /// The target's hit, where the move reached it.
+    pub(crate) hit: Option<ProbeHit>,
+    /// `Deal`: draws of the damage of the move's other targets, which a reading run does not calculate.
+    pub(crate) others_drew: usize,
+}
+
+/// Where a [`ProbeRun`] leaves the battle's path.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum ProbeMode {
+    /// `move_outcome`: stop at the accuracy step and read its draws.
+    #[default]
+    Accuracy,
+    /// `damage`: every target is hit without a draw, and the hit loop is replaced by a reading of this target's damage.
+    Read(MonRef),
+    /// The check of `Read`: every target is hit without a draw, and the battle deals the damage of this roll and crit to this target.
+    Deal(MonRef, u32, bool),
+}
+
+/// The first hit of a [`ProbeRun`] on its target.
+#[derive(Clone, Debug)]
+pub(crate) struct ProbeHit {
+    /// `Read`: the damage of every roll, without and with a crit, and the crit rule.
+    pub(crate) rolls: crate::calc::HitRolls,
+    pub(crate) crit_rule: crate::calc::CritRule,
+    /// `Read`: the move hits more than once.
+    pub(crate) multi: bool,
+    /// `Deal`: what `getDamage` returned.
+    pub(crate) dealt: u32,
+    /// Something was drawn up to and with this damage, its roll and crit aside.
+    pub(crate) drew: bool,
 }
 
 /// One target's accuracy window: the target, the chances drawn and whether it was hit.

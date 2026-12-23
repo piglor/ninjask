@@ -431,28 +431,72 @@ impl Battle {
         type_changed: bool,
         spread: bool,
     ) -> u32 {
+        let forced = self.probe_forced_hit(tgt);
+        let draws = forced.map_or(0, |_| self.rng_draws());
         self.base_power_callback_events(src, tgt, kind);
         let ratio = self.run_modify_crit_ratio(src, tgt, mv.crit_ratio);
         // A certain crit by stage still rolls: randomChance(1, 1) draws.
-        let mut crit = mv.will_crit
-            || match ratio.clamp(0, 4) {
-                0 => false,
-                r => {
-                    let (n, d) = CRIT_ODDS[r as usize];
-                    self.rng.chance(n, d)
-                }
-            };
+        let mut crit = match forced {
+            Some((_, crit)) => crit,
+            None => {
+                mv.will_crit
+                    || match ratio.clamp(0, 4) {
+                        0 => false,
+                        r => {
+                            let (n, d) = CRIT_ODDS[r as usize];
+                            self.rng.chance(n, d)
+                        }
+                    }
+            }
+        };
         if crit && self.crit_prevented(src, tgt, mv) {
             crit = false;
         }
         self.note_hit_crit(tgt, crit);
-        let Some(base) = self.damage_base(src, tgt, mv, kind, move_type, type_changed, crit) else {
-            return 0;
-        };
-        let roll = self.rng.random_damage(16);
+        let phases = self.damage_phases(
+            src,
+            tgt,
+            mv,
+            kind,
+            move_type,
+            type_changed,
+            crit,
+            spread,
+            |b| match forced {
+                Some((roll, _)) => roll,
+                None => b.rng.random_damage(16),
+            },
+        );
+        let damage = phases.map_or(0, |(base, mods)| {
+            self.note_hit_type_mod(tgt, mods.type_mod);
+            modify_damage(base, &mods)
+        });
+        if forced.is_some() {
+            self.probe_dealt(tgt, damage, draws);
+        }
+        damage
+    }
+
+    /// `getDamage` after its crit: the damage before the random roll ([`Battle::damage_base`]), the roll, and the modifiers after it
+    /// ([`Battle::damage_mods`]). `None` when the move is left without power: `getDamage` returns 0 there, before the roll and before any
+    /// modifier is asked. The battle and the read-only calculation both come through here.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn damage_phases(
+        &mut self,
+        src: MonRef,
+        tgt: MonRef,
+        mv: &Move,
+        kind: MoveKind,
+        move_type: TypeId,
+        type_changed: bool,
+        crit: bool,
+        spread: bool,
+        roll: impl FnOnce(&mut Battle) -> u32,
+    ) -> Option<(u32, DamageMods)> {
+        let base = self.damage_base(src, tgt, mv, kind, move_type, type_changed, crit)?;
+        let roll = roll(self);
         let mods = self.damage_mods(src, tgt, mv, kind, move_type, crit, spread, roll);
-        self.note_hit_type_mod(tgt, mods.type_mod);
-        modify_damage(base, &mods)
+        Some((base, mods))
     }
 
     /// The target's Battle Armor (or the like) or an intact Disguise stops a
@@ -467,7 +511,7 @@ impl Battle {
     /// `BasePower` event leaves no power: `getDamage` returns 0 there, with
     /// no later draw, message or handler.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn damage_base(
+    fn damage_base(
         &mut self,
         src: MonRef,
         tgt: MonRef,
@@ -553,7 +597,7 @@ impl Battle {
     /// `getDamage` after the random roll: the type effectiveness (and its
     /// message), the critical hit's message, and `modifyDamage`'s inputs.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn damage_mods(
+    fn damage_mods(
         &mut self,
         src: MonRef,
         tgt: MonRef,

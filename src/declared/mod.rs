@@ -183,6 +183,20 @@ impl Prober {
         self.answer_observed(query).0
     }
 
+    /// Compare a damage query's answer with the battle: every roll, without and with a crit, played through the same move step on the same
+    /// declared state. `None` for a query with nothing to compare (another kind, a refused or a multi-hit move).
+    pub fn check(&mut self, query: &Query) -> Option<Result<(), String>> {
+        match query {
+            Query::Damage {
+                attacker,
+                defender,
+                move_id,
+                state,
+            } => self.check_damage(attacker, defender, move_id, state),
+            _ => None,
+        }
+    }
+
     /// Answer one query and say what the engine's run did to the action queue. The note is for a `move_outcome` answer that
     /// ran and is `Some(true)` when the before-move event or the move step accessed the queue
     /// after the branch's other actions were queued, `Some(false)` when neither did: the answer then cannot depend on which later

@@ -8,6 +8,7 @@ pub mod damage;
 mod field_moves;
 mod hit;
 mod multihit;
+mod probe_run;
 mod status_moves;
 mod targeting;
 mod two_turn;

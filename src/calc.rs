@@ -202,7 +202,7 @@ impl Battle {
     }
 
     /// Enter probe mode and save what a calculation touches.
-    fn calc_begin(&mut self, r: MonRef) -> CalcSave {
+    fn calc_begin(&mut self, r: MonRef, move_id: MoveId) -> CalcSave {
         let save = CalcSave {
             draws: self.rng_draws(),
             rng: self.rng.clone(),
@@ -214,11 +214,12 @@ impl Battle {
                 self.active_move.pbond,
                 self.active_move.ignore_evasion,
             ),
-            // What the move's start changes on its user is restored after: Stance Change's Blade forme, and a freeze
-            // that the move thaws.
+            // What the move's start changes on its user is restored after: Stance Change's Blade forme, a freeze that the
+            // move thaws, the HP of a user that blows itself up.
             user: (self.ability_kind(r) == AbilityKind::StanceChange
-                || self.mon(r).status == Status::Frz)
-                .then(|| self.mon(r).clone()),
+                || self.mon(r).status == Status::Frz
+                || self.dex.move_kind[move_id as usize].self_destructs())
+            .then(|| self.mon(r).clone()),
         };
         self.probe = true;
         self.log_enabled = false;
@@ -254,31 +255,11 @@ impl Battle {
     /// The calculation for `attacker`'s move `move_id` against `target`.
     /// The battle is left as it was (see the module documentation).
     pub fn calc(&mut self, attacker: MonRef, move_id: MoveId, target: MonRef) -> DamageCalc {
-        let save = self.calc_begin(attacker);
+        let save = self.calc_begin(attacker, move_id);
         let prep = self.prepare_move(attacker, move_id, Some(target));
         let out = self.calc_prepared(attacker, &prep, target);
         self.calc_end(attacker, save);
         out
-    }
-
-    /// The answer for a move that a step before its hit stops at `target` (Psychic Terrain's `TryHit`): it deals nothing,
-    /// and `getDamage` never runs, so neither do its event sorts. What runs before the stop, the move's preparation, does.
-    pub(crate) fn calc_stopped(
-        &mut self,
-        attacker: MonRef,
-        move_id: MoveId,
-        target: MonRef,
-    ) -> DamageCalc {
-        let save = self.calc_begin(attacker);
-        self.prepare_move(attacker, move_id, Some(target));
-        self.calc_end(attacker, save);
-        DamageCalc {
-            target_hp: self.mon(target).hp as u32,
-            target_maxhp: self.mon(target).maxhp as u32,
-            damaging: self.dex.mv(move_id).category != Category::Status,
-            immune: true,
-            ..Default::default()
-        }
     }
 
     /// The calculation for `attacker`'s move `move_id` against each of
@@ -299,7 +280,7 @@ impl Battle {
                 .map(|&t| self.calc(attacker, move_id, t))
                 .collect();
         }
-        let save = self.calc_begin(attacker);
+        let save = self.calc_begin(attacker, move_id);
         let prep = self.prepare_move(attacker, move_id, None);
         let out = targets
             .iter()
@@ -352,6 +333,11 @@ impl Battle {
                 m.base_power = power;
                 mv = Cow::Owned(m);
             }
+        }
+        // A move that blows up its user takes its HP before it hits; a Pokémon without HP has no handlers on the field's events
+        // (Unaware, Fairy Aura).
+        if kind.self_destructs() {
+            self.mon_mut(r).hp = 0;
         }
         PreparedMove {
             kind,
@@ -450,33 +436,44 @@ impl Battle {
         let saved = (self.probe, self.log_enabled, self.mon(t).ability_state);
         self.probe = true;
         self.log_enabled = false;
+        self.base_power_callback_events(r, t, kind);
         let crit_chance = self.crit_chance(r, t, mv);
         let mut rolls = HitRolls::default();
-        let base = self.damage_base(r, t, mv, kind, move_type, type_changed, false);
-        let mut mods = self.damage_mods(r, t, mv, kind, move_type, false, spread, 0);
-        // A critical hit changes the base damage only when it drops a stage
-        // (a lowered attack, a raised defense), and the modifiers only
-        // through Sniper and the target's screens: otherwise reuse them.
-        let base_crit = if self.crit_drops_stages(r, t, mv) {
-            self.damage_base(r, t, mv, kind, move_type, type_changed, true)
-        } else {
-            base
-        };
-        let screens = {
-            let c = &self.sides[t.0].conds;
-            c.reflect > 0 || c.light_screen > 0 || c.aurora_veil > 0
-        };
-        let mut mods_crit = if screens || self.has_ability(r, AbilityKind::Sniper) {
-            self.damage_mods(r, t, mv, kind, move_type, true, spread, 0)
-        } else {
-            DamageMods { crit: true, ..mods }
-        };
-        for roll in 0..16 {
-            mods.roll = roll as u32;
-            mods_crit.roll = roll as u32;
-            // Without power (`None`) `getDamage` is 0.
-            rolls.normal[roll] = base.map_or(0, |b| modify_damage(b, &mods));
-            rolls.crit[roll] = base_crit.map_or(0, |b| modify_damage(b, &mods_crit));
+        // Without power (`None`) `getDamage` is 0, crit or not, and asks nothing more.
+        if let Some((base, mut mods)) = self.damage_phases(
+            r,
+            t,
+            mv,
+            kind,
+            move_type,
+            type_changed,
+            false,
+            spread,
+            |_| 0,
+        ) {
+            // A critical hit changes the base damage only when it drops a stage
+            // (a lowered attack, a raised defense), and the modifiers only
+            // through Sniper and the target's screens: otherwise reuse them.
+            let screens = {
+                let c = &self.sides[t.0].conds;
+                c.reflect > 0 || c.light_screen > 0 || c.aurora_veil > 0
+            };
+            let differs = screens
+                || self.has_ability(r, AbilityKind::Sniper)
+                || self.crit_drops_stages(r, t, mv);
+            let crit = if differs {
+                self.damage_phases(r, t, mv, kind, move_type, type_changed, true, spread, |_| 0)
+            } else {
+                Some((base, DamageMods { crit: true, ..mods }))
+            };
+            for roll in 0..16 {
+                mods.roll = roll as u32;
+                rolls.normal[roll] = modify_damage(base, &mods);
+                if let Some((base, mut mods)) = crit {
+                    mods.roll = roll as u32;
+                    rolls.crit[roll] = modify_damage(base, &mods);
+                }
+            }
         }
         (self.probe, self.log_enabled) = (saved.0, saved.1);
         self.sides[t.0].mons[t.1].ability_state = saved.2;
