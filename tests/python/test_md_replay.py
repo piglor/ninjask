@@ -303,6 +303,9 @@ def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
     "name",
     [
         "rampage-blocked-after-instruct",
+        "rampage-blocked-by-kings-shield",
+        "rampage-blocked-by-spiky-shield",
+        "rampage-blocked-by-baneful-bunker",
         "rampage-bounced-move-blocked-by-protect",
         "rampage-bounced-move-blocked-by-wide-guard",
     ],
