@@ -665,11 +665,12 @@ impl Battle {
         self.mon_mut(r).vol.gastro_acid = false;
         // Receiver's onAllyFaint joins Destiny Bond's onFaint in the sort,
         // and so does the fainting Pokémon's own Illusion (its onFaint only
-        // drops the disguise, which fainting does here anyway).
+        // drops the disguise, which fainting does here anyway). A suppressed Receiver (Gastro
+        // Acid) sorts too, and is skipped when it is run.
         let receivers: Small<MonRef> = self
             .allies_of(r)
             .into_iter()
-            .filter(|&a| self.has_ability(a, AbilityKind::Receiver))
+            .filter(|&a| self.raw_ability_kind(a) == AbilityKind::Receiver)
             .collect();
         let illusion = self.raw_ability_kind(r) == AbilityKind::Illusion;
         if !receivers.is_empty() || (illusion && self.mon(r).vol.destiny_bond) {
@@ -693,7 +694,10 @@ impl Battle {
             self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.0, &b.0));
             for &(_, h) in hs.iter() {
                 match h {
-                    H::Receiver(a) => self.receiver(a, r),
+                    H::Receiver(a) if self.has_ability(a, AbilityKind::Receiver) => {
+                        self.receiver(a, r)
+                    }
+                    H::Receiver(_) => {}
                     H::DestinyBond => self.destiny_bond_faint(r),
                     H::Illusion => {}
                 }

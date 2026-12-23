@@ -638,7 +638,8 @@ impl Battle {
     /// Sparkling Aria's `onAfterMove`: its targets lose a burn.
     pub(crate) fn sparkling_aria_on_after_move(&mut self, r: MonRef) {
         let targets = self.active_move.hit_targets.take();
-        let sheer = self.has_ability(r, AbilityKind::SheerForce);
+        // The move's own mark: a Receiver user may have Sheer Force only since the move hit.
+        let sheer = self.active_move.sheer_force;
         let Some(targets) = targets.filter(|_| !self.mon(r).fainted && !sheer) else {
             for a in self.all_active() {
                 self.mon_mut(a).vol.sparkling_aria = false;

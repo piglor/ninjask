@@ -703,6 +703,7 @@ impl Battle {
         self.active_move.fling = None;
         let dex = self.dex.clone();
         let mv = dex.mv(move_id);
+        self.active_move.priority = Some((r, move_id, self.move_priority(r, mv)));
         let kind = dex.move_kind[move_id as usize];
         // The queued action's move, as resolveAction left it: a Curse aimed
         // at its user (`self_target`) keeps that target type.
@@ -911,6 +912,7 @@ impl Battle {
             }
             None => mv,
         };
+        self.active_move.sheer_force = mv.sheer_force;
         // Stench's ModifyMove (-1): a copy with the 10% flinch secondary.
         let stench;
         let mv = if let Some(m) = self.stench_on_modify_move(r, mv) {

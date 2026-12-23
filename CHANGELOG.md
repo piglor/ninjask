@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **A suppressed Shadow Tag, Receiver or Poison Heal still sorts** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Showdown collects the handlers with the ability a Pokémon has and skips a suppressed one (Gastro Acid) when it is run. The engine left these three out: a draw between two equally fast holders was missed (Shadow Tag in the trap step, Receiver with the Illusion of the ally that faints), or the shuffle of the others had another length (Poison Heal in the Damage event). Tests: four recorded battles in `tests/python/test_md_replay.py`.
+
+- **Baneful Bunker's poison is stopped by Safeguard, also from an Infiltrator user** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Infiltrator marks the move in use (`move.infiltrates`); Baneful Bunker poisons with a fresh copy of itself, which has no mark. The engine asked for the user's ability. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
+- **Quick Guard and Psychic Terrain read the priority the move started with** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Protean grounds a Flying user before the hit; the engine then gave its Grassy Glide the raised priority, and Quick Guard stopped it. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
+- **Sparkling Aria cures burns by its own Sheer Force mark** (Areneon #1598, found by reading, Showdown `a2eddd7d`). A Receiver user that knocked out its Sheer Force ally has that ability only after the hit, so the burns are still cured. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
 - **The ability that went through Protect keeps its name** (Areneon #1598, found in targeted campaign battle 31307, Showdown `a2eddd7d`). Showdown keeps the effect (`bypassProtect = this.effect`) and names it at every hit. The engine named the ability the user has at that hit, which Wandering Spirit had swapped away. Test: that battle in `tests/python/test_md_replay.py`.
 
 - **The item of a Pokémon revived in its slot counts in the residual sort** (Areneon #1598, found in targeted campaign battle 42533, Showdown `a2eddd7d`). When Revival Blessing is the last action of the turn, the revived Pokémon is not back in yet when the residual step collects its handlers; its item is collected and skipped when it is run. The engine left it out, which misses the draw between two equally fast holders. Tests: two scripted battles in `tests/python/test_md_replay.py`.

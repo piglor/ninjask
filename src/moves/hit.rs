@@ -68,6 +68,14 @@ impl Battle {
         }
     }
 
+    /// The priority the TryHit guards read: the one the move in use started with.
+    fn try_hit_priority(&self, src: MonRef, mv: &Move) -> i8 {
+        match self.active_move.priority {
+            Some((r, id, p)) if self.probe_run.is_none() && r == src && id == mv.idx => p,
+            _ => self.probe_priority(src, mv),
+        }
+    }
+
     /// `TryHit` handlers on the target, in priority order: Psychic Terrain (4), Protect (3).
     /// TryHit at priority 4 (Wide Guard, Quick Guard, Psychic Terrain) or 3
     /// (Protect and its variants). Showdown runs each priority for every
@@ -111,7 +119,7 @@ impl Battle {
             return TryHit::Blocked;
         }
         if conds.quick_guard > 0
-            && self.probe_priority(src, mv) > 0
+            && self.try_hit_priority(src, mv) > 0
             && protectable
             && !self.move_bypasses_protect(src, t, mv)
         {
@@ -121,7 +129,7 @@ impl Battle {
         // Psychic Terrain's onTryHit: `target.isSemiInvulnerable() || target.isAlly(source)` returns
         // before the grounded test, so a target in the air of Fly or under Dig is not protected.
         if self.field.terrain == Some(Terrain::Psychic)
-            && self.probe_priority(src, mv) > 0
+            && self.try_hit_priority(src, mv) > 0
             && mv.target != Target::SelfTarget
             && t.0 != src.0
             && !self.semi_invulnerable(t)

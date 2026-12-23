@@ -720,19 +720,14 @@ impl Battle {
     pub(super) fn damage_event_sort(&mut self, t: MonRef) {
         use crate::abilities::{compare_mod, ModHandler};
         use crate::dex::events::{Event, Role};
-        use crate::kinds::AbilityKind;
         let ev = Event::Damage;
         let speed = self.mon(t).speed;
         let mut hs: Small<ModHandler> = Small::new();
-        // The ability's handler: by the raw ability (a suppressed one still sorts), except Poison
-        // Heal's, which the engine has always sorted only while it is in force.
+        // The ability's handler: by the raw ability (a suppressed one still sorts).
         if let Some(p) =
             self.dex.ability_handlers[self.mon(t).ability as usize].priority(ev, Role::Own)
         {
-            let poison_heal = self.dex.ability(self.mon(t).ability).id == "poisonheal";
-            if !poison_heal || self.has_ability(t, AbilityKind::PoisonHeal) {
-                hs.push(ModHandler::new(p, speed, 7));
-            }
+            hs.push(ModHandler::new(p, speed, 7));
         }
         if let Some(p) = self
             .mon(t)

@@ -53,6 +53,8 @@ pub struct ActiveMove {
     pub beat_up: Vec<u32>,
     /// `move.hitTargets` of the move in use (Sparkling Aria's AfterMove).
     pub hit_targets: Option<ActiveList>,
+    /// `move.hasSheerForce` of the move in use: Sheer Force took its secondaries in ModifyMove.
+    pub sheer_force: bool,
     /// The damage each target took in the hit being resolved, for DamagingHit
     /// handlers (Counter) and `gotAttacked`.
     pub hit_dealt: Vec<(MonRef, u32)>,
@@ -60,6 +62,10 @@ pub struct ActiveMove {
     /// (`getMoveHitData(move).bypassProtect`), with that ability: the hit does a quarter and
     /// names it, also when the user has lost it since.
     pub bypass: Vec<(MonRef, AbilityId)>,
+    /// The priority of the move in use (`move.priority`), and whose move it is: fixed before the
+    /// move starts, so what PrepareHit changes (Protean's type, and with it whether the user is
+    /// grounded for Grassy Glide) does not count for the TryHit guards.
+    pub priority: Option<(MonRef, MoveId, i8)>,
     /// The item Fling threw, and who threw it (the `onHit` it installed).
     pub fling: Option<(ItemId, MonRef)>,
     /// The targets a status move took effect on, past any substitute: the

@@ -191,9 +191,13 @@ impl Battle {
         plain_move: bool,
     ) -> bool {
         use crate::kinds::EffectRef;
-        if effect == EffectRef::Yawn
-            || !self.safeguard_applies(t, src, matches!(effect, EffectRef::Move(_)))
-        {
+        // Infiltrator marks the move in use (`move.infiltrates`, from ModifyMove). Baneful Bunker
+        // poisons with a fresh copy of itself, which never has the mark.
+        let from_move = match effect {
+            EffectRef::Move(m) => self.dex.mv(m).id != "banefulbunker",
+            _ => false,
+        };
+        if effect == EffectRef::Yawn || !self.safeguard_applies(t, src, from_move) {
             return false;
         }
         // Synchronize's stand-in or a Move without secondaries (`plain_move`) announces.
