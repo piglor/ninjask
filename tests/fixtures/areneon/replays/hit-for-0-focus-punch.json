@@ -1,0 +1,108 @@
+{
+ "id": "hit-for-0-focus-punch",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Regidrago at 1 HP hits for 0 in Misty Terrain. The user of Focus Punch still loses its focus.",
+ "seed": "sodium,04040404040404040404040404040404",
+ "teams": {
+  "p1": "Regidrago|||DragonsMaw|Endure,DragonEnergy,Protect,DragonDance|Hardy|32,,,,,32||||50|]Clefable|||MagicGuard|MistyTerrain,Protect,CalmMind,Moonlight|Hardy|32,,,,,||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Gardevoir|||Synchronize|Moonblast,CalmMind,Protect,Reflect|Hardy|2,,,32,,||||50|]Annihilape|||InnerFocus|Endure,Protect,FocusPunch,Rest|Hardy|32,,,,,||||50|]Pikachu|||Static|Protect,Nuzzle,Thunderbolt,Charm|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 4 2"
+  }
+ ]
+}
