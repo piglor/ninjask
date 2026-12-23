@@ -64,6 +64,9 @@ only on a deliberate Showdown pin bump (`docs/repin.md`): the file names no pin 
 
 `Prober::check` compares the layer with the engine itself, without the reference: from one declared state it plays the move step with each
 roll and crit forced and compares the damage dealt, whether the defender was reached, and whether anything was drawn.
+Two steps of the hit loop that the reference replaces are left out of that play, so the check cannot speak for them, and an answer differs
+from a battle there: a move's own `onTryHit` (Brick Break, Psychic Fangs and Raging Bull end the screens before their damage; the answer
+still has the screens) and a gem's boost.
 `tests/declared_check.rs` runs it over the damage queries of the case files.
 
 ## The `queue_read` note of a `move_outcome` answer

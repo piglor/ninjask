@@ -628,13 +628,20 @@ impl Battle {
                 .copied()
                 .filter(|&t| self.mon(t).hp > 0)
                 .collect();
-            self.run_try_hit(hit_targets, &reached, kind);
+            // The reference probe replaces the hit loop, and with it the two steps before its damage: a move's own `onTryHit` (Brick
+            // Break's end of the screens) and `TryPrimaryHit` (a gem's boost). A dealing run leaves them out too.
+            let probing = self.probe_run.is_some();
+            if !probing {
+                self.run_try_hit(hit_targets, &reached, kind);
+            }
             // TryPrimaryHit: a substitute takes the hit. The target then
             // drops out of the damage and the effects on it, but still counts
             // as reached for the user's own effects and the secondary rolls.
             let mut subbed = ActiveList::new();
             for &t in &reached {
-                self.run_source_try_primary_hit(r, t, mv, move_type);
+                if !probing {
+                    self.run_source_try_primary_hit(r, t, mv, move_type);
+                }
                 if self.hits_substitute(r, t, mv) {
                     self.hit_substitute(r, t, mv, kind, move_type, type_changed, spread);
                     subbed.push(t);

@@ -87,6 +87,6 @@ fn a_move_step_is_the_battles_own() {
     let Some((cases, wrong)) = compare("cases_shared_step.jsonl") else {
         return;
     };
-    assert_eq!(cases, 42, "the fixture changed size");
+    assert_eq!(cases, 44, "the fixture changed size");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

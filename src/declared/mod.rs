@@ -184,7 +184,8 @@ impl Prober {
     }
 
     /// Compare a damage query's answer with the battle: every roll, without and with a crit, played through the same move step on the same
-    /// declared state. `None` for a query with nothing to compare (another kind, a refused or a multi-hit move).
+    /// declared state. Left out, as the reference leaves them out of its hit loop: a move's own `onTryHit` (Brick Break) and gems.
+    /// `None` for a query with nothing to compare (another kind, a refused or a multi-hit move).
     pub fn check(&mut self, query: &Query) -> Option<Result<(), String>> {
         match query {
             Query::Damage {
