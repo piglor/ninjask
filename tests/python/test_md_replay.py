@@ -141,3 +141,31 @@ def test_what_follows_a_hit_whose_user_a_contact_reaction_knocked_out(world, nam
     its Leech Seed or trap stays, and Thief and Covet still ask the target for its item (the recording says which)."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "second-hit-immune-doublehit",
+        "second-hit-immune-drainpunch",
+        "second-hit-immune-hammerarm",
+        "second-hit-immune-outrage",
+        "second-hit-immune-dragondarts",
+        "second-hit-scrappy-doublehit",
+        "targeted-53262",
+    ],
+)
+def test_type_immunity_is_asked_at_every_hit(world, name):
+    """Soak made Mimikyu a Water type; the first hit breaks its Disguise, it is Ghost and Fairy again, and the second hit has
+    no effect. What the move ignores stays as it was when it was used: a Scrappy user hits twice."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_the_accuracy_event_runs_for_the_targets_left_after_flash_fire(world):
+    """Flash Fire makes the shared move sure to hit, but the Accuracy event still runs for the other target of a spread move:
+    two equally fast No Guard users draw their order there."""
+    recording = json.loads((REPLAYS / "flash-fire-spread-equal-no-guards.json").read_text())
+    assert replay(world, "flash-fire-spread-equal-no-guards") == len(recording["choices"])

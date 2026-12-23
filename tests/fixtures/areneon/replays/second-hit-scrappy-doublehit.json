@@ -1,0 +1,660 @@
+{
+ "id": "second-hit-scrappy-doublehit",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Soak made Mimikyu a Water type; its Disguise breaks at the first hit and it is Ghost and Fairy again, but a Scrappy user's Double Hit ignores that at every hit.",
+ "seed": "sodium,01010101010101010101010101010101",
+ "teams": {
+  "p1": "Kangaskhan|||Scrappy|DoubleHit,Protect|Hardy|32,,,,,||||50|]Inteleon|||Torrent|Soak,Protect|Hardy|32,,,,,32||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|Protect,Moonlight|Hardy|32,,,,,||||50|]Milotic|||MarvelScale|Protect,Recover|Hardy|32,,,,,||||50|",
+  "p2": "Mimikyu|||Disguise|SwordsDance,Protect|Hardy|32,,,,,||||50|]Venusaur|||Overgrow|Growth,Protect|Hardy|32,,,,,||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|Protect,Moonlight|Hardy|32,,,,,||||50|]Milotic|||MarvelScale|Protect,Recover|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  }
+ ]
+}
