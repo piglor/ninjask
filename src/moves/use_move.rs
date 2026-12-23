@@ -628,7 +628,14 @@ impl Battle {
         let ri = self.ident(r);
         log_line!(self, "|-fail|{ri}");
         if let Some(line) = self.last_move_line {
-            self.attr_move_line(line, "[still]");
+            // `attrLastMove('[still]')` takes an `-anim` line out instead, and there is no last
+            // move line then (the second of two Dragon Darts at one target).
+            if matches!(self.log.get(line), Some(LogEntry::Plain(l)) if l.starts_with("|-anim|")) {
+                self.log.remove(line);
+                self.last_move_line = None;
+            } else {
+                self.attr_move_line(line, "[still]");
+            }
         }
     }
 
@@ -1564,7 +1571,15 @@ impl Battle {
             if mv.ohko.is_none() {
                 self.event_sort(Event::ModifyAccuracy, t, Some(r), &[]);
             }
-            if always_hits || self.accuracy_hits(r, t, mv) {
+            // Flash Fire only made `move.accuracy` true: the Accuracy event still runs for each
+            // target left (its sort draws between equal No Guards), without the stages' events.
+            let hits = if always_hits {
+                self.accuracy_event(r, t, mv);
+                true
+            } else {
+                self.accuracy_hits(r, t, mv)
+            };
+            if hits {
                 if probing {
                     windows.push((t, self.script_chances_since(window), true));
                 }

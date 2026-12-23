@@ -546,6 +546,10 @@ impl Battle {
         // Skill Link deletes `multiaccuracy` in ModifyMove: decided once, so
         // losing Skill Link mid-move (Wandering Spirit) changes nothing.
         let multiaccuracy = self.has_multiaccuracy(r, kind);
+        // Scrappy writes `ignoreImmunity` on the move in ModifyMove, so that too is decided once.
+        let ignores_immunity = self.ignores_type_immunity(r, move_type);
+        // A later hit found its target immune (see below).
+        let mut immune_break = false;
         for hit in 1..=hits {
             if hit > 1 && self.mon(r).status == Status::Slp && !sleep_usable {
                 break;
@@ -606,6 +610,21 @@ impl Battle {
                 .copied()
                 .filter(|t| !subbed.contains(t))
                 .collect();
+            // `getDamage` asks for the type immunity at every hit. The first hit's answer is the
+            // immunity step's; a later one's can differ, as the hit before can change the target's
+            // types (a Mimikyu that Soak made a Water type is Ghost and Fairy again once its Disguise
+            // breaks). Only a move with one target hits it again.
+            if let (true, false, &[t], &[t2]) = (hit > 1, ignores_immunity, targets, &live[..]) {
+                if t == t2 && !self.run_immunity(t, move_type, true) {
+                    // runMoveEffects says so, unless the move has a `self` part.
+                    if mv.sheer_force || !mv.fields.iter().any(|f| f == "self") {
+                        self.fail_move(r);
+                    }
+                    hit_count -= 1;
+                    immune_break = true;
+                    break;
+                }
+            }
             let damages: PerActive<u32> = live
                 .iter()
                 .map(|&t| {
@@ -802,6 +821,11 @@ impl Battle {
         // gotAttacked: each target the move damaged counts every hit; with
         // smart targeting, each target reached counts once (a substitute's
         // too).
+        // `targetsCopy` holds no target after a hit it was immune to: neither gotAttacked nor
+        // AfterMoveSecondary reaches it, whatever the hits before did.
+        if immune_break {
+            last_damaged.clear();
+        }
         let mut shielded_too = last_damaged.clone();
         if accuracy_break {
             shielded_too.extend(
@@ -845,7 +869,7 @@ impl Battle {
             let shown: ActiveList = targets
                 .iter()
                 .copied()
-                .filter(|t| smart || accuracy_break || !last_subbed.contains(t))
+                .filter(|t| !immune_break && (smart || accuracy_break || !last_subbed.contains(t)))
                 .collect();
             self.run_after_move_secondary(r, &shown, mv);
             // EmergencyExit for targets that fell to half HP or less. With
