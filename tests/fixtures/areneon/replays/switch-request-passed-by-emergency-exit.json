@@ -1,0 +1,160 @@
+{
+ "id": "switch-request-passed-by-emergency-exit",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Golisopod is asked to switch in the residual step beside a fainted ally with one reserve left, and passes. It has had its BeforeSwitchOut then: when it leaves later, also after its ally's Volt Switch was asked, no second Update runs, which two equally fast Pokemon would show by a draw.",
+ "seed": "sodium,33333333333333333333333333333333",
+ "teams": {
+  "p1": "Golisopod|||EmergencyExit|Protect,BulkUp,Liquidation,IronDefense|Hardy|1,,,,,||||50|]Whimsicott|||Infiltrator|Memento,Protect,Tailwind,Moonblast|Hardy|32,,,,,32||||50|]Cofagrigus|||Mummy|Memento,Protect,TrickRoom,ShadowBall|Hardy|32,,,,,||||50|]Pawmot|||NaturalCure|RevivalBlessing,Protect,Charge,VoltSwitch|Hardy|32,,,,,||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Toxicroak|||Anticipation|SuperFang,Protect,BulkUp,SwordsDance|Hardy|32,,,,,1||||50|]Rotom-Heat|||Levitate|WillOWisp,Protect,NastyPlot,Thunderbolt|Hardy|32,,,,,||||50|]Milotic|||MarvelScale|Protect,Recover,Surf,Coil|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  }
+ ]
+}

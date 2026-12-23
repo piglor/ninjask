@@ -384,6 +384,27 @@ def test_octolock_lets_go_when_its_user_has_fainted_and_nobody_replaced_it(world
 
 
 @needs_showdown
+def test_octolock_lets_go_when_its_user_was_revived_in_its_slot(world):
+    """Revived by the last move of the turn, the user is not on the field in the residual step: no stat falls."""
+    recording = json.loads((REPLAYS / "octolock-user-revived-in-its-slot.json").read_text())
+    assert replay(world, "octolock-user-revived-in-its-slot") == len(recording["choices"])
+
+
+@needs_showdown
+def test_future_sight_with_neither_pokemon_on_the_field_asks_no_pokemon(world):
+    """The target was revived in its slot and the user has left: two equally fast Unaware holders draw nothing."""
+    recording = json.loads((REPLAYS / "future-sight-on-a-pokemon-revived-in-its-slot.json").read_text())
+    assert replay(world, "future-sight-on-a-pokemon-revived-in-its-slot") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_pokemon_that_passed_its_switch_request_runs_no_second_update(world):
+    """Golisopod passes, its ally's Volt Switch asks the side again, then it leaves: `skipPursuit` still holds."""
+    recording = json.loads((REPLAYS / "switch-request-passed-by-emergency-exit.json").read_text())
+    assert replay(world, "switch-request-passed-by-emergency-exit") == len(recording["choices"])
+
+
+@needs_showdown
 def test_parting_shot_into_a_suppressed_mirror_armor_keeps_its_user_in(world):
     """`!target.hasAbility('mirrorarmor')` is asked with Gastro Acid: when no stat can fall any more, the user stays."""
     recording = json.loads((REPLAYS / "parting-shot-into-suppressed-mirror-armor.json").read_text())
