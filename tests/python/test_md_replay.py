@@ -123,3 +123,21 @@ def test_a_forced_switch_answered_while_the_partners_switch_waits(world):
     """Golisopod leaves at once by Emergency Exit while the partner's switch to Heliolisk waits (Areneon #1859)."""
     recording = json.loads((REPLAYS / "waiting-switch-targeted-17975.json").read_text())
     assert replay(world, "waiting-switch-targeted-17975") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "fainted-mortal-spin-leech-seed",
+        "fainted-rapid-spin-trap",
+        "fainted-thief-sticky-hold",
+        "fainted-covet-sticky-hold",
+        "targeted-13539",
+    ],
+)
+def test_what_follows_a_hit_whose_user_a_contact_reaction_knocked_out(world, name):
+    """The Champions mod runs a move's `onAfterHit` for a user with no HP left, and `removeVolatile` does nothing to it:
+    its Leech Seed or trap stays, and Thief and Covet still ask the target for its item (the recording says which)."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])

@@ -1,0 +1,160 @@
+{
+ "id": "targeted-13539",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: targeted battle 13539 of a campaign trial on synthetic generator teams (CC0). Rough Skin and the Rocky Helmet knock out a Glimmora that used Mortal Spin while seeded.",
+ "seed": "sodium,00a9f9378a2a41664598c235e7edfb8f",
+ "teams": {
+  "p1": "Sharpedo||RockyHelmet|RoughSkin|ScaryFace,Snarl,AquaJet,GigaImpact|Bashful|,2,24,,29,11||||50|]Chesnaught||Chesnaughtite|Bulletproof|IronDefense,BodyPress,LeechSeed,SpikyShield|Careful|5,11,32,12,4,2||||50|]Araquanid||WiseGlasses|WaterBubble|Protect,Lunge,Liquidation,StickyWeb|Relaxed|21,7,16,6,15,1||||50|]Dragalge||SilkScarf|Adaptability|DracoMeteor,Protect,DragonPulse,SludgeBomb|Bold|,16,,,28,22||||50|]Kleavor||ZoomLens|Sharpness|XScissor,StoneAxe,Uturn,CloseCombat|Mild|21,31,,12,2,||||50|]Medicham||WacanBerry|PurePower|ZenHeadbutt,BulletPunch,Protect,CloseCombat|Serious|,31,,1,23,11||||50|",
+  "p2": "Glimmora||PersimBerry|ToxicDebris|MortalSpin,SludgeBomb,SpikyShield,EarthPower|Mild|,,8,29,,29||||50|]Talonflame||RawstBerry|GaleWings|BraveBird,WillOWisp,Protect,Tailwind|Relaxed|1,,5,9,27,24||||50|]Camerupt||GrassySeed|SolidRock|EarthPower,WillOWisp,HeatWave,Protect|Naive|23,,32,,11,||||50|]Chimecho||ChopleBerry|Levitate|HelpingHand,HealPulse,ThunderWave,Psychic|Jolly|2,12,31,1,20,||||50|]Emolga||LumBerry|MotorDrive|Tailwind,Thunderbolt,Protect,Encore|Lax|7,21,9,,1,28||||50|]Feraligatr||LifeOrb|SheerForce|IcePunch,Liquidation,SwordsDance,AquaJet|Hardy|25,17,10,,14,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1256"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1254"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 mega"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, pass"
+  }
+ ]
+}
