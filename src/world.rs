@@ -29,6 +29,11 @@
 //! (an extending item) gets the default length unless it already outlasted
 //! it. Anything that would have needed the log beyond the view (an exact
 //! partial-trap length, a hidden Illusion) is left at its default.
+//!
+//! A limit: Showdown settles at the start of a battle whether a Pokémon may
+//! Mega Evolve, but a world reads the item the view shows now. A Pokémon that
+//! got its own Mega Stone during the battle is therefore offered a Mega
+//! Evolution here that the real battle refuses. Its damage is not affected.
 
 use std::sync::Arc;
 
