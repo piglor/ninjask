@@ -450,8 +450,9 @@ impl Battle {
         for roll in 0..16 {
             mods.roll = roll as u32;
             mods_crit.roll = roll as u32;
-            rolls.normal[roll] = modify_damage(base, &mods);
-            rolls.crit[roll] = modify_damage(base_crit, &mods_crit);
+            // Without power (`None`) `getDamage` is 0.
+            rolls.normal[roll] = base.map_or(0, |b| modify_damage(b, &mods));
+            rolls.crit[roll] = base_crit.map_or(0, |b| modify_damage(b, &mods_crit));
         }
         (self.probe, self.log_enabled) = (saved.0, saved.1);
         self.sides[t.0].mons[t.1].ability_state = saved.2;
