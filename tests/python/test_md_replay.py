@@ -288,3 +288,18 @@ def test_a_handler_that_does_nothing_counts_in_the_length_of_the_shuffle(world, 
         for c in step["choices"]:
             battle.choose(c["player"], c["choice"])
         assert battle.take_draws() == as_tuples(step["draws"]), number
+
+
+@needs_showdown
+def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
+    """Showdown asks once, when the battle starts, whether a Pokémon can Mega Evolve (`canMegaEvo`): Delphox takes the
+    Delphoxite of a foe by Magician, and its next request offers no Mega Evolution."""
+    recording = json.loads((REPLAYS / "mega-stone-gained-in-battle.json").read_text())
+    assert replay(world, "mega-stone-gained-in-battle") == len(recording["choices"])
+
+
+@needs_showdown
+def test_psychic_terrain_stops_a_priority_that_an_ability_raised(world):
+    """A guard, no fault was found here: Prankster's Thunder Wave and Gale Wings' Brave Bird fail at grounded targets."""
+    recording = json.loads((REPLAYS / "psychic-terrain-raised-priority.json").read_text())
+    assert replay(world, "psychic-terrain-raised-priority") == len(recording["choices"])
