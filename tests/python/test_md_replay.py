@@ -299,6 +299,22 @@ def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
 
 
 @needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "rampage-blocked-after-instruct",
+        "rampage-bounced-move-blocked-by-protect",
+        "rampage-bounced-move-blocked-by-wide-guard",
+    ],
+)
+def test_a_guard_drops_a_rampage_that_began_this_turn(world, name):
+    """Every guard deletes the `lockedmove` of the user it blocks when that began or went on this turn, without the
+    confusion. The user needs a second move in the turn: Raging Fury by Instruct, or a move that Magic Bounce sends back."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
 def test_psychic_terrain_stops_a_priority_that_an_ability_raised(world):
     """A guard, no fault was found here: Prankster's Thunder Wave and Gale Wings' Brave Bird fail at grounded targets."""
     recording = json.loads((REPLAYS / "psychic-terrain-raised-priority.json").read_text())
