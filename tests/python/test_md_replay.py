@@ -169,3 +169,21 @@ def test_the_accuracy_event_runs_for_the_targets_left_after_flash_fire(world):
     two equally fast No Guard users draw their order there."""
     recording = json.loads((REPLAYS / "flash-fire-spread-equal-no-guards.json").read_text())
     assert replay(world, "flash-fire-spread-equal-no-guards") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize("name", ["immunity-order-sandstorm", "immunity-order-yawn", "immunity-order-helping-hand"])
+def test_the_immunity_event_draws_the_order_of_dig_and_magnet_rise(world, name):
+    """Both volatiles of an underground Dedenne answer the Immunity event with equal priority and Speed: sandstorm damage, a
+    status and a new volatile each ask for them, and each draws their order."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize("name", ["side-event-equal-stats", "side-event-equal-speeds"])
+def test_a_move_aimed_at_a_side_goes_by_the_current_speed(world, name):
+    """Sap Sipper and Soundproof answer a move aimed at their side in the order of their current Speed (only Magic Bounce goes
+    by the plain stat): a draw when those are equal, none when only the stats are."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
