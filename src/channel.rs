@@ -33,7 +33,7 @@ use serde_json::Value;
 
 use crate::battle::log::{LogEntry, Viewer};
 use crate::battle::{Battle, UNAVAILABLE};
-use crate::candidates::{candidates_from_request, Candidate, CandidateError};
+use crate::candidates::{candidates_from_request_and_waiting, Candidate, CandidateError};
 
 /// The lines Showdown writes around the start of a battle that the engine's
 /// log does not carry, read from the pinned Showdown by the format export
@@ -215,6 +215,9 @@ pub struct Channel {
     ended: bool,
     /// Each side's current request as the engine builds it (with `rqid`).
     requests: [Option<Value>; 2],
+    /// The team slots each side's own waiting switches took when that request was sent
+    /// ([`Battle::waiting_switch_slots`]); in no line, and read for that side's own candidates only.
+    waiting: [Vec<usize>; 2],
     /// Its candidates, once asked for.
     candidates: [Option<Vec<Candidate>>; 2],
 }
@@ -284,6 +287,7 @@ impl Channel {
             started: false,
             ended: false,
             requests: [None, None],
+            waiting: Default::default(),
             candidates: [None, None],
         };
         channel.sync(battle);
@@ -421,6 +425,7 @@ impl Channel {
 
     fn send_request(&mut self, battle: &Battle, side: usize) {
         self.candidates[side] = None;
+        self.waiting[side] = battle.waiting_switch_slots(side);
         match battle.request_json(side) {
             Some(request) => {
                 let line = format!("|request|{}", wire_request(&request));
@@ -483,7 +488,7 @@ impl Channel {
     pub fn candidates(&mut self, side: usize) -> Result<&[Candidate], CandidateError> {
         if self.candidates[side].is_none() {
             let list = match &self.requests[side] {
-                Some(request) => candidates_from_request(request)?,
+                Some(request) => candidates_from_request_and_waiting(request, &self.waiting[side])?,
                 None => Vec::new(),
             };
             self.candidates[side] = Some(list);

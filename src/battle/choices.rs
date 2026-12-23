@@ -458,7 +458,9 @@ impl Battle {
                 }
                 return;
             }
-            for i in bench() {
+            // `chooseSwitch` refuses the Pokémon of the side's own waiting switch.
+            let waiting = self.queued_switch_targets(s);
+            for i in bench().filter(|i| !waiting.contains(i)) {
                 push(SlotChoice::Switch { index: i });
             }
             return push(SlotChoice::Pass);
@@ -682,11 +684,10 @@ impl Battle {
             return rule;
         }
         // clearChoice: how many of the Pokémon that must switch can, and how
-        // many have no one to switch in for them.
+        // many have no one to switch in for them (a Pokémon the side's own
+        // waiting switch brings in is not free).
         let can_out = (0..n).filter(|&i| self.force_switch_flag(s, i)).count();
-        let can_in = (n..side.mons.len())
-            .filter(|&i| !side.mons[i].fainted)
-            .count();
+        let can_in = self.possible_switches(s);
         rule.forced_switches = can_out.min(can_in);
         rule.forced_passes = can_out - rule.forced_switches;
         for slot in 0..n {

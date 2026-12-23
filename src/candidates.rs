@@ -5,8 +5,10 @@
 //! This is a port of the enumerator Areneon's training harness uses as its
 //! reference (ADR-006, `enumerateCandidates` in `packages/showdown-bridge`),
 //! and it must give the same list in the same order for the same request.
-//! It is a pure function of the request JSON: it proposes every
-//! engine-distinct joint choice; only the engine decides which are legal.
+//! It is a pure function of the request JSON and, at a forced switch, of the
+//! side's own waiting switches ([`candidates_from_request_and_waiting`]): it
+//! proposes every engine-distinct joint choice; only the engine decides which
+//! are legal.
 //!
 //! Ported from, and tested against (`tests/fixtures/areneon/SOURCE.json`,
 //! `tests/python/test_n1_source.py`):
@@ -448,7 +450,11 @@ fn revival_candidates(flags: &[bool], team: &[Mon]) -> Result<Vec<Candidate>> {
     Ok(joint(per_slot[0], per_slot[1], |_, _| true))
 }
 
-fn force_switch_candidates(request: &Map<String, Value>, team: &[Mon]) -> Result<Vec<Candidate>> {
+fn force_switch_candidates(
+    request: &Map<String, Value>,
+    team: &[Mon],
+    waiting: &[usize],
+) -> Result<Vec<Candidate>> {
     let raw = array(request.get("forceSwitch"), "forceSwitch")?;
     let flags: Option<Vec<bool>> = raw.iter().map(Value::as_bool).collect();
     let flags = match flags {
@@ -458,7 +464,10 @@ fn force_switch_candidates(request: &Map<String, Value>, team: &[Mon]) -> Result
     if team.iter().any(|m| m.reviving) {
         return revival_candidates(&flags, team);
     }
-    let bench = bench_slots(team);
+    // `Side.clearChoice` counts the Pokémon of the side's waiting switches as
+    // chosen (`switchIns`), and `canSwitch` does not count them as free.
+    let mut bench = bench_slots(team);
+    bench.retain(|slot| !waiting.contains(slot));
     let forced = flags.iter().filter(|f| **f).count().min(bench.len());
     let pass = [SlotOption::plain("pass", false)];
     let mut switching = Vec::with_capacity(bench.len() + 1);
@@ -484,8 +493,21 @@ fn force_switch_candidates(request: &Map<String, Value>, team: &[Mon]) -> Result
 /// Every engine-distinct joint choice for the player's own request, in the
 /// order described in the module documentation. `request` is the request as
 /// the engine sends it (`Battle::request_json`); a `wait` request has no
-/// candidates.
+/// candidates. A forced switch that comes while a switch of the same side still
+/// waits needs [`candidates_from_request_and_waiting`]: the request does not
+/// say which Pokémon is taken.
 pub fn candidates_from_request(request: &Value) -> Result<Vec<Candidate>> {
+    candidates_from_request_and_waiting(request, &[])
+}
+
+/// [`candidates_from_request`], leaving out of a forced switch the team slots
+/// (from 1, as in a choice) that the side's own waiting switches bring in.
+/// The player knows them from the own earlier choice of the turn. The other
+/// side's waiting switches are hidden from the player: never pass them.
+pub fn candidates_from_request_and_waiting(
+    request: &Value,
+    waiting: &[usize],
+) -> Result<Vec<Candidate>> {
     let request = object(Some(request), "request", REQUEST_KEYS)?;
     let team = read_side(request)?;
     let is = |key: &str| request.get(key) == Some(&Value::Bool(true));
@@ -509,7 +531,7 @@ pub fn candidates_from_request(request: &Value) -> Result<Vec<Candidate>> {
         return fail("a reviving Pokémon outside a forced switch request");
     }
     if force_switch {
-        return force_switch_candidates(request, &team);
+        return force_switch_candidates(request, &team, waiting);
     }
     let active = array(request.get("active"), "active")?;
     if active.len() != ACTIVE_SLOTS {
@@ -530,7 +552,9 @@ impl crate::Battle {
     /// only waiting.
     pub fn candidates(&self, side: usize) -> Result<Vec<Candidate>> {
         match self.request_json(side) {
-            Some(request) => candidates_from_request(&request),
+            Some(request) => {
+                candidates_from_request_and_waiting(&request, &self.waiting_switch_slots(side))
+            }
             None => Ok(Vec::new()),
         }
     }
@@ -634,6 +658,33 @@ mod tests {
             .unwrap()
             .iter()
             .all(|c| !c.pending));
+    }
+
+    #[test]
+    fn a_forced_switch_leaves_out_what_the_own_waiting_switch_brings_in() {
+        let listed = |flags: [bool; 2], fainted: &[bool], waiting: &[usize]| -> Vec<String> {
+            let request = json!({"forceSwitch": flags, "side": side(fainted)});
+            candidates_from_request_and_waiting(&request, waiting)
+                .unwrap()
+                .into_iter()
+                .map(|c| c.choice)
+                .collect()
+        };
+        let four = [false; 4];
+        assert_eq!(
+            listed([false, true], &four, &[]),
+            ["pass, switch 3", "pass, switch 4"]
+        );
+        assert_eq!(listed([false, true], &four, &[4]), ["pass, switch 3"]);
+        assert_eq!(listed([true, false], &four, &[3]), ["switch 4, pass"]);
+        // Nobody is left to switch in: the slot passes.
+        let short = [false, false, true, false];
+        assert_eq!(listed([false, true], &short, &[4]), ["pass, pass"]);
+        // Two forced slots and one free Pokémon: one switches, the other passes.
+        assert_eq!(
+            listed([true, true], &four, &[4]),
+            ["switch 3, pass", "pass, switch 3"]
+        );
     }
 
     #[test]

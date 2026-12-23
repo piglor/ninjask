@@ -672,6 +672,19 @@ impl Battle {
             .collect()
     }
 
+    /// The team slots of side `s` (from 1, as in a choice) that its own waiting switches bring in, at a forced switch
+    /// it must answer; empty at any other request. The player knows them from the own choice, and only the own ones:
+    /// a list for side `s` is never built from the other side's.
+    pub(crate) fn waiting_switch_slots(&self, s: usize) -> Vec<usize> {
+        if self.request != RequestState::Switch || !self.force_switch[s].iter().any(|&f| f) {
+            return Vec::new();
+        }
+        self.queued_switch_targets(s)
+            .into_iter()
+            .map(|i| i + 1)
+            .collect()
+    }
+
     /// `possibleSwitches(side).length`: the benched Pokémon that are not fainted and not already queued to switch in.
     pub(crate) fn possible_switches(&self, s: usize) -> usize {
         let side = &self.sides[s];

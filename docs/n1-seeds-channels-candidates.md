@@ -173,6 +173,12 @@ the request JSON (`ninjask::candidates`):
   the bench in order, then `pass`; Revival Blessing as in the reference for one
   reviving slot (a fainted Pokémon of the side by position, never `pass`: the pin
   27c735b6 refuses it, Areneon #1636).
+- **A waiting switch.** When a forced switch comes in the middle of the switch phase (Emergency Exit
+  after an entry hazard) and the partner's switch still waits, the Pokémon it brings in is left out of
+  the list, and the forced switches are counted without it: `Side.clearChoice` counts it as chosen. The
+  request does not say so; the player knows it from the own choice of the turn. Only the side's own
+  waiting switches are used. In Rust, `candidates_from_request` sees the request alone and
+  `candidates_from_request_and_waiting` takes those slots too.
 - **Two reviving slots** (both Revival Blessing users answered at once) are listed where the
   reference throws `EnumerationError` (`choices.ts`): each slot names a fainted Pokémon, the same
   one twice included (Showdown records no revival in `switchIns`), and neither passes. Up to
