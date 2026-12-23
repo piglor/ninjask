@@ -116,3 +116,10 @@ def test_what_is_fixed_once_per_move_use_does_not_change_between_its_hits(world,
     screens it ignores and the substitute it bypasses, as `onModifyMove` runs once per use (the recording says which)."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_forced_switch_answered_while_the_partners_switch_waits(world):
+    """Golisopod leaves at once by Emergency Exit while the partner's switch to Heliolisk waits (Areneon #1859)."""
+    recording = json.loads((REPLAYS / "waiting-switch-targeted-17975.json").read_text())
+    assert replay(world, "waiting-switch-targeted-17975") == len(recording["choices"])
