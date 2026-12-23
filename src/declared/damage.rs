@@ -26,6 +26,8 @@ struct StepRun {
     /// The defender reached the steps that can remove it.
     at_steps: bool,
     hit: Option<ProbeHit>,
+    /// Something was drawn before the hit loop, or in the whole step of a move that never came to it.
+    steps_drew: bool,
     /// Something was drawn in the whole step, the defender's roll and crit aside (a reading run; a dealing one draws for what follows its hit).
     drew: bool,
 }
@@ -229,11 +231,13 @@ impl Prober {
                     .hit
                     .as_ref()
                     .map(|hit| (hit.drew, (!hit.drew).then_some(hit.dealt)));
-                if (read.at_steps, expected) != (dealt.at_steps, got) {
+                if (read.at_steps, read.steps_drew, expected)
+                    != (dealt.at_steps, dealt.steps_drew, got)
+                {
                     return Some(Err(format!(
-                        "roll {roll} crit {crit}: (at the steps, (drew, damage)) read {:?}, battle {:?}",
-                        (read.at_steps, expected),
-                        (dealt.at_steps, got)
+                        "roll {roll} crit {crit}: (at the steps, drew before the hit, (drew, damage)) read {:?}, battle {:?}",
+                        (read.at_steps, read.steps_drew, expected),
+                        (dealt.at_steps, dealt.steps_drew, got)
                     )));
                 }
             }
@@ -268,8 +272,10 @@ fn run_step(b: &mut Battle, move_id: MoveId, mode: ProbeMode) -> StepRun {
     let loc = b.loc_of(ATTACKER, DEFENDER);
     let _ = b.use_move(ATTACKER, move_id, Some(DEFENDER), loc, false, false);
     let run = b.probe_run.take().unwrap_or_default();
+    let drew = b.rng_draws() > 0 || b.calc_draws > 0;
     StepRun {
-        drew: b.rng_draws() > 0 || b.calc_draws > 0,
+        steps_drew: run.steps_drew.unwrap_or(drew),
+        drew,
         at_steps: run.at_steps,
         hit: run.hit,
     }

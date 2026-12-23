@@ -18,6 +18,14 @@ impl ProbeRun {
 }
 
 impl Battle {
+    /// The move has come to its hit loop: note whether anything was drawn on the way.
+    pub(super) fn probe_note_steps(&mut self) {
+        let drew = self.probe_run.is_some() && (self.rng_draws() > 0 || self.calc_draws > 0);
+        if let Some(run) = self.probe_run.as_deref_mut() {
+            run.steps_drew = Some(drew);
+        }
+    }
+
     /// Whether this run reads the hit in place of dealing it.
     pub(super) fn probe_reads_hit(&self) -> bool {
         self.probe_run

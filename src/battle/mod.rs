@@ -147,6 +147,8 @@ pub(crate) struct ProbeRun {
     pub(crate) reached: Option<ProbeReached>,
     /// The target reached the steps that can remove it (invulnerability, `TryHit`, the immunities).
     pub(crate) at_steps: bool,
+    /// Whether something was drawn before the hit loop; `None` where the move never came to it.
+    pub(crate) steps_drew: Option<bool>,
     /// The target's hit, where the move reached it.
     pub(crate) hit: Option<ProbeHit>,
     /// `Deal`: draws of the damage of the move's other targets, which a reading run does not calculate.

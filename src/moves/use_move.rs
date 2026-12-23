@@ -1649,6 +1649,7 @@ impl Battle {
             }
         }
 
+        self.probe_note_steps();
         let mut total_damage = 0;
         let mut hit = true;
         if mv.category == Category::Status || self.ally_puff_on_try_hit(r, &live, kind) {
