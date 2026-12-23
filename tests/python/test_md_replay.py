@@ -223,3 +223,19 @@ def test_what_does_nothing_still_counts(world, name):
     that volatile does not come off a user with no HP left, which then gets no hint."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "protect-broken-by-a-lost-ability",
+        "revived-leftovers-holder-in-the-residual-sort",
+        "revived-flame-orb-holder-in-the-residual-sort",
+    ],
+)
+def test_what_was_kept_and_who_is_counted(world, name):
+    """The ability that went through Protect is named at every hit, also after a hit took it from the user; the item of a
+    Pokémon revived in its slot counts in the residual sort before that Pokémon is back in."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
