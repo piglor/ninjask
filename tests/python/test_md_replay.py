@@ -323,6 +323,23 @@ def test_a_guard_drops_a_rampage_that_began_this_turn(world, name):
 
 
 @needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "magic-bounce-after-sap-sipper",
+        "magic-bounce-after-overcoat",
+        "magic-bounce-before-good-as-gold",
+        "quick-guard-before-wide-guard",
+    ],
+)
+def test_the_try_hit_handlers_of_a_spread_move_run_in_showdowns_order(world, name):
+    """One event for all targets: by priority, then by the target's place, then in the order the handlers were added. The
+    Good as Gold battle guards the priority; the others found a handler out of its place."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
 def test_parting_shot_into_a_suppressed_mirror_armor_keeps_its_user_in(world):
     """`!target.hasAbility('mirrorarmor')` is asked with Gastro Acid: when no stat can fall any more, the user stays."""
     recording = json.loads((REPLAYS / "parting-shot-into-suppressed-mirror-armor.json").read_text())
