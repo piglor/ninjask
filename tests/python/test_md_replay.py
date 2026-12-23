@@ -434,6 +434,14 @@ def test_tailwind_does_not_reach_a_pokemon_revived_in_its_slot(world):
 
 
 @needs_showdown
+@pytest.mark.parametrize("name", ["raging-fury-locked-before-the-recharge", "raging-fury-locked-before-dig"])
+def test_of_two_locks_the_older_one_decides(world, name):
+    """Instruct starts Infernape's rampage, then it makes its own move: the next request offers Raging Fury."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
 def test_parting_shot_into_a_suppressed_mirror_armor_keeps_its_user_in(world):
     """`!target.hasAbility('mirrorarmor')` is asked with Gastro Acid: when no stat can fall any more, the user stays."""
     recording = json.loads((REPLAYS / "parting-shot-into-suppressed-mirror-armor.json").read_text())

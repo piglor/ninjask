@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Of two locks, the older one decides the next move** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Instruct can start a Pokémon's rampage (Raging Fury) before its own move of the turn, Hyper Beam or Dig. Showdown asks the volatile that was added first, so the next request offers Raging Fury, and it is used. The engine asked for the recharge and the two-turn move first. Tests: two scripted battles in `tests/python/test_md_replay.py`.
+
 - **A user knocked out by the target's reaction uses neither Magician nor Shell Bell** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Rocky Helmet or Rough Skin can knock the user out in the hit loop; it is off the field when AfterMoveSecondarySelf runs. The engine printed a Sticky Hold line for its Magician, and drew the order of Ripen and Liquid Ooze for its Shell Bell. Tests: two scripted battles in `tests/python/test_md_replay.py`.
 
 - **Tailwind does not reach a Pokémon revived in its slot** (Areneon #1598, found by reading, Showdown `a2eddd7d`). It is not on the field until the next switch, so it has its plain Speed there. The engine doubled it, and two Future Sights landing in the same turn could change places. Test: a scripted battle in `tests/python/test_md_replay.py`.
