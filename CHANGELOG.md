@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Magic Bounce takes its place among the other abilities of priority 1** (Areneon #1598, found by reading, Showdown `a2eddd7d`). Magic Bounce, Sap Sipper and Overcoat go by the target's place. The engine sent the move back before it asked any other ability, so a Cotton Spore was bounced before the Sap Sipper or Overcoat of the Pokémon to the left had stopped it. Tests: three scripted battles in `tests/python/test_md_replay.py`.
+
+- **Of Quick Guard and Wide Guard, the one used first answers** (Areneon #1598, found by reading, Showdown `a2eddd7d`). A spread move with raised priority meets both; the engine always named Wide Guard. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
 - **Parting Shot into a suppressed Mirror Armor keeps its user in** (Areneon #1598, found by reading, Showdown `a2eddd7d`). With Attack and Special Attack at -6 no stat falls; only a Mirror Armor in force still lets the user switch. The engine asked the ability without Gastro Acid. Test: a scripted battle in `tests/python/test_md_replay.py`.
 
 - **A Wish into a slot whose Wish never comes prints its hint** (Areneon #1598, found by reading, Showdown `a2eddd7d`). The Wish of turn 256 is stuck; Showdown says so at every later one. Test: a scripted battle in `tests/python/test_md_replay.py`.

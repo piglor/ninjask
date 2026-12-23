@@ -125,23 +125,18 @@ impl Battle {
             _ => self.move_target_type(src, mv),
         };
         let spread_move = matches!(target_type, Target::AllAdjacent | Target::AllAdjacentFoes);
-        if conds.wide_guard > 0
-            && spread_move
-            && protectable
-            && !self.move_bypasses_protect(src, t, mv)
-        {
-            log_line!(self, "|-activate|{ti}|move: Wide Guard");
-            self.guard_ends_new_rampage(src);
-            return TryHit::Blocked;
-        }
-        if conds.quick_guard > 0
-            && self.try_hit_priority(src, mv) > 0
-            && protectable
-            && !self.move_bypasses_protect(src, t, mv)
-        {
-            log_line!(self, "|-activate|{ti}|move: Quick Guard");
-            self.guard_ends_new_rampage(src);
-            return TryHit::Blocked;
+        // Both guards have the same priority: the one set up first answers.
+        for c in conds.in_order() {
+            let stops = match c {
+                SideCond::WideGuard => spread_move,
+                SideCond::QuickGuard => self.try_hit_priority(src, mv) > 0,
+                _ => false,
+            };
+            if stops && protectable && !self.move_bypasses_protect(src, t, mv) {
+                log_line!(self, "|-activate|{ti}|move: {}", c.log_name());
+                self.guard_ends_new_rampage(src);
+                return TryHit::Blocked;
+            }
         }
         // Psychic Terrain's onTryHit: `target.isSemiInvulnerable() || target.isAlly(source)` returns
         // before the grounded test, so a target in the air of Fly or under Dig is not protected.

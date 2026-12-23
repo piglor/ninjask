@@ -1432,25 +1432,6 @@ impl Battle {
             live = next;
         }
         smart = self.smart_target;
-        // Magic Bounce (TryHit priority 1): the holder uses a reflectable
-        // move back on the user, and the move stops there.
-        if !bounced && mv.has(MoveFlag::Reflectable) {
-            let mut next = ActiveList::new();
-            for &t in &live {
-                if t != r
-                    && self.has_ability(t, crate::kinds::AbilityKind::MagicBounce)
-                    && !self.semi_invulnerable(t)
-                {
-                    self.bounce_move(r, t, move_id);
-                    failed = true;
-                } else {
-                    next.push(t);
-                }
-            }
-            live = next;
-            // Later attributes go to the line written last (Showdown `attrLastMove`).
-            line = self.last_move_line.unwrap_or(line);
-        }
         // The abilities' TryHit handlers run as one `runEvent('TryHit', targets, ...)`, sorted by
         // `compareLeftToRightOrder`: priority first (Sap Sipper and Magic Bounce set 1; Telepathy,
         // Dry Skin and the rest 0), the target's place in the list only
@@ -1469,6 +1450,21 @@ impl Battle {
         let mut stopped = 0u32;
         for &(i, _) in order.iter() {
             let t = live[i];
+            // Magic Bounce: the holder uses a reflectable move back on the user, and the move
+            // stops there.
+            if t != r
+                && !bounced
+                && mv.has(MoveFlag::Reflectable)
+                && self.has_ability(t, crate::kinds::AbilityKind::MagicBounce)
+                && !self.semi_invulnerable(t)
+            {
+                self.bounce_move(r, t, move_id);
+                failed = true;
+                stopped |= 1 << i;
+                // Later attributes go to the line written last (Showdown `attrLastMove`).
+                line = self.last_move_line.unwrap_or(line);
+                continue;
+            }
             if t != r && self.ability_try_hit(r, t, mv, move_type) {
                 failed = true;
                 stopped |= 1 << i;
