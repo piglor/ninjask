@@ -85,6 +85,9 @@ impl Battle {
         self.active_move.tracks_target = false;
         self.active_move.round_doubled = false;
         self.active_move.pbond = false;
+        self.active_move.priority = None;
+        self.active_move.target_type = None;
+        self.active_move.sheer_force = false;
         self.smart_target = false;
         self.active_move.used_type = Some((id, move_type));
         // The condition asks the user for Infiltrator when the hit lands.
