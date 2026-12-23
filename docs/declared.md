@@ -23,7 +23,8 @@ abstention the caller routes to Showdown.
    (`Battle::start_without_preview`), on Showdown's scenario seed (`sodium,0…0`), so an unset gender is drawn as it is there.
    Started scenarios are kept per set pair and cloned (about 7 µs).
 3. **Declared state**, absolute, through the engine's own setters: Mega Evolution (`run_mega_evo`, with its ability's start effects),
-   HP, the major status (the `SetStatus` event and `AfterSetStatus`, type immunities ignored: an observed fact), the five stat
+   the ability in force when a damage query declares one (`ability`, `noability` for a suppressed one: written, so nothing it does on
+   entering happens), HP, the major status (the `SetStatus` event and `AfterSetStatus`, type immunities ignored: an observed fact), the five stat
    stages, then the field (weather, terrain, Trick Room, the four side conditions: `set_weather`, `set_terrain`,
    `add_side_condition`, so a forme change a weather starts happens as in play), then the stages and items written again (a Mega's
    ability can lower a stage or consume an item; the item is put back silently).

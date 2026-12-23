@@ -1,0 +1,62 @@
+//! A move that is stopped before the damage loop, against the pinned probe, on the Regulation M-D export.
+//!
+//! Two answers of the layer differed from the probe's (Areneon #1598): Mega Kangaskhan's Fake Out in Psychic Terrain (the terrain stops the
+//! move, so Parental Bond's second hit is never seen and the move deals 0), and a crash move that fails while its user holds a Focus Band
+//! (the crash damage asks the band, which draws, so the probe answers `random_effect`).
+//!
+//! `tests/fixtures/declared/cases_blocked_moves.jsonl` holds each case with its controls in the layer's own form and the answer the pinned
+//! probe gave it, recorded from Areneon's mechanics probe, not written by hand. Needs the format export (`common`); skipped without it.
+
+mod common;
+
+use std::sync::Arc;
+
+use ninjask::declared::{Prober, Query, SetSpec};
+use ninjask::Dex;
+use serde_json::Value;
+
+#[test]
+fn a_stopped_move_is_answered_as_the_probe_answers_it() {
+    let Some(json) = common::format_export("gen9championsvgc2026regmd") else {
+        assert!(
+            std::env::var_os("NINJASK_REQUIRE_EXPORT").is_none(),
+            "NINJASK_REQUIRE_EXPORT is set but there is no format export"
+        );
+        return;
+    };
+    let mut p = Prober::new(Arc::new(
+        Dex::from_json(&json).expect("the format export loads"),
+    ));
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/declared/cases_blocked_moves.jsonl"
+    );
+    let text = std::fs::read_to_string(path).expect("the case file");
+    let mut wrong: Vec<String> = Vec::new();
+    let mut cases = 0;
+    for line in text.lines() {
+        let case: Value = serde_json::from_str(line).expect("a case is JSON");
+        let id = case["id"].as_str().unwrap();
+        let sets: Vec<SetSpec> = serde_json::from_value(case["sets"].clone()).expect("the sets");
+        let query: Query = serde_json::from_value(case["query"].clone()).expect("the query");
+        for (i, set) in sets.iter().enumerate() {
+            p.register_set(i as u32, set)
+                .unwrap_or_else(|e| panic!("{id}: {e}"));
+        }
+        let got = serde_json::to_value(p.answer(&query)).unwrap();
+        // The knock-out counts need the blockers of Areneon's config, which this test does not declare.
+        let told = |v: &Value| {
+            let mut v = v.clone();
+            if let Some(answer) = v.get_mut("answer").and_then(Value::as_object_mut) {
+                answer.remove("ko");
+            }
+            v
+        };
+        if told(&got) != told(&case["expected"]) {
+            wrong.push(format!("{id}: native={got} probe={}", case["expected"]));
+        }
+        cases += 1;
+    }
+    assert_eq!(cases, 13, "the fixture changed size");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
