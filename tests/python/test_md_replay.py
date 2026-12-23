@@ -248,10 +248,11 @@ def test_what_was_kept_and_who_is_counted(world, name):
         "baneful-bunker-infiltrator-safeguard",
         "grassy-glide-protean-quick-guard",
         "sparkling-aria-receiver-sheer-force",
+        "expanding-force-protean-wide-guard",
     ],
 )
 def test_the_move_in_use_keeps_what_it_started_with(world, name):
-    """Showdown marks the move in use (`infiltrates`, `priority`, `hasSheerForce`) and reads the mark later: a user whose
+    """Showdown marks the move in use (`infiltrates`, `priority`, `target`, `hasSheerForce`) and reads the mark later: a user whose
     ability or type changed meanwhile does not change it, and another move's status has no mark (the recording says which)."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])

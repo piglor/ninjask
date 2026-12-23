@@ -1,0 +1,116 @@
+{
+ "id": "expanding-force-protean-wide-guard",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Mega Clefable is Flying when Expanding Force's target is fixed in Psychic Terrain; Protean grounds it before the hit, and Wide Guard does not stop the move, which strikes one.",
+ "seed": "sodium,04040404040404040404040404040404",
+ "teams": {
+  "p1": "Clefable||Clefablite|MagicGuard|Copycat,SkillSwap,Protect,CalmMind|Hardy|32,,,,,2||||50|]Kecleon|||Protean|SkillSwap,Protect,ThunderWave,Rest|Hardy|32,,,,,2||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|",
+  "p2": "Pelipper|||KeenEye|WideGuard,Protect,Tailwind,Roost|Hardy|32,,,,,2||||50|]Indeedee|||PsychicSurge|Protect,CalmMind,ExpandingForce,Psychic|Hardy|32,,,,,2||||50|]Blastoise|||Torrent|Protect,Surf,AquaJet,Yawn|Hardy|32,,,,,2||||50|]Venusaur|||Overgrow|Protect,SludgeBomb,Synthesis,Growth|Hardy|32,,,,,2||||50|]Snorlax|||ThickFat|Protect,Rest|Hardy|32,,,,,2||||50|]Garganacl|||PurifyingSalt|Protect,Recover|Hardy|32,,,,,2||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2 mega, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  }
+ ]
+}
