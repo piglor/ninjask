@@ -446,7 +446,9 @@ impl Battle {
             crit = false;
         }
         self.note_hit_crit(tgt, crit);
-        let base = self.damage_base(src, tgt, mv, kind, move_type, type_changed, crit);
+        let Some(base) = self.damage_base(src, tgt, mv, kind, move_type, type_changed, crit) else {
+            return 0;
+        };
         let roll = self.rng.random_damage(16);
         let mods = self.damage_mods(src, tgt, mv, kind, move_type, crit, spread, roll);
         self.note_hit_type_mod(tgt, mods.type_mod);
@@ -461,7 +463,9 @@ impl Battle {
 
     /// `getDamage` up to the random roll: the base power after its
     /// callbacks and the `BasePower` event, the attack and defense after
-    /// boosts and modifiers, and the base damage.
+    /// boosts and modifiers, and the base damage. `None` when the
+    /// `BasePower` event leaves no power: `getDamage` returns 0 there, with
+    /// no later draw, message or handler.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn damage_base(
         &mut self,
@@ -472,12 +476,14 @@ impl Battle {
         move_type: TypeId,
         type_changed: bool,
         crit: bool,
-    ) -> u32 {
+    ) -> Option<u32> {
         let bp = self.base_power_callback(src, tgt, mv, kind).max(1);
         let bp = self
             .run_base_power(src, tgt, mv, kind, move_type, type_changed, bp)
-            .apply(bp)
-            .max(1);
+            .apply(bp);
+        if bp == 0 {
+            return None;
+        }
 
         let physical = mv.category == Category::Physical;
         // Body Press attacks with Def, Psyshock hits Def, Foul Play uses the target's Atk.
@@ -541,7 +547,7 @@ impl Battle {
             def_boost,
         );
         let defense = self.modify_defense(tgt, def_stat, defense);
-        base_damage(level, bp, attack, defense)
+        Some(base_damage(level, bp, attack, defense))
     }
 
     /// `getDamage` after the random roll: the type effectiveness (and its
@@ -625,7 +631,7 @@ impl Battle {
     /// `spreadDamage` for damage from a move (including confusion self-hits):
     /// the `Damage` event (Sturdy, then Focus Sash and Focus Band) can lower it first.
     pub(crate) fn apply_move_damage(&mut self, t: MonRef, amount: u32, from: &str) -> u32 {
-        if self.mon(t).hp == 0 || amount == 0 || self.mon(t).revived {
+        if self.mon(t).hp == 0 || self.mon(t).revived {
             return 0;
         }
         self.damage_event_sort(t);
@@ -642,27 +648,26 @@ impl Battle {
         }
         // Endure (-10): the Pokémon holds on at 1 HP.
         let hp = self.mon(t).hp as u32;
-        let amount = amount.max(1);
-        let amount = if self.mon(t).vol.endure && amount >= hp {
+        // A handler that returns 0 (Endure at 1 HP) ends the event. A hit of
+        // 0 (a move left without power) goes through every handler.
+        let mut stopped = false;
+        let mut amount = amount;
+        if self.mon(t).vol.endure && amount >= hp {
             let ti = self.ident(t);
             log_line!(self, "|-activate|{ti}|move: Endure");
-            hp - 1
-        } else {
-            amount
-        };
-        // A handler that returns 0 (Endure at 1 HP) ends the event.
-        let amount = if amount == 0 {
-            0
-        } else {
-            self.ability_damage_event(t, amount)
-        };
-        let amount = if amount == 0 {
-            0
-        } else {
-            self.item_damage_event(t, amount)
-        };
+            amount = hp - 1;
+            stopped = amount == 0;
+        }
+        if !stopped {
+            let left = self.ability_damage_event(t, amount);
+            stopped = left == 0 && amount > 0;
+            amount = left;
+        }
+        if !stopped {
+            amount = self.item_damage_event(t, amount);
+        }
         if amount == 0 {
-            // Focus Band at 1 HP: no HP lost, but the damage line still shows.
+            // Focus Band at 1 HP, or a hit of 0: no HP lost, but the damage line still shows.
             let ident = self.ident(t);
             self.add_health(format_args!("|-damage|{ident}"), t, from);
             return 0;

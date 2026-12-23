@@ -356,6 +356,15 @@ def test_a_spread_move_that_was_sent_back_goes_on_to_its_other_target(world, nam
 
 
 @needs_showdown
+@pytest.mark.parametrize("name", ["no-power-left-hits-for-0", "no-power-left-focus-band", "no-power-left-substitute"])
+def test_a_move_without_power_left_hits_for_0(world, name):
+    """`getDamage` returns 0 when the BasePower event leaves no power (Dragon Energy at 1 HP, halved by Misty Terrain): no roll and
+    no HP lost, but the hit still runs the Damage event, shows its damage line and reaches a substitute."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
 @pytest.mark.parametrize(
     "name", ["aftermath-damp-tie", "aftermath-magic-guard-before-damp", "aftermath-damp-before-magic-guard"]
 )
