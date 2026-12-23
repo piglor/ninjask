@@ -340,6 +340,17 @@ def test_the_try_hit_handlers_of_a_spread_move_run_in_showdowns_order(world, nam
 
 
 @needs_showdown
+@pytest.mark.parametrize(
+    "name", ["aftermath-damp-tie", "aftermath-magic-guard-before-damp", "aftermath-damp-before-magic-guard"]
+)
+def test_damp_stops_aftermath_in_the_damage_event(world, name):
+    """The event sorts its handlers before Damp stops the damage: two equally fast Damp holders draw, and an attacker with
+    Magic Guard that is faster than the Damp holder still names Aftermath (a slower one does not: a guard)."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
 def test_parting_shot_into_a_suppressed_mirror_armor_keeps_its_user_in(world):
     """`!target.hasAbility('mirrorarmor')` is asked with Gastro Acid: when no stat can fall any more, the user stays."""
     recording = json.loads((REPLAYS / "parting-shot-into-suppressed-mirror-armor.json").read_text())
