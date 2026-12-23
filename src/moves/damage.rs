@@ -230,17 +230,14 @@ impl Battle {
         }
     }
 
-    /// The move's base power after `basePowerCallback` and `onModifyMove`
-    /// (Weather Ball, Terrain Pulse, weight and HP based moves...).
+    /// The move's base power after `basePowerCallback` (weight and HP based
+    /// moves...), asked at every hit. What `onModifyMove` changed is in the
+    /// move already ([`Battle::fixed_on_modify_move`]).
     fn base_power_callback(&self, src: MonRef, tgt: MonRef, mv: &Move, kind: MoveKind) -> u32 {
         let bp = mv.base_power as u32;
         let weight = |r: MonRef| self.get_weight(r);
         let speed = |r: MonRef| self.get_stat(r, Stat::Spe, true, true);
         match kind {
-            MoveKind::WeatherBall if self.move_weather().is_some() => bp * 2,
-            MoveKind::TerrainPulse if self.field.terrain.is_some() && self.is_grounded(src) => {
-                bp * 2
-            }
             MoveKind::WeightPower => match weight(tgt) {
                 w if w >= 2000 => 120,
                 w if w >= 1000 => 100,

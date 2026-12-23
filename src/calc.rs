@@ -317,6 +317,9 @@ impl Battle {
         if let Some(m) = self.sheer_force_on_modify_move(r, &mv) {
             mv = Cow::Owned(m);
         }
+        if let Some(m) = self.fixed_on_modify_move(r, &mv, kind) {
+            mv = Cow::Owned(m);
+        }
         // Fling's `onPrepareHit` (after `ModifyMove`) takes its power from
         // the held item; only the power, as the rest changes the state.
         if kind == MoveKind::Fling {

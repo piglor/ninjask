@@ -412,14 +412,12 @@ impl Battle {
     /// self boosts.
     /// Returns the targets the move did something to.
     /// Whether a substitute takes this move's hit on `t`: not the user's
-    /// own, and not a `bypasssub` move or an Infiltrator's.
+    /// own, and not a `bypasssub` move (also Champions Stalwart's) or an Infiltrator's.
     pub(crate) fn hits_substitute(&self, src: MonRef, t: MonRef, mv: &Move) -> bool {
         t != src
             && self.mon(t).vol.substitute_halves > 0
             && !mv.has(MoveFlag::BypassSub)
-            // An ability whose `onModifyMove` sets `flags.bypasssub` (Champions Stalwart; not Reg M-B's).
-            && !self.ability_sets_move_flag(src, "bypasssub")
-            && !self.infiltrates(src)
+            && !mv.infiltrates
             && !self.ally_puff_on_try_hit(src, &[t], self.dex.move_kind[mv.idx as usize])
     }
 

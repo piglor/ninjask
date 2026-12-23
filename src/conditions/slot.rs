@@ -87,6 +87,17 @@ impl Battle {
         self.active_move.pbond = false;
         self.smart_target = false;
         self.active_move.used_type = Some((id, move_type));
+        // The condition asks the user for Infiltrator when the hit lands.
+        let infiltrating;
+        let mv = if self.infiltrates(src) {
+            infiltrating = Move {
+                infiltrates: true,
+                ..mv.clone()
+            };
+            &infiltrating
+        } else {
+            mv
+        };
         self.future_move_hit(src, t, mv, id, move_type);
         if !on_field {
             self.mon_mut(src).revived = was_revived;

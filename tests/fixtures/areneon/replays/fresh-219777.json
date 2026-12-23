@@ -1,0 +1,404 @@
+{
+ "id": "fresh-219777",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: battle 219777 of an admission campaign on synthetic generator teams (CC0). Seed Sower starts Grassy Terrain between the two hits of a Mega Kangaskhan's Terrain Pulse on turn 8.",
+ "seed": "sodium,27437a0cdb823507e28f0797715424b0",
+ "teams": {
+  "p1": "Kangaskhan||Kangaskhanite|EarlyBird|Fling,Rest,TerrainPulse,Sandstorm|Careful|,20,1,13,32,|F|||50|]Raichu||ColburBerry|LightningRod|IronTail,Tickle,Round,ZapCannon|Gentle|28,1,,9,28,||||50|]Rillaboom||Magnet|Overgrow|FakeOut,EnergyBall,Taunt,HyperBeam|Bashful|25,8,,32,1,||||50|]Sandaconda||CobaBerry|SandVeil|Belch,MudShot,BodySlam,Endure|Hardy|3,13,5,32,8,5||||50|]Scrafty||MysticWater|Moxie|ThunderPunch,Detect,GigaImpact,DragonClaw|Naive|,,1,30,28,7||||50|]Sinistcha|SinistchaMasterpiece|LifeOrb|Hospitality|ShadowBall,GrassyTerrain,StrengthSap,MatchaGotcha|Relaxed|7,,,32,2,25|N|||50|",
+  "p2": "Arboliva||SmoothRock|SeedSower|Protect,EnergyBall,HyperVoice,StrengthSap|Relaxed|2,2,,30,9,23||||50|]Garbodor||OranBerry|Aftermath|GunkShot,Haze,ToxicSpikes,StompingTantrum|Adamant|,32,14,,20,||||50|]Grapploct||WeaknessPolicy|Technician|MachPunch,Protect,Payback,StormThrow|Timid|19,2,14,28,3,||||50|]Perrserker||TwistedSpoon|ToughClaws|FakeOut,Protect,Uturn,KnockOff|Mild|32,32,2,,,||||50|]Simisear||Leek|Blaze|HeatWave,NastyPlot,GrassKnot,Protect|Rash|5,26,1,13,,21||||50|]Toucannon||TangaBerry|SkillLink|BulletSeed,BeakBlast,Protect,KnockOff|Lonely|,11,,17,31,7||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1623"
+  },
+  {
+   "player": "p2",
+   "choice": "team 3215"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1 mega, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 2 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 2 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 2 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 2 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  }
+ ]
+}
