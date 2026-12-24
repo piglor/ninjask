@@ -184,7 +184,7 @@ impl Prober {
     }
 
     /// Compare a damage query's answer with the battle: every roll, without and with a crit, played through the same move step on the same
-    /// declared state. Left out, as the reference leaves them out of its hit loop: a move's own `onTryHit` (Brick Break) and gems.
+    /// declared state. A query without `hit_steps` leaves the two steps of the hit loop before the damage out of that play too.
     /// `None` for a query with nothing to compare (another kind, a refused or a multi-hit move).
     pub fn check(&mut self, query: &Query) -> Option<Result<(), String>> {
         match query {
@@ -193,7 +193,8 @@ impl Prober {
                 defender,
                 move_id,
                 state,
-            } => self.check_damage(attacker, defender, move_id, state),
+                hit_steps,
+            } => self.check_damage(attacker, defender, move_id, state, *hit_steps),
             _ => None,
         }
     }
@@ -214,7 +215,8 @@ impl Prober {
                 defender,
                 move_id,
                 state,
-            } => self.damage(attacker, defender, move_id, state),
+                hit_steps,
+            } => self.damage(attacker, defender, move_id, state, *hit_steps),
             Query::SpeedOrder {
                 sides,
                 actions,

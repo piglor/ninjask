@@ -9,10 +9,11 @@ use ninjask::declared::{Prober, Query, SetSpec};
 use ninjask::Dex;
 use serde_json::Value;
 
-const FILES: [&str; 5] = [
+const FILES: [&str; 6] = [
     "cases_blocked_moves.jsonl",
     "cases_declared_ability.jsonl",
     "cases_expanding_force.jsonl",
+    "cases_hit_steps.jsonl",
     "cases_move_start.jsonl",
     "cases_shared_step.jsonl",
 ];

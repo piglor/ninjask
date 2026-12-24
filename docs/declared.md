@@ -31,8 +31,10 @@ abstention the caller routes to Showdown.
 4. **The move step.** The reference runs the engine's whole move step with only the accuracy step and the damage loop replaced. The layer
    does the same with the battle's own `Battle::use_move` (`probe_run`): every step before the hit (the move's changes to its user,
    `TryMove`, self-destruct, `onTry`, `onPrepareHit`, `TryHit`, the immunities) and after it (crash damage, Magician) is the code a
-   battle plays. In place of the hit loop the defender's damage is read for each roll, without and with a crit
-   (`Battle::damage_phases`, which `getDamage` also calls). Any draw is the reference's `random_effect`.
+   battle plays. The hit loop runs up to its damage, which is read for each roll, without and with a crit
+   (`Battle::damage_phases`, which `getDamage` also calls), and ends there. The two steps the loop runs before its damage are the move's
+   own `onTryHit` (Brick Break, Psychic Fangs and Raging Bull end the screens) and `TryPrimaryHit` (a gem's boost). They run for a query
+   with `"hit_steps": true`; without it they are left out and the damage is that of the declared state as it stands. Any draw is the reference's `random_effect`.
    Two things stay beside the battle's path: a target that `ModifyMove` changes (Expanding Force in Psychic Terrain) is asked before the
    step, because the reference's random source gives that draw no Pokémon; and Power Herb's instant charge is an abstention.
 5. **Classification.** `computed`, `unsupported` (`query_kind` for a status, multi-hit, fixed-damage or OHKO move or a move that stops
@@ -64,9 +66,8 @@ only on a deliberate Showdown pin bump (`docs/repin.md`): the file names no pin 
 
 `Prober::check` compares the layer with the engine itself, without the reference: from one declared state it plays the move step with each
 roll and crit forced and compares the damage dealt, whether the defender was reached, and whether anything was drawn.
-Two steps of the hit loop that the reference replaces are left out of that play, so the check cannot speak for them, and an answer differs
-from a battle there: a move's own `onTryHit` (Brick Break, Psychic Fangs and Raging Bull end the screens before their damage; the answer
-still has the screens) and a gem's boost.
+A query without `hit_steps` leaves the hit loop's two steps before the damage out of that play as well, so for it the check cannot speak for
+them: its answer differs from a battle where a move ends the screens or a gem is used.
 `tests/declared_check.rs` runs it over the damage queries of the case files.
 
 ## The `queue_read` note of a `move_outcome` answer

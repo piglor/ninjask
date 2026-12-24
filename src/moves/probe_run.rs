@@ -1,5 +1,5 @@
 //! The move step as the declared-state layer runs it: [`Battle::use_move`] itself, leaving its path only where the reference probe replaces
-//! a step of Showdown's (the accuracy step, and for a reading of the damage the hit loop).
+//! a step of Showdown's (the accuracy step, and for a reading of the damage the hit loop's damage step).
 
 use crate::battle::{Battle, MonRef, ProbeHit, ProbeMode, ProbeRun};
 use crate::calc::{CritRule, HitRolls};
@@ -33,7 +33,8 @@ impl Battle {
             .is_some_and(|run| matches!(run.mode, ProbeMode::Read(_)))
     }
 
-    /// The hit loop of a reading run: the damage of every roll, without and with a crit, if the target is still among `live`. Nothing is dealt.
+    /// The damage step of a reading run's hit loop, which ends there: the damage of every roll, without and with a crit, if the target is
+    /// still among `live`. Nothing is dealt.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn probe_read_hit(
         &mut self,
@@ -45,13 +46,11 @@ impl Battle {
         type_changed: bool,
         spread: bool,
     ) {
-        self.active_move.hit_targets = Some(live.iter().copied().collect());
         let target = self.probe_run.as_deref().and_then(ProbeRun::target);
         let Some(t) = target.filter(|t| live.contains(t)) else {
             return;
         };
         self.active_move.active_target = Some(t);
-        self.move_hit = 1;
         let (_, rolls) = self.hit_rolls(r, t, mv, kind, move_type, type_changed, spread);
         // Fickle Beam's power is drawn in `getDamage`; the reading takes the usual one.
         if kind == MoveKind::FickleBeam {
