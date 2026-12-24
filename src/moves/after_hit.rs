@@ -577,7 +577,7 @@ impl Battle {
     /// its user faint (`faint(pokemon, pokemon, move)`) before it hits,
     /// whether or not anything is left to hit.
     pub(crate) fn self_destruct(&mut self, r: MonRef, kind: MoveKind) {
-        if !matches!(kind, MoveKind::Explode | MoveKind::MistyExplosion) {
+        if !kind.self_destructs() {
             return;
         }
         let m = self.mon(r);

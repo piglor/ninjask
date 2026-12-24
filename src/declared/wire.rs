@@ -23,6 +23,11 @@ pub enum Request {
     Batch {
         queries: Vec<Query>,
     },
+    /// Compare each damage query's answer with the battle's own hits ([`Prober::check`]): `null` where there is nothing to compare, an
+    /// empty string where they are equal, else the difference.
+    Check {
+        queries: Vec<Query>,
+    },
     Counts,
 }
 
@@ -71,6 +76,12 @@ pub fn serve(prober: &mut Prober, frame: &[u8]) -> Vec<u8> {
                     }
                     value
                 })
+                .collect(),
+        },
+        Ok(Request::Check { queries }) => Response::Results {
+            results: queries
+                .iter()
+                .map(|q| serde_json::json!(prober.check(q).map(|r| r.err().unwrap_or_default())))
                 .collect(),
         },
         Ok(Request::Counts) => {

@@ -1,12 +1,9 @@
 //! The `damage` query: two 16-roll vectors, the crit rule, the defender's HP and the KO counts.
 
-use crate::battle::{Battle, MonRef};
+use crate::battle::{Battle, MonRef, ProbeHit, ProbeMode, ProbeRun};
 use crate::calc::CritRule;
 use crate::dex::types::*;
-use crate::kinds::{AbilityKind, ItemKind, MoveKind};
-use crate::state::Terrain;
 
-use super::classify::Pre;
 use super::outcome::{Abstain, Answer, CritChance, Ko, Outcome, Reason};
 use super::scenario::{
     declare_ability, declare_field, declare_hp, declare_status, evolve, restore_stages_and_item,
@@ -17,6 +14,47 @@ use super::Prober;
 
 const ATTACKER: MonRef = (0, 0);
 const DEFENDER: MonRef = (1, 0);
+
+/// What the declared state gives the damage step: a battle ready for the move, or an answer the query already has.
+enum Declared {
+    Ready(Box<Battle>, MoveId),
+    Answered(Outcome),
+}
+
+/// What one run of the move step gave.
+struct StepRun {
+    /// The defender reached the steps that can remove it.
+    at_steps: bool,
+    hit: Option<ProbeHit>,
+    /// Something was drawn before the hit loop, or in the whole step of a move that never came to it.
+    steps_drew: bool,
+    /// Something was drawn in the whole step, the defender's roll and crit aside (a reading run; a dealing one draws for what follows its hit).
+    drew: bool,
+}
+
+fn unsupported(reason: Reason) -> Outcome {
+    Outcome::Unsupported {
+        reason,
+        position: None,
+    }
+}
+
+/// The two vectors and the crit rule of a hit, as an answer states them: a crit the target prevents is the hit without one.
+fn vectors(hit: &ProbeHit) -> ([u32; 16], [u32; 16], CritChance) {
+    let rolls = hit.rolls;
+    match hit.crit_rule {
+        CritRule::Never => (rolls.normal, rolls.normal, CritChance::Never),
+        CritRule::Always => (rolls.normal, rolls.crit, CritChance::Always),
+        CritRule::Chance(numerator, denominator) => (
+            rolls.normal,
+            rolls.crit,
+            CritChance::Chance {
+                numerator,
+                denominator,
+            },
+        ),
+    }
+}
 
 impl Prober {
     pub(super) fn damage(
@@ -39,6 +77,68 @@ impl Prober {
         mv: &str,
         state: &FieldState,
     ) -> Result<Outcome, Abstain> {
+        let (mut b, move_id) = match self.declared(a, d, mv, state)? {
+            Declared::Ready(b, move_id) => (b, move_id),
+            Declared::Answered(outcome) => return Ok(outcome),
+        };
+        // The defender as the declaration left it, before the move.
+        let (hp, max) = {
+            let m = b.mon(DEFENDER);
+            (m.hp as u32, m.maxhp as u32)
+        };
+        let blocked_ko = {
+            let m = b.mon(DEFENDER);
+            let item = m.item.map(|i| self.dex.item(i).id.as_str()).unwrap_or("");
+            self.blockers.items.contains(item)
+                || self
+                    .blockers
+                    .abilities
+                    .contains(self.dex.ability(m.ability).id.as_str())
+        };
+        let step = run_step(&mut b, move_id, ProbeMode::Read(DEFENDER));
+        // The move never reached the defender's steps, or it hits more than once: its damage is not this query's answer.
+        if !step.at_steps || step.hit.as_ref().is_some_and(|hit| hit.multi) {
+            return Ok(unsupported(Reason::QueryKind));
+        }
+        if step.drew {
+            return Ok(unsupported(Reason::RandomEffect));
+        }
+        // A step before the hit (an immunity, the terrain) removed the defender: the move deals nothing.
+        let (no_crit, crit, crit_chance) = step
+            .hit
+            .as_ref()
+            .map_or(([0; 16], [0; 16], CritChance::Never), vectors);
+        let ko = if blocked_ko {
+            Ko::Unsupported {
+                reason: "ko_state_change",
+            }
+        } else {
+            Ko::Counts {
+                ohko_no_crit: count_kos(&no_crit, hp),
+                ohko_crit: count_kos(&crit, hp),
+                thko_no_crit: count_pair_kos(&no_crit, hp),
+            }
+        };
+        Ok(Outcome::Computed {
+            answer: Answer::Damage {
+                no_crit,
+                crit,
+                crit_chance,
+                hp_current: hp,
+                hp_max: max,
+                ko,
+            },
+        })
+    }
+
+    /// The scenario battle in the declared state, or the answer of a move outside the contract's scope.
+    fn declared(
+        &mut self,
+        a: &Combatant,
+        d: &Combatant,
+        mv: &str,
+        state: &FieldState,
+    ) -> Result<Declared, Abstain> {
         let (ra, rd) = (self.registered(a.set)?, self.registered(d.set)?);
         let (item_a, item_d) = (ra.item, rd.item);
         let teams: Teams = [
@@ -81,19 +181,13 @@ impl Prober {
             || mdata.ohko.is_some()
             || mdata.callbacks.iter().any(|c| c == "damageCallback")
         {
-            return Ok(Outcome::Unsupported {
-                reason: Reason::QueryKind,
-                position: None,
-            });
+            return Ok(Declared::Answered(unsupported(Reason::QueryKind)));
         }
-        // `setActiveMove`: the move in use and its user (Mega Sol reads them: the sun the move sees).
-        b.active_move.cur_move = Some(move_id);
-        b.active_move.cur_user = Some(ATTACKER);
         self.target_gate(move_id)?;
+        self.instant_charge_gate(&b, ATTACKER, move_id)?;
         // A target the move's own ModifyMove changes (Expanding Force in Psychic Terrain) is drawn again by the engine, right after
         // ModifyMove and before TryMove. The reference's random source answers that draw with no Pokémon, so the move fails with no
         // target and never reaches the damage loop: `unsupported` (`query_kind`), whatever draws or stops come after.
-        let kind = self.dex.move_kind[move_id as usize];
         let target_type = b
             .modify_move_target_type(ATTACKER, mdata, Some(DEFENDER))
             .unwrap_or_else(|| b.move_target_type(ATTACKER, mdata));
@@ -101,140 +195,54 @@ impl Prober {
             let before = b.rng_draws();
             let target = b.get_random_target(ATTACKER, target_type);
             if target.is_none() || b.rng_draws() != before {
-                return Ok(Outcome::Unsupported {
-                    reason: Reason::QueryKind,
-                    position: None,
+                return Ok(Declared::Answered(unsupported(Reason::QueryKind)));
+            }
+        }
+        Ok(Declared::Ready(Box::new(b), move_id))
+    }
+
+    /// The check of a damage answer inside the engine: for every roll, without and with a crit, the battle deals what the answer says, on the
+    /// same declared state. `None` for a query the layer does not answer by the move step; else what differs, if anything does.
+    pub(super) fn check_damage(
+        &mut self,
+        a: &Combatant,
+        d: &Combatant,
+        mv: &str,
+        state: &FieldState,
+    ) -> Option<Result<(), String>> {
+        let Ok(Declared::Ready(b, move_id)) = self.declared(a, d, mv, state) else {
+            return None;
+        };
+        let read = run_step(&mut b.clone(), move_id, ProbeMode::Read(DEFENDER));
+        if read.hit.as_ref().is_some_and(|hit| hit.multi) {
+            return None;
+        }
+        for crit in [false, true] {
+            for roll in 0..16 {
+                let mode = ProbeMode::Deal(DEFENDER, roll, crit);
+                let dealt = run_step(&mut b.clone(), move_id, mode);
+                // With a draw the query has no number (Fickle Beam's power is one): then only the draw is compared.
+                let expected = read.hit.as_ref().map(|hit| {
+                    let (no_crit, with_crit, _) = vectors(hit);
+                    let rolls = if crit { with_crit } else { no_crit };
+                    (hit.drew, (!hit.drew).then_some(rolls[roll as usize]))
                 });
+                let got = dealt
+                    .hit
+                    .as_ref()
+                    .map(|hit| (hit.drew, (!hit.drew).then_some(hit.dealt)));
+                if (read.at_steps, read.steps_drew, expected)
+                    != (dealt.at_steps, dealt.steps_drew, got)
+                {
+                    return Some(Err(format!(
+                        "roll {roll} crit {crit}: (at the steps, drew before the hit, (drew, damage)) read {:?}, battle {:?}",
+                        (read.at_steps, read.steps_drew, expected),
+                        (dealt.at_steps, dealt.steps_drew, got)
+                    )));
+                }
             }
         }
-        // The steps the reference runs before the damage loop: a stop is `unsupported` (`query_kind`).
-        let draws_before = b.rng_draws();
-        let try_move_blocks = self.try_move_blocks(&mut b, ATTACKER, DEFENDER, move_id);
-        // The event's handlers are sorted by speed: two equal speeds (two Damp holders of one set) draw.
-        let try_move_draws = b.rng_draws() != draws_before;
-        if try_move_blocks || self.pre_hit(&mut b, ATTACKER, DEFENDER, move_id)? == Pre::Stops {
-            return Ok(Outcome::Unsupported {
-                reason: Reason::QueryKind,
-                position: None,
-            });
-        }
-
-        // The move step's pre-hit effect on the attacker the calculator does not apply (Protean, Libero). Fickle Beam's power is
-        // drawn in the damage step. The reference records any draw other than the roll and the crit as a random effect.
-        let mut random_effect = try_move_draws;
-        let fickle = kind == MoveKind::FickleBeam;
-        let (move_type, _) = b.move_type(ATTACKER, mdata, kind);
-        b.run_prepare_hit(ATTACKER, mdata, move_type, false);
-
-        // The event sorts the calculator skips are run (a tie of equal speeds draws, and the engine records that as a random effect).
-        b.probe_sorts = true;
-        b.calc_draws = 0;
-        // The engine asks first whether the move happens at all, and only a move that does reaches `getDamage`, whose sorts can
-        // draw (two equal screens). Psychic Terrain's `TryHit` stops a priority move at a grounded target; the step reads the
-        // move's own priority (the reference's scenario has no queue to modify it), so it is the dex priority.
-        let calc = if self.psychic_terrain_blocks(&b, move_id) {
-            b.calc_stopped(ATTACKER, move_id, DEFENDER)
-        } else {
-            b.calc(ATTACKER, move_id, DEFENDER)
-        };
-        random_effect |= b.calc_draws > 0;
-        if !calc.damaging {
-            return Ok(Outcome::Unsupported {
-                reason: Reason::QueryKind,
-                position: None,
-            });
-        }
-        let hp = calc.target_hp;
-        let max = calc.target_maxhp;
-        // The engine's immunity and protection steps, or the terrain, remove the defender: the move deals nothing.
-        let blocked = calc.immune;
-        // A move of more than one hit (Parental Bond's second one) is out of scope. The reference learns of the second hit in the
-        // damage loop, so a move the steps above stop deals nothing there, however many hits it would have had.
-        if calc.hits.len() > 1 && !blocked {
-            return Ok(Outcome::Unsupported {
-                reason: Reason::QueryKind,
-                position: None,
-            });
-        }
-        // A crash move that fails hurts its user, whose Focus Band draws at that damage; Magic Guard stops the damage before the
-        // item is asked. The reference records the draw as a random effect, though the move itself deals nothing.
-        random_effect |= blocked
-            && kind == MoveKind::Crash
-            && !b.has_ability(ATTACKER, AbilityKind::MagicGuard)
-            && b.item_kind(ATTACKER) == Some(ItemKind::FocusBand);
-        // Magician's after-move event sorts the move's hit targets by speed: two equal speeds (the defender and its partner, the
-        // same species) draw, and the reference records any draw but the roll and the crit as a random effect.
-        if !blocked
-            && calc.spread
-            && b.has_ability(ATTACKER, AbilityKind::Magician)
-            && b.mon(ATTACKER).item.is_none()
-        {
-            let mut speeds: Vec<i32> = b
-                .all_active()
-                .into_iter()
-                .filter(|&x| x != ATTACKER && (x.0 != 0 || mdata.target == Target::AllAdjacent))
-                .map(|x| b.mon(x).speed)
-                .collect();
-            let before = b.rng_draws();
-            b.speed_sort_by(&mut speeds, |a, c| (*c as i64) - (*a as i64));
-            random_effect |= b.rng_draws() != before;
-        }
-        // Fickle Beam's power is drawn in the damage step, which an immune or protected defender never reaches.
-        random_effect |= fickle && !blocked;
-        if random_effect {
-            return Ok(Outcome::Unsupported {
-                reason: Reason::RandomEffect,
-                position: None,
-            });
-        }
-        let (no_crit, crit, crit_chance) = if blocked {
-            ([0; 16], [0; 16], CritChance::Never)
-        } else {
-            let rolls = calc.hits.first().copied().unwrap_or_default();
-            match calc.crit_rule {
-                // A crit the target prevents is the no-crit hit.
-                CritRule::Never => (rolls.normal, rolls.normal, CritChance::Never),
-                CritRule::Always => (rolls.normal, rolls.crit, CritChance::Always),
-                CritRule::Chance(n, dn) => (
-                    rolls.normal,
-                    rolls.crit,
-                    CritChance::Chance {
-                        numerator: n,
-                        denominator: dn,
-                    },
-                ),
-            }
-        };
-        let blocked_ko = {
-            let m = b.mon(DEFENDER);
-            let item = m.item.map(|i| self.dex.item(i).id.as_str()).unwrap_or("");
-            self.blockers.items.contains(item)
-                || self
-                    .blockers
-                    .abilities
-                    .contains(self.dex.ability(m.ability).id.as_str())
-        };
-        let ko = if blocked_ko {
-            Ko::Unsupported {
-                reason: "ko_state_change",
-            }
-        } else {
-            Ko::Counts {
-                ohko_no_crit: count_kos(&no_crit, hp),
-                ohko_crit: count_kos(&crit, hp),
-                thko_no_crit: count_pair_kos(&no_crit, hp),
-            }
-        };
-        Ok(Outcome::Computed {
-            answer: Answer::Damage {
-                no_crit,
-                crit,
-                crit_chance,
-                hp_current: hp,
-                hp_max: max,
-                ko,
-            },
-        })
+        Some(Ok(()))
     }
 
     /// The target types whose hit the layer models: the ones that reach the defender in the reference's scenario.
@@ -249,13 +257,27 @@ impl Prober {
             )),
         }
     }
+}
 
-    /// Psychic Terrain's `onTryHit`: a priority move (the dex priority above zero, the reference's `priority > 0.1`)
-    /// aimed at a grounded foe is stopped.
-    fn psychic_terrain_blocks(&self, b: &Battle, id: MoveId) -> bool {
-        b.field.terrain == Some(Terrain::Psychic)
-            && self.dex.mv(id).priority > 0
-            && b.is_grounded(DEFENDER)
+/// The battle's own move step on the declared state `b`, with the defender's damage read (or dealt) in it.
+fn run_step(b: &mut Battle, move_id: MoveId, mode: ProbeMode) -> StepRun {
+    // The draws of the declaration are not the move's.
+    b.rng.trace = Some(Vec::new());
+    b.probe_sorts = true;
+    b.calc_draws = 0;
+    b.probe_run = Some(Box::new(ProbeRun {
+        mode,
+        ..ProbeRun::default()
+    }));
+    let loc = b.loc_of(ATTACKER, DEFENDER);
+    let _ = b.use_move(ATTACKER, move_id, Some(DEFENDER), loc, false, false);
+    let run = b.probe_run.take().unwrap_or_default();
+    let drew = b.rng_draws() > 0 || b.calc_draws > 0;
+    StepRun {
+        steps_drew: run.steps_drew.unwrap_or(drew),
+        drew,
+        at_steps: run.at_steps,
+        hit: run.hit,
     }
 }
 
