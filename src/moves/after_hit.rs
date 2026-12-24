@@ -1,15 +1,17 @@
 //! After a hit: secondary effects, self drops, recoil, self-switching and
 //! `AfterMoveSecondary`.
 
+use crate::abilities::ModHandler;
 use crate::battle::Small;
 use crate::battle::{Battle, MonRef};
-use crate::dex::events::Event;
+use crate::dex::events::{Event, Role};
 use crate::dex::types::*;
 use crate::dex::{Move, Secondary};
 use crate::kinds::AbilityKind;
 use crate::kinds::ItemKind;
 use crate::kinds::{EffectRef, MoveKind};
 use crate::state::*;
+use arrayvec::ArrayVec;
 
 /// One `AfterMoveSecondary` handler on a hit target.
 #[derive(Clone, Copy, Debug)]
@@ -471,8 +473,17 @@ impl Battle {
         }
     }
 
-    /// The `Hit` event on a target: Beak Blast burns a contact attacker.
-    pub(crate) fn beak_blast_on_hit(&mut self, src: MonRef, t: MonRef, mv: &Move) {
+    /// `runEvent('Hit', target, source, move)`, which `runMoveEffects` runs last for each target it
+    /// has not left out before: the target's volatiles with an `onHit` (Focus Punch, Beak Blast and
+    /// the shields that answer contact), its ability and its item sort together, and equal ones draw.
+    /// Two of the volatiles meet on one Pokémon when Encore replaces the move it chose.
+    ///
+    /// Beak Blast burns a contact attacker and a damaging move takes Focus Punch's focus; the
+    /// shields' own `onHit` is for Z- and Max Moves. These do not touch each other, so the order
+    /// drawn changes nothing else. An ability sorts after them (`anger_point_on_hit`).
+    pub(crate) fn hit_event(&mut self, src: MonRef, t: MonRef, mv: &Move) {
+        let handlers = self.hit_volatile_handlers(t);
+        self.event_sort(Event::Hit, t, Some(src), &handlers);
         if self.mon(t).vol.beak_blast && mv.has(MoveFlag::Contact) {
             self.try_set_status(src, Status::Brn, t, EffectRef::Other, false);
         }
@@ -480,6 +491,30 @@ impl Battle {
         if self.mon(t).vol.focus_punch.is_some() && mv.category != Category::Status {
             self.mon_mut(t).vol.focus_punch = Some(true);
         }
+    }
+
+    /// The target's volatiles with an `onHit`, by the dex's table, in the order they were added.
+    fn hit_volatile_handlers(&self, t: MonRef) -> ArrayVec<ModHandler, 3> {
+        let m = self.mon(t);
+        let v = &m.vol;
+        let in_force = [
+            v.focus_punch
+                .is_some()
+                .then_some(("focuspunch", ResidualVol::FocusPunch)),
+            v.beak_blast
+                .then_some(("beakblast", ResidualVol::BeakBlast)),
+            v.protect.map(|p| (p.id(), ResidualVol::Protect)),
+        ];
+        let mut found: ArrayVec<(u32, ModHandler), 3> = in_force
+            .into_iter()
+            .flatten()
+            .filter_map(|(id, vol)| {
+                let p = self.dex.condition_priority(id, Event::Hit, Role::Own)?;
+                Some((v.added[vol as usize], ModHandler::new(p, m.speed, 2)))
+            })
+            .collect();
+        found.sort_by_key(|&(added, _)| added);
+        found.into_iter().map(|(_, h)| h).collect()
     }
 
     /// `applyRecoilDamage` for `mindBlownRecoil` (Steel Beam): half the

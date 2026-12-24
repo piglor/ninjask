@@ -265,7 +265,7 @@ battle, 45,631 handler lists, 9,667 of them tie-capable, and all 9,667 have an e
 length. The tool found, before the lists below were completed, SwitchIn lists without Choice Scarf and
 Metronome, and the fuzz found the Damage, TryHit, TryHeal and BeforeMove lists.
 
-Lists built from the dex tables (`Event::ALL`, 30 events, `tests/fixtures/areneon/handler-sets.json` holds 31 (the 30 and `Start`) and
+Lists built from the dex tables (`Event::ALL`, 31 events, `tests/fixtures/areneon/handler-sets.json` holds 32 (the 31 and `Start`) and
 what each has per kind and role and `test_n1_handlers.py` holds it to the export): the abilities and items of
 ModifyMove, Update, Damage, TryHit (side moves), TryHeal, SwitchIn (an `onStart` is the SwitchIn handler of an
 ability or item, at its `onSwitchInPriority`: `getCallback`), ModifyDamage, DisableMove, trapping and the

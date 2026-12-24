@@ -45,10 +45,11 @@ pub enum Event {
     TryHit,
     SwitchIn,
     TryHitSide,
+    Hit,
 }
 
 impl Event {
-    pub const ALL: [Event; 30] = [
+    pub const ALL: [Event; 31] = [
         Event::AfterBoost,
         Event::AfterEachBoost,
         Event::AfterFaint,
@@ -79,6 +80,7 @@ impl Event {
         Event::TryHit,
         Event::SwitchIn,
         Event::TryHitSide,
+        Event::Hit,
     ];
     pub const COUNT: usize = Event::ALL.len();
 
@@ -115,6 +117,7 @@ impl Event {
             Event::TryHit => "TryHit",
             Event::SwitchIn => "SwitchIn",
             Event::TryHitSide => "TryHitSide",
+            Event::Hit => "Hit",
         }
     }
 }
