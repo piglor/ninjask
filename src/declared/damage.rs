@@ -63,8 +63,9 @@ impl Prober {
         d: &Combatant,
         mv: &str,
         state: &FieldState,
+        hit_steps: bool,
     ) -> Outcome {
-        match self.damage_inner(a, d, mv, state) {
+        match self.damage_inner(a, d, mv, state, hit_steps) {
             Ok(outcome) => outcome,
             Err(abstain) => abstain.into(),
         }
@@ -76,6 +77,7 @@ impl Prober {
         d: &Combatant,
         mv: &str,
         state: &FieldState,
+        hit_steps: bool,
     ) -> Result<Outcome, Abstain> {
         let (mut b, move_id) = match self.declared(a, d, mv, state)? {
             Declared::Ready(b, move_id) => (b, move_id),
@@ -95,7 +97,7 @@ impl Prober {
                     .abilities
                     .contains(self.dex.ability(m.ability).id.as_str())
         };
-        let step = run_step(&mut b, move_id, ProbeMode::Read(DEFENDER));
+        let step = run_step(&mut b, move_id, ProbeMode::Read(DEFENDER), hit_steps);
         // The move never reached the defender's steps, or it hits more than once: its damage is not this query's answer.
         if !step.at_steps || step.hit.as_ref().is_some_and(|hit| hit.multi) {
             return Ok(unsupported(Reason::QueryKind));
@@ -209,18 +211,24 @@ impl Prober {
         d: &Combatant,
         mv: &str,
         state: &FieldState,
+        hit_steps: bool,
     ) -> Option<Result<(), String>> {
         let Ok(Declared::Ready(b, move_id)) = self.declared(a, d, mv, state) else {
             return None;
         };
-        let read = run_step(&mut b.clone(), move_id, ProbeMode::Read(DEFENDER));
+        let read = run_step(
+            &mut b.clone(),
+            move_id,
+            ProbeMode::Read(DEFENDER),
+            hit_steps,
+        );
         if read.hit.as_ref().is_some_and(|hit| hit.multi) {
             return None;
         }
         for crit in [false, true] {
             for roll in 0..16 {
                 let mode = ProbeMode::Deal(DEFENDER, roll, crit);
-                let dealt = run_step(&mut b.clone(), move_id, mode);
+                let dealt = run_step(&mut b.clone(), move_id, mode, hit_steps);
                 // With a draw the query has no number (Fickle Beam's power is one): then only the draw is compared.
                 let expected = read.hit.as_ref().map(|hit| {
                     let (no_crit, with_crit, _) = vectors(hit);
@@ -260,13 +268,14 @@ impl Prober {
 }
 
 /// The battle's own move step on the declared state `b`, with the defender's damage read (or dealt) in it.
-fn run_step(b: &mut Battle, move_id: MoveId, mode: ProbeMode) -> StepRun {
+fn run_step(b: &mut Battle, move_id: MoveId, mode: ProbeMode, hit_steps: bool) -> StepRun {
     // The draws of the declaration are not the move's.
     b.rng.trace = Some(Vec::new());
     b.probe_sorts = true;
     b.calc_draws = 0;
     b.probe_run = Some(Box::new(ProbeRun {
         mode,
+        hit_steps,
         ..ProbeRun::default()
     }));
     let loc = b.loc_of(ATTACKER, DEFENDER);

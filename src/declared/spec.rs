@@ -102,6 +102,10 @@ pub enum Query {
         #[serde(rename = "move")]
         move_id: String,
         state: FieldState,
+        /// The damage after the two steps the hit loop runs before it, the move's own `onTryHit` (Brick Break ends the screens) and
+        /// `TryPrimaryHit` (a gem's boost). Without it, the damage on the declared state as it stands.
+        #[serde(default)]
+        hit_steps: bool,
     },
     SpeedOrder {
         sides: [Vec<Combatant>; 2],

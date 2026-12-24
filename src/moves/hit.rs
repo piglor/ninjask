@@ -628,10 +628,9 @@ impl Battle {
                 .copied()
                 .filter(|&t| self.mon(t).hp > 0)
                 .collect();
-            // The reference probe replaces the hit loop, and with it the two steps before its damage: a move's own `onTryHit` (Brick
-            // Break's end of the screens) and `TryPrimaryHit` (a gem's boost). A dealing run leaves them out too.
-            let probing = self.probe_run.is_some();
-            if !probing {
+            // A damage query without `hit_steps` asks for the damage without the two steps before it.
+            let steps = self.probe_run.as_deref().is_none_or(|run| run.hit_steps);
+            if steps {
                 self.run_try_hit(hit_targets, &reached, kind);
             }
             // TryPrimaryHit: a substitute takes the hit. The target then
@@ -639,7 +638,7 @@ impl Battle {
             // as reached for the user's own effects and the secondary rolls.
             let mut subbed = ActiveList::new();
             for &t in &reached {
-                if !probing {
+                if steps {
                     self.run_source_try_primary_hit(r, t, mv, move_type);
                 }
                 if self.hits_substitute(r, t, mv) {
@@ -652,6 +651,10 @@ impl Battle {
                 .copied()
                 .filter(|t| !subbed.contains(t))
                 .collect();
+            if self.probe_reads_hit() {
+                self.probe_read_hit(r, &live, mv, kind, move_type, type_changed, spread);
+                return 0;
+            }
             // `getDamage` asks for the type immunity at every hit. The first hit's answer is the
             // immunity step's; a later one's can differ, as the hit before can change the target's
             // types (a Mimikyu that Soak made a Water type is Ghost and Fairy again once its Disguise

@@ -1724,8 +1724,6 @@ impl Battle {
                     }
                 }
             }
-        } else if self.probe_reads_hit() {
-            self.probe_read_hit(r, &live, mv, kind, move_type, type_changed, spread);
         } else {
             total_damage =
                 self.damaging_move_hit(r, &live, mv, kind, move_type, type_changed, spread, smart);

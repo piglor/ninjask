@@ -143,6 +143,9 @@ pub struct Battle {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ProbeRun {
     pub(crate) mode: ProbeMode,
+    /// The two steps of the hit loop before its damage run as in play: the move's own `onTryHit` (Brick Break's end of the screens) and
+    /// `TryPrimaryHit` (a gem's boost). Without it both are left out, of a reading and of a dealing run.
+    pub(crate) hit_steps: bool,
     /// What an [`ProbeMode::Accuracy`] run read.
     pub(crate) reached: Option<ProbeReached>,
     /// The target reached the steps that can remove it (invulnerability, `TryHit`, the immunities).
@@ -161,7 +164,7 @@ pub(crate) enum ProbeMode {
     /// `move_outcome`: stop at the accuracy step and read its draws.
     #[default]
     Accuracy,
-    /// `damage`: every target is hit without a draw, and the hit loop is replaced by a reading of this target's damage.
+    /// `damage`: every target is hit without a draw, and the hit loop ends at its damage, which is read for this target and not dealt.
     Read(MonRef),
     /// The check of `Read`: every target is hit without a draw, and the battle deals the damage of this roll and crit to this target.
     Deal(MonRef, u32, bool),
