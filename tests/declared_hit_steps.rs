@@ -65,9 +65,10 @@ fn the_damage_with_and_without_the_steps_is_the_probes() {
         })
         .count();
     let same = native.len() / 2 - changed;
-    assert!(
-        changed >= 18 && same >= 15,
-        "the steps change {changed} answers and leave {same}"
+    assert_eq!(
+        (changed, same),
+        (18, 18),
+        "the answers the steps change, and the ones they leave"
     );
 }
 
@@ -75,7 +76,9 @@ fn the_damage_with_and_without_the_steps_is_the_probes() {
 #[test]
 fn another_kind_of_query_has_no_such_member() {
     let side = json!([]);
-    let state = json!({"weather": null, "terrain": null, "trick_room": false, "sides": []});
+    let off =
+        json!({"aurora_veil": false, "light_screen": false, "reflect": false, "tailwind": false});
+    let state = json!({"weather": null, "terrain": null, "trick_room": false, "sides": [off, off]});
     for query in [
         json!({"kind": "stats", "set": 0, "hit_steps": true}),
         json!({"kind": "speed_order", "sides": [side, side], "actions": [], "state": state, "hit_steps": true}),

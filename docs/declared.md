@@ -34,7 +34,8 @@ abstention the caller routes to Showdown.
    battle plays. The hit loop runs up to its damage, which is read for each roll, without and with a crit
    (`Battle::damage_phases`, which `getDamage` also calls), and ends there. The two steps the loop runs before its damage are the move's
    own `onTryHit` (Brick Break, Psychic Fangs and Raging Bull end the screens) and `TryPrimaryHit` (a gem's boost). They run for a query
-   with `"hit_steps": true`; without it they are left out and the damage is that of the declared state as it stands. Any draw is the reference's `random_effect`.
+   with `"hit_steps": true`; without it they are left out and the damage is that of the declared state as it stands. A gem boosts one
+   hit, so with one the count of two hits (`thko_no_crit`) is too high; `ohko_no_crit` is right. Any draw is the reference's `random_effect`.
    Two things stay beside the battle's path: a target that `ModifyMove` changes (Expanding Force in Psychic Terrain) is asked before the
    step, because the reference's random source gives that draw no Pokémon; and Power Herb's instant charge is an abstention.
 5. **Classification.** `computed`, `unsupported` (`query_kind` for a status, multi-hit, fixed-damage or OHKO move or a move that stops
