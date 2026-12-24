@@ -513,3 +513,31 @@ def test_psychic_terrain_stops_a_priority_that_an_ability_raised(world):
     """A guard, no fault was found here: Prankster's Thunder Wave and Gale Wings' Brave Bird fail at grounded targets."""
     recording = json.loads((REPLAYS / "psychic-terrain-raised-priority.json").read_text())
     assert replay(world, "psychic-terrain-raised-priority") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "hit-tie-spiky-shield-over-focus-punch",
+        "hit-tie-decorate-on-the-holder",
+        "hit-tie-block-that-fails",
+        "hit-tie-after-you-that-fails",
+        "hit-tie-life-dew-at-full-hp",
+        "hit-tie-roar-at-the-holder",
+        "hit-tie-unseen-fist-through-the-shield",
+        "hit-tie-unseen-fist-knocks-the-holder-out",
+        "hit-tie-three-handlers-own-tempo",
+        "hit-tie-three-handlers-anger-point",
+        "hit-tie-ditto-transformed-into-chesnaught",
+        "hit-control-spiky-shield-without-encore",
+        "hit-control-encored-into-protect",
+    ],
+)
+def test_two_volatiles_that_answer_the_hit_event_draw_their_order(world, name):
+    """Encore turns a chosen Focus Punch into last turn's Spiky Shield. Both volatiles have an `onHit`, equal in all that
+    `comparePriority` reads, so every move that reaches the Pokémon draws once more: the shield itself, and each later one
+    that passes it, also when its effect fails (the recording says which). The generator is compared after every input, so
+    each of these draws counts; the controls have one handler."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])

@@ -1,0 +1,152 @@
+{
+ "id": "hit-tie-block-that-fails",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. The same, then a foe's Block at a Pokémon that is trapped already: the move fails, and the Hit event runs all the same.",
+ "seed": "sodium,00000000000000000000000000009101",
+ "teams": {
+  "p1": "Chesnaught|||Overgrow|focuspunch,spikyshield,protect,bodypress|Hardy|||||50|]Snorlax|||ThickFat|rest,bodyslam,crunch,protect|Hardy|||||50|]Garchomp|||RoughSkin|earthquake,dragonclaw,protect|Hardy|||||50|]Torkoal|||Drought|lavaplume,protect|Hardy|||||50|]Milotic|||MarvelScale|surf,protect|Hardy|||||50|]Skarmory|||Sturdy|bravebird,protect|Hardy|||||50|",
+  "p2": "Whimsicott|||Prankster|encore,moonblast,rest,protect|Hardy|||||50|]Snorlax|||ThickFat|block,rest,bodyslam,protect|Hardy|||||50|]Dragonite|||InnerFocus|dragonclaw,protect|Hardy|||||50|]Hippowdon|||SandStream|earthquake,protect|Hardy|||||50|]Corviknight|||Pressure|bravebird,protect|Hardy|||||50|]Forretress|||Sturdy|gyroball,protect|Hardy|||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 -2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4 1, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1"
+  }
+ ]
+}
