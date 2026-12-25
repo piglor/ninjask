@@ -579,7 +579,7 @@ impl Battle {
             def_boost = 0;
         }
         let (atk_boost, def_boost) =
-            self.damage_stages_after_unaware(src, tgt, atk_boost, def_boost);
+            self.damage_stages_after_unaware(src, tgt, atk_stat, atk_boost, def_boost);
         let level = self.mon(src).level as u32;
         let attack = apply_boost(
             a.stats[self.wonder_room_stat(atk_stat) as usize] as u32,

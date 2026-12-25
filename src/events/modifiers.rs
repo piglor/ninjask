@@ -580,11 +580,14 @@ impl Battle {
         self.mon(r).hp > 0 && self.has_ability(r, AbilityKind::Unaware)
     }
 
-    /// The attack and defense stages `getDamage` uses, after Unaware.
+    /// The attack and defense stages `getDamage` uses, after Unaware. The
+    /// target's Unaware leaves the user's Special Defense stages, which Body
+    /// Press attacks with under Wonder Room.
     pub(crate) fn damage_stages_after_unaware(
         &self,
         src: MonRef,
         tgt: MonRef,
+        atk_stat: Stat,
         atk: i8,
         def: i8,
     ) -> (i8, i8) {
@@ -593,27 +596,14 @@ impl Battle {
         }
         // A substitute's damage: Unaware's handler compares with
         // `activeTarget`, which may be another target of the move.
-        if let Some(at) = self.active_move.unaware_target {
-            return (
-                if at != src && self.unaware_on_any_modify_boost(at) {
-                    0
-                } else {
-                    atk
-                },
-                if tgt == at && self.unaware_on_any_modify_boost(src) {
-                    0
-                } else {
-                    def
-                },
-            );
-        }
+        let at = self.active_move.unaware_target.unwrap_or(tgt);
         (
-            if self.unaware_on_any_modify_boost(tgt) {
+            if at != src && atk_stat != Stat::Spd && self.unaware_on_any_modify_boost(at) {
                 0
             } else {
                 atk
             },
-            if self.unaware_on_any_modify_boost(src) {
+            if tgt == at && self.unaware_on_any_modify_boost(src) {
                 0
             } else {
                 def
