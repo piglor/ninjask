@@ -279,11 +279,14 @@ def test_a_suppressed_ability_still_sorts(world, name):
         "draws-revived-leftovers",
         "draws-thawing-move",
         "draws-mega-beside-focus-punch",
+        "draws-choice-specs-on-a-curse-at-an-ally",
+        "draws-choice-specs-on-expanding-force",
     ],
 )
 def test_only_the_requests_show_a_draw_of_another_shape_or_place(world, name):
     """A handler that ties with nobody still counts in the length of the shuffle between the others, and a Mega Evolution's
-    Speed is asked before Focus Punch's target. Without either the generator moves on alike, and only the requests
+    Speed is asked before Focus Punch's target. A move whose own handler changed its target type draws a target before a Choice
+    item adds its volatile. Without any of these the generator moves on alike, and only the requests
     differ: the recording holds Showdown's draws after every step."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert recording["format"] == FORMAT
@@ -315,6 +318,14 @@ def test_stench_and_a_held_kings_rock_add_one_flinch_chance(world):
     """Each of the two adds its chance only to a move without a flinch; the thrown King's Rock then adds its own."""
     recording = json.loads((REPLAYS / "stench-throws-a-kings-rock.json").read_text())
     assert replay(world, "stench-throws-a-kings-rock") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_curse_that_became_a_move_at_its_user_asks_no_accuracy_event(world):
+    """Golurk chose Curse as a Ghost and is a Water type when it moves: a status move at its user is sure to hit, and two
+    equally fast No Guard draw nothing."""
+    recording = json.loads((REPLAYS / "curse-of-a-ghost-that-lost-its-type.json").read_text())
+    assert replay(world, "curse-of-a-ghost-that-lost-its-type") == len(recording["choices"])
 
 
 @needs_showdown
