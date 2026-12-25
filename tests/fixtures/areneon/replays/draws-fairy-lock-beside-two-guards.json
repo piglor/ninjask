@@ -1,0 +1,257 @@
+{
+ "id": "draws-fairy-lock-beside-two-guards",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0). Fairy Lock of the turn before has trapped once, so its state has the field as its target and its residual handler sorts after the guards of a side: Quick Guard and Wide Guard tie at other places of the list.",
+ "seed": "sodium,00000000000000000000000000009101",
+ "teams": {
+  "p1": "Zangoose|||ToxicBoost|quickguard,facade,closecombat,protect|Hardy|32,,,,,||||50|]Pelipper|||RainDish|wideguard,airslash,surf,protect|Hardy|32,,,,,||||50|]Milotic|||MarvelScale|surf,protect|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|bravebird,protect|Hardy|32,,,,,||||50|]Rotom|||Levitate|thunderbolt,protect|Hardy|32,,,,,||||50|]Gengar|||CursedBody|sludgebomb,protect|Hardy|32,,,,,||||50|",
+  "p2": "Klefki|||Magician|fairylock,dazzlinggleam,protect,foulplay|Hardy|32,,,,,||||50|]Tsareena|||LeafGuard|facade,powerwhip,protect,rest|Hardy|32,,,,,||||50|]Dragonite|||InnerFocus|dragonclaw,protect|Hardy|32,,,,,||||50|]Meowscarada|||Overgrow|flowertrick,protect|Hardy|32,,,,,||||50|]Forretress|||Sturdy|gyroball,protect|Hardy|32,,,,,||||50|]Ampharos|||Static|thunderbolt,protect|Hardy|32,,,,,||||50|"
+ },
+ "start": [
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "1"
+   ]
+  ],
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "1"
+   ]
+  ],
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "1"
+   ]
+  ],
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "1"
+   ]
+  ],
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "1"
+   ]
+  ],
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "0"
+   ]
+  ],
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "1"
+   ]
+  ],
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "1"
+   ]
+  ],
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "1"
+   ]
+  ],
+  [
+   "sample",
+   [
+    "2"
+   ],
+   [
+    "1"
+   ]
+  ]
+ ],
+ "steps": [
+  {
+   "choices": [
+    {
+     "player": "p1",
+     "choice": "team 1234"
+    },
+    {
+     "player": "p2",
+     "choice": "team 1234"
+    }
+   ],
+   "draws": []
+  },
+  {
+   "choices": [
+    {
+     "player": "p1",
+     "choice": "move 2 2, move 2 2"
+    },
+    {
+     "player": "p2",
+     "choice": "move 1, move 3"
+    }
+   ],
+   "draws": [
+    [
+     "shuffle",
+     [
+      "3",
+      "0",
+      "2"
+     ],
+     [
+      "0",
+      "1",
+      "2"
+     ]
+    ]
+   ]
+  },
+  {
+   "choices": [
+    {
+     "player": "p1",
+     "choice": "move 1, move 1"
+    },
+    {
+     "player": "p2",
+     "choice": "move 2, move 1 1"
+    }
+   ],
+   "draws": [
+    [
+     "sample",
+     [
+      "2"
+     ],
+     [
+      "0"
+     ]
+    ],
+    [
+     "sample",
+     [
+      "2"
+     ],
+     [
+      "1"
+     ]
+    ],
+    [
+     "sample",
+     [
+      "2"
+     ],
+     [
+      "0"
+     ]
+    ],
+    [
+     "sample",
+     [
+      "2"
+     ],
+     [
+      "0"
+     ]
+    ],
+    [
+     "sample",
+     [
+      "2"
+     ],
+     [
+      "1"
+     ]
+    ],
+    [
+     "sample",
+     [
+      "2"
+     ],
+     [
+      "0"
+     ]
+    ],
+    [
+     "randomChance",
+     [
+      "100",
+      "100"
+     ],
+     [
+      "true"
+     ]
+    ],
+    [
+     "randomChance",
+     [
+      "1",
+      "24"
+     ],
+     [
+      "true"
+     ]
+    ],
+    [
+     "random",
+     [
+      "16"
+     ],
+     [
+      "15"
+     ]
+    ],
+    [
+     "shuffle",
+     [
+      "6",
+      "3",
+      "5"
+     ],
+     [
+      "0",
+      "1",
+      "2",
+      "4",
+      "3",
+      "5"
+     ]
+    ]
+   ]
+  }
+ ]
+}

@@ -281,12 +281,13 @@ def test_a_suppressed_ability_still_sorts(world, name):
         "draws-mega-beside-focus-punch",
         "draws-choice-specs-on-a-curse-at-an-ally",
         "draws-choice-specs-on-expanding-force",
+        "draws-fairy-lock-beside-two-guards",
     ],
 )
 def test_only_the_requests_show_a_draw_of_another_shape_or_place(world, name):
     """A handler that ties with nobody still counts in the length of the shuffle between the others, and a Mega Evolution's
     Speed is asked before Focus Punch's target. A move whose own handler changed its target type draws a target before a Choice
-    item adds its volatile. Without any of these the generator moves on alike, and only the requests
+    item adds its volatile. Fairy Lock's handler comes after a side's guards once it has trapped. Without any of these the generator moves on alike, and only the requests
     differ: the recording holds Showdown's draws after every step."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert recording["format"] == FORMAT
