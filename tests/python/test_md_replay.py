@@ -359,6 +359,15 @@ def test_a_balloon_is_ignored_once_its_holder_was_given_klutz_by_the_same_hit(wo
 
 
 @needs_showdown
+def test_an_item_handed_on_before_its_own_reaction_finds_nothing_to_use(world):
+    """Weakness Policy and Mirror Herb use the item their holder has now (`useItem`): once Symbiosis has handed them on,
+    their reaction to the same event does nothing. These two were right before the balloon's was."""
+    for name in ("a-weakness-policy-handed-on-during-a-hit", "a-mirror-herb-handed-on-after-a-move"):
+        recording = json.loads((REPLAYS / f"{name}.json").read_text())
+        assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
 def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
     """Showdown asks once, when the battle starts, whether a Pokémon can Mega Evolve (`canMegaEvo`): Delphox takes the
     Delphoxite of a foe by Magician, and its next request offers no Mega Evolution."""
