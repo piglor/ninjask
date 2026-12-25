@@ -1,0 +1,160 @@
+{
+ "id": "shell-side-arm-with-contact",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. The same battle without the Skill Swap: Shell Side Arm makes contact and Rocky Helmet hurts its user.",
+ "seed": "sodium,00000000000000000000000000009101",
+ "teams": {
+  "p1": "Slowbro|SlowbroGalar||OwnTempo|skillswap,shellsidearm,rest,protect|Adamant|32,32,,,,||||50|]Decidueye|||LongReach|rest,protect,leafblade|Hardy|32,,,,,32||||50|]Politoed|||WaterAbsorb|surf,protect|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|bravebird,protect|Hardy|32,,,,,||||50|]Rotom|||Levitate|thunderbolt,protect|Hardy|32,,,,,||||50|]Gengar|||CursedBody|sludgebomb,protect|Hardy|32,,,,,||||50|",
+  "p2": "Milotic||RockyHelmet|MarvelScale|rest,protect,surf|Hardy|32,,,,,||||50|]Aggron|||Sturdy|rest,protect,ironhead|Hardy|32,,,,,||||50|]Garchomp|||SandVeil|dragonclaw,protect|Hardy|32,,,,,||||50|]Meowscarada|||Overgrow|flowertrick,protect|Hardy|32,,,,,||||50|]Forretress|||Sturdy|gyroball,protect|Hardy|32,,,,,||||50|]Ampharos|||Static|thunderbolt,protect|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, pass"
+  }
+ ]
+}

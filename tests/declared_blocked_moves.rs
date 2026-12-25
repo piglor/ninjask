@@ -90,3 +90,14 @@ fn a_move_step_is_the_battles_own() {
     assert_eq!(cases, 44, "the fixture changed size");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// A move's own ModifyMove handler runs before its user's ability: Long Reach takes away the contact that a physical Shell Side Arm has just
+/// gained, so Fluffy and Aura Guard do not halve it. With Tough Claws, the control, they do.
+#[test]
+fn a_moves_own_handler_runs_before_its_users_ability() {
+    let Some((cases, wrong)) = compare("cases_modify_move.jsonl") else {
+        return;
+    };
+    assert_eq!(cases, 12, "the fixture changed size");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
