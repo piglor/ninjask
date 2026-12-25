@@ -802,6 +802,11 @@ impl Battle {
         let ev = Event::Damage;
         let speed = self.mon(t).speed;
         let mut hs: Small<(DamageHandler, ModHandler)> = Small::new();
+        if self.mon(t).vol.endure {
+            if let Some(p) = self.dex.condition_priority("endure", ev, Role::Own) {
+                hs.push((DamageHandler::Other, ModHandler::new(p, speed, 2)));
+            }
+        }
         // The ability's handler: by the raw ability (a suppressed one still sorts).
         if let Some(p) =
             self.dex.ability_handlers[self.mon(t).ability as usize].priority(ev, Role::Own)
@@ -815,13 +820,10 @@ impl Battle {
         {
             hs.push((DamageHandler::Other, ModHandler::new(p, speed, 8)));
         }
-        if self.mon(t).vol.endure {
-            if let Some(p) = self.dex.condition_priority("endure", ev, Role::Own) {
-                hs.push((DamageHandler::Other, ModHandler::new(p, speed, 2)));
-            }
-        }
         // A suppressed Damp (Gastro Acid) still sorts; it's skipped when run.
-        for q in self.all_active() {
+        let mut around = self.all_active();
+        around.sort_by_key(|q| q.0 != t.0);
+        for q in around {
             if self.mon(q).hp > 0 {
                 if let Some(p) =
                     self.dex.ability_handlers[self.mon(q).ability as usize].priority(ev, Role::Any)

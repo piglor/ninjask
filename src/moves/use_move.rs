@@ -792,6 +792,9 @@ impl Battle {
             self.try_add_volatile_sort(r);
             self.mon_mut(r).vol.choice_lock = Some(move_id);
         }
+        // frz's handler is one of the event's: it is in the list sorted below, though it has cured
+        // the user by then.
+        let was_frozen = self.mon(r).status == Status::Frz;
         self.frz_on_modify_move(r, move_id);
         // ModifyMove changed the target type (Expanding Force in Psychic
         // Terrain): Showdown draws a new random target after the move's own
@@ -849,7 +852,7 @@ impl Battle {
                     hs.push(ModHandler::new(p, speed, crate::abilities::SUB_ORDER_ITEM));
                 }
             }
-            if self.mon(r).status == Status::Frz {
+            if was_frozen {
                 hs.push(ModHandler::new(0, speed, 0));
             }
             if hs.len() > 1 {

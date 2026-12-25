@@ -130,12 +130,6 @@ impl Battle {
                 }
             }
         }
-        if let Some(p) = ability_handlers(tgt).priority(event, Role::Source) {
-            hs.push((
-                H::Source,
-                ModHandler::new(p, self.mon(tgt).speed, SUB_ORDER_ABILITY),
-            ));
-        }
         if self
             .mon(tgt)
             .vol
@@ -143,6 +137,12 @@ impl Battle {
             .is_some_and(|id| dex.mv(id).id == "bounce")
         {
             hs.push((H::SourceVolatile, key(None, self.mon(tgt).speed, 2)));
+        }
+        if let Some(p) = ability_handlers(tgt).priority(event, Role::Source) {
+            hs.push((
+                H::Source,
+                ModHandler::new(p, self.mon(tgt).speed, SUB_ORDER_ABILITY),
+            ));
         }
         if let Some(t) = self.field.terrain {
             // Terrains are their own effect type, which has no default subOrder.
