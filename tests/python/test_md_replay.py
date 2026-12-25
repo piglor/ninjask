@@ -272,11 +272,19 @@ def test_a_suppressed_ability_still_sorts(world, name):
 
 @needs_showdown
 @pytest.mark.parametrize(
-    "name", ["draws-suppressed-shadow-tag", "draws-suppressed-poison-heal", "draws-revived-leftovers"]
+    "name",
+    [
+        "draws-suppressed-shadow-tag",
+        "draws-suppressed-poison-heal",
+        "draws-revived-leftovers",
+        "draws-thawing-move",
+        "draws-mega-beside-focus-punch",
+    ],
 )
-def test_a_handler_that_does_nothing_counts_in_the_length_of_the_shuffle(world, name):
-    """The handler ties with nobody, so the generator moves on alike without it, and only the arguments of the draw between
-    the others show that it was left out: the recording holds Showdown's draws after every step."""
+def test_only_the_requests_show_a_draw_of_another_shape_or_place(world, name):
+    """A handler that ties with nobody still counts in the length of the shuffle between the others, and a Mega Evolution's
+    Speed is asked before Focus Punch's target. Without either the generator moves on alike, and only the requests
+    differ: the recording holds Showdown's draws after every step."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert recording["format"] == FORMAT
     teams = recording["teams"]
@@ -550,8 +558,6 @@ def test_two_volatiles_that_answer_the_hit_event_draw_their_order(world, name):
 @pytest.mark.parametrize(
     "name",
     [
-        "order-tie-mega-beside-focus-punch",
-        "order-tie-thawing-move",
         "order-trick-hands-over-a-white-herb",
         "order-tie-red-card-and-berserk",
         "order-tie-eject-button-and-color-change",
