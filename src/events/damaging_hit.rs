@@ -152,7 +152,7 @@ impl Battle {
                     }
                 }
                 HitHandler::RockyHelmet(t) => {
-                    if contact && self.item_kind(t) == Some(ItemKind::RockyHelmet) {
+                    if contact && !self.item_ignored_now(t) {
                         let amount = (self.mon(src).maxhp as u32 / 6).max(1);
                         let ti = self.ident(t);
                         self.apply_damage(
@@ -162,8 +162,11 @@ impl Battle {
                         );
                     }
                 }
+                // Like `runEvent`, this asks again only whether the holder ignores items now, not
+                // whether it still has the balloon: a Symbiosis earlier in the event may have
+                // passed it on, and the balloon's `onDamagingHit` never looks.
                 HitHandler::AirBalloon(t) => {
-                    if self.item_kind(t) == Some(ItemKind::AirBalloon) {
+                    if !self.item_ignored_now(t) {
                         let ti = self.ident(t);
                         log_line!(self, "|-enditem|{ti}|Air Balloon");
                         self.mon_mut(t).set_item(None);

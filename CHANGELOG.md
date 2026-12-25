@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- **Unaware leaves the Special Defense stages of an attacker** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). Under Wonder Room, Body Press uses its user's Special Defense stages. The target's Unaware ignores Attack, Defense and Special Attack only; the engine ignored these too, in battles and in damage queries.
+- **An Air Balloon that was passed on during a hit still reports that it is gone** (Areneon #1598, found by a difference in a random battle, Showdown `a2eddd7d`). One spread move hits a holder of Weakness Policy and its ally with Symbiosis and Air Balloon: the policy is used up, Symbiosis passes the balloon on, and then the balloon's own reaction runs for the ally that no longer has it. `runEvent` asks a collected item handler only whether the holder ignores items now (Klutz, Magic Room). The engine asked whether it still held the balloon, so the `-enditem` line was missing, and so was the item-used event, in which the other holder's Symbiosis can hand the balloon back. Tests: three scripted battles in `tests/python/test_md_replay.py`.
+
+- **Unaware leaves the Special Defense stages of an attacker** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). Under Wonder Room, Body Press uses its user's Special Defense stages. The target's Unaware ignores Attack, Defense and Special Attack only; the engine ignored these too. It concerns battles only: a damage query has no field for Wonder Room.
 
 - **Fairy Lock's residual handler moves behind the side conditions once it has trapped** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). `runEvent` gives its state the field as target, which changes its subOrder from 2 to 5. Only the place of the tie between Quick Guard and Wide Guard in the sorted list moves, so no line of the battle changes.
 
