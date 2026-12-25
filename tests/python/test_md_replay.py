@@ -383,6 +383,21 @@ def test_a_thrown_berry_does_not_eat_the_item_that_replaced_it(world):
 
 
 @needs_showdown
+def test_long_reach_takes_the_contact_that_shell_side_arm_has_gained(world):
+    """The move's own ModifyMove makes it physical and gives it contact. The user's Long Reach (from Skill Swap)
+    answers the event after that, so Rocky Helmet does not hurt the user."""
+    recording = json.loads((REPLAYS / "shell-side-arm-with-long-reach.json").read_text())
+    assert replay(world, "shell-side-arm-with-long-reach") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_physical_shell_side_arm_makes_contact(world):
+    """The control: the same battle without Long Reach. Rocky Helmet hurts the user."""
+    recording = json.loads((REPLAYS / "shell-side-arm-with-contact.json").read_text())
+    assert replay(world, "shell-side-arm-with-contact") == len(recording["choices"])
+
+
+@needs_showdown
 def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
     """Showdown asks once, when the battle starts, whether a Pokémon can Mega Evolve (`canMegaEvo`): Delphox takes the
     Delphoxite of a foe by Magician, and its next request offers no Mega Evolution."""

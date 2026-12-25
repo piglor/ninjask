@@ -727,14 +727,6 @@ impl Battle {
         } else {
             mv
         };
-        let long_reach;
-        let mv = match self.long_reach_on_modify_move(r, mv) {
-            Some(m) => {
-                long_reach = m;
-                &long_reach
-            }
-            None => mv,
-        };
         self.active_move.round_doubled =
             std::mem::take(&mut self.turn_state.round_source) && !locked;
         // useMoveInner: ModifyTarget (Comeuppance aims at its last attacker),
@@ -765,6 +757,16 @@ impl Battle {
                 None => mv,
             },
             _ => mv,
+        };
+        // The user's ability answers `runEvent('ModifyMove')`, after the move's own handler: Long
+        // Reach takes away also the contact that a physical Shell Side Arm has just gained.
+        let long_reach;
+        let mv = match self.long_reach_on_modify_move(r, mv) {
+            Some(m) => {
+                long_reach = m;
+                &long_reach
+            }
+            None => mv,
         };
         // Wonder Room's ModifyMove: Body Press swaps the boosts it uses.
         let wonder;
