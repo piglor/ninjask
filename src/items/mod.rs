@@ -252,7 +252,10 @@ impl Battle {
             MirrorHerb,
         }
         let mut hs: Small<(MonRef, H, ModHandler)> = Small::new();
-        for r in self.all_active() {
+        // The side of the Pokémon that evolved is asked before its foes.
+        let mut holders = self.all_active();
+        holders.sort_by_key(|h| h.0 != mega.0);
+        for r in holders {
             if self.raw_ability_kind(r) == crate::kinds::AbilityKind::Opportunist {
                 hs.push((r, H::Opportunist, ModHandler::new(0, self.mon(r).speed, 7)));
             }

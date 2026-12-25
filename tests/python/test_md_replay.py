@@ -272,11 +272,23 @@ def test_a_suppressed_ability_still_sorts(world, name):
 
 @needs_showdown
 @pytest.mark.parametrize(
-    "name", ["draws-suppressed-shadow-tag", "draws-suppressed-poison-heal", "draws-revived-leftovers"]
+    "name",
+    [
+        "draws-suppressed-shadow-tag",
+        "draws-suppressed-poison-heal",
+        "draws-revived-leftovers",
+        "draws-thawing-move",
+        "draws-mega-beside-focus-punch",
+        "draws-choice-specs-on-a-curse-at-an-ally",
+        "draws-choice-specs-on-expanding-force",
+        "draws-fairy-lock-beside-two-guards",
+    ],
 )
-def test_a_handler_that_does_nothing_counts_in_the_length_of_the_shuffle(world, name):
-    """The handler ties with nobody, so the generator moves on alike without it, and only the arguments of the draw between
-    the others show that it was left out: the recording holds Showdown's draws after every step."""
+def test_only_the_requests_show_a_draw_of_another_shape_or_place(world, name):
+    """A handler that ties with nobody still counts in the length of the shuffle between the others, and a Mega Evolution's
+    Speed is asked before Focus Punch's target. A move whose own handler changed its target type draws a target before a Choice
+    item adds its volatile. Fairy Lock's handler comes after a side's guards once it has trapped. Without any of these the generator moves on alike, and only the requests
+    differ: the recording holds Showdown's draws after every step."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert recording["format"] == FORMAT
     teams = recording["teams"]
@@ -292,6 +304,36 @@ def test_a_handler_that_does_nothing_counts_in_the_length_of_the_shuffle(world, 
         for c in step["choices"]:
             battle.choose(c["player"], c["choice"])
         assert battle.take_draws() == as_tuples(step["draws"]), number
+
+
+@needs_showdown
+def test_a_dragged_in_pokemon_shares_the_switch_in_event_of_the_queued_ones(world):
+    """Round moves the next Round to the front of the queue, between a switch and its `runSwitch`. Its user is dragged out by
+    a Red Card there: the Pokémon that comes in and the one still queued answer one SwitchIn event, the faster first."""
+    recording = json.loads((REPLAYS / "dragged-in-beside-a-queued-switch-in.json").read_text())
+    assert replay(world, "dragged-in-beside-a-queued-switch-in") == len(recording["choices"])
+
+
+@needs_showdown
+def test_stench_and_a_held_kings_rock_add_one_flinch_chance(world):
+    """Each of the two adds its chance only to a move without a flinch; the thrown King's Rock then adds its own."""
+    recording = json.loads((REPLAYS / "stench-throws-a-kings-rock.json").read_text())
+    assert replay(world, "stench-throws-a-kings-rock") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_curse_that_became_a_move_at_its_user_asks_no_accuracy_event(world):
+    """Golurk chose Curse as a Ghost and is a Water type when it moves: a status move at its user is sure to hit, and two
+    equally fast No Guard draw nothing."""
+    recording = json.loads((REPLAYS / "curse-of-a-ghost-that-lost-its-type.json").read_text())
+    assert replay(world, "curse-of-a-ghost-that-lost-its-type") == len(recording["choices"])
+
+
+@needs_showdown
+def test_unaware_leaves_the_special_defense_stages_that_body_press_uses_in_wonder_room(world):
+    """Unaware of the target ignores the user's stages of Attack, Defense and Special Attack only."""
+    recording = json.loads((REPLAYS / "body-press-in-wonder-room-at-unaware.json").read_text())
+    assert replay(world, "body-press-in-wonder-room-at-unaware") == len(recording["choices"])
 
 
 @needs_showdown
@@ -513,3 +555,52 @@ def test_psychic_terrain_stops_a_priority_that_an_ability_raised(world):
     """A guard, no fault was found here: Prankster's Thunder Wave and Gale Wings' Brave Bird fail at grounded targets."""
     recording = json.loads((REPLAYS / "psychic-terrain-raised-priority.json").read_text())
     assert replay(world, "psychic-terrain-raised-priority") == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "hit-tie-spiky-shield-over-focus-punch",
+        "hit-tie-decorate-on-the-holder",
+        "hit-tie-block-that-fails",
+        "hit-tie-after-you-that-fails",
+        "hit-tie-life-dew-at-full-hp",
+        "hit-tie-roar-at-the-holder",
+        "hit-tie-unseen-fist-through-the-shield",
+        "hit-tie-unseen-fist-knocks-the-holder-out",
+        "hit-tie-three-handlers-own-tempo",
+        "hit-tie-three-handlers-anger-point",
+        "hit-tie-ditto-transformed-into-chesnaught",
+        "hit-tie-heal-bell-on-the-ally",
+        "hit-tie-heal-bell-that-cures",
+        "hit-tie-future-sight-lands-on-the-holder",
+        "hit-control-spiky-shield-without-encore",
+        "hit-control-encored-into-protect",
+        "hit-control-heal-bell-beside-the-first-slot",
+    ],
+)
+def test_two_volatiles_that_answer_the_hit_event_draw_their_order(world, name):
+    """Encore turns a chosen Focus Punch into last turn's Spiky Shield. Both volatiles have an `onHit`, equal in all that
+    `comparePriority` reads, so every move that reaches the Pokémon draws once more: the shield itself, and each later one
+    that passes it, also when its effect fails (the recording says which). The generator is compared after every input, so
+    each of these draws counts; the controls have one handler."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "order-trick-hands-over-a-white-herb",
+        "order-tie-red-card-and-berserk",
+        "order-tie-eject-button-and-color-change",
+        "order-tie-herbs-after-mega",
+    ],
+)
+def test_handlers_are_asked_in_the_order_showdown_lists_them(world, name):
+    """Showdown lists an event's handlers in a fixed order (status, volatiles, ability, item; the target's side before
+    its foes) and sorts that list by swapping. So the place of one handler decides, with the same draws, which of two
+    equal others comes first. The recording says which list each battle is about."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])

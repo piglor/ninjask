@@ -49,8 +49,15 @@ impl Battle {
             // The item's own `fling.status` (Light Ball, Poison Barb, Flame Orb, Toxic Orb).
             m.secondaries.push(sec(None, Some(status), None));
         } else if it.id == "kingsrock" {
-            // ModifyMove ran first: King's Rock added its own 10% flinch.
-            m.secondaries.push(sec(Some(10), None, Some("flinch")));
+            // ModifyMove ran first: the held King's Rock added its own 10% flinch, unless the
+            // move had one already (Stench's).
+            if !m
+                .secondaries
+                .iter()
+                .any(|s| s.volatile.as_deref() == Some("flinch"))
+            {
+                m.secondaries.push(sec(Some(10), None, Some("flinch")));
+            }
             m.secondaries.push(sec(None, None, Some("flinch")));
         }
         // addVolatile('fling')

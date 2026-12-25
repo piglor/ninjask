@@ -782,17 +782,6 @@ impl Battle {
             let ident = self.ident(r);
             log_line!(self, "|-activate|{ident}|move: Struggle");
         }
-        self.run_ability_modify_move(r, mv);
-        if self.item_kind(r).map(|k| k.is_choice()).unwrap_or(false)
-            && self.mon(r).vol.choice_lock.is_none()
-            && !bounced
-        {
-            // The Choice item's `onModifyMove` is `addVolatile('choicelock')`:
-            // a new volatile runs `TryAddVolatile`, whose sort draws on ties.
-            self.try_add_volatile_sort(r);
-            self.mon_mut(r).vol.choice_lock = Some(move_id);
-        }
-        self.frz_on_modify_move(r, move_id);
         // ModifyMove changed the target type (Expanding Force in Psychic
         // Terrain): Showdown draws a new random target after the move's own
         // handler and again after the event, both compared with the base target.
@@ -856,6 +845,9 @@ impl Battle {
                 self.speed_sort_by(&mut hs, compare_mod);
             }
         }
+        // Then the handlers run. Showdown has drawn the new target above by now.
+        self.run_ability_modify_move(r, mv);
+        self.frz_on_modify_move(r, move_id);
         // Their onModifyMove stops a sound or healing move the Pokémon was
         // made to use (Magic Bounce); useMoveInner then draws a random
         // target for the move that is no longer there.
@@ -878,6 +870,16 @@ impl Battle {
         if called_by.is_some() && self.gravity_on_before_move(r, mv) {
             self.get_random_target(r, Target::Normal);
             return Some(false);
+        }
+        // The item's handler comes last (subOrder 8), so a move that was stopped above does not reach it.
+        if self.item_kind(r).map(|k| k.is_choice()).unwrap_or(false)
+            && self.mon(r).vol.choice_lock.is_none()
+            && !bounced
+        {
+            // The Choice item's `onModifyMove` is `addVolatile('choicelock')`:
+            // a new volatile runs `TryAddVolatile`, whose sort draws on ties.
+            self.try_add_volatile_sort(r);
+            self.mon_mut(r).vol.choice_lock = Some(move_id);
         }
         if target_type != mv.target {
             target = self.get_random_target(r, target_type);
@@ -1361,6 +1363,17 @@ impl Battle {
                 // Other field moves are reported unsupported (dex/support.rs).
                 _ => true,
             };
+            // `runMoveEffects` leaves the Hit event out for the targets `all`, `allySide` and `foeSide`
+            // only: a move at the whole team runs it on the first Pokémon of `alliesAndSelf()`,
+            // whether or not it did anything.
+            if mv.target == Target::AllyTeam {
+                let first = (0..self.sides[r.0].n_active)
+                    .filter_map(|slot| self.active(r.0, slot))
+                    .find(|&p| self.mon(p).hp > 0);
+                if let Some(first) = first {
+                    self.hit_event(r, first, mv);
+                }
+            }
             if std::mem::take(&mut self.active_move.field_not_fail) {
                 return None;
             }

@@ -120,10 +120,7 @@ impl Battle {
             return TryHit::Hit;
         }
         let conds = self.sides[t.0].conds;
-        let target_type = match self.active_move.target_type {
-            Some((r, id, t)) if r == src && id == mv.idx => t,
-            _ => self.move_target_type(src, mv),
-        };
+        let target_type = self.used_target_type(src, mv);
         let spread_move = matches!(target_type, Target::AllAdjacent | Target::AllAdjacentFoes);
         // Both guards have the same priority: the one set up first answers.
         for c in conds.in_order() {
@@ -307,6 +304,14 @@ impl Battle {
         }
     }
 
+    /// The target type of the move in use, as its own ModifyMove left it (Curse, Expanding Force).
+    fn used_target_type(&self, src: MonRef, mv: &Move) -> Target {
+        match self.active_move.target_type {
+            Some((r, id, t)) if r == src && id == mv.idx => t,
+            _ => self.move_target_type(src, mv),
+        }
+    }
+
     /// Status moves on the user and Toxic from a Poison type always hit.
     fn accuracy_sure(&self, r: MonRef, mv: &Move) -> bool {
         let poison = self
@@ -316,7 +321,7 @@ impl Battle {
             .poison
             .map(|p| self.has_type_of(r, p))
             .unwrap_or(false);
-        (mv.target == Target::SelfTarget && mv.category == Category::Status)
+        (self.used_target_type(r, mv) == Target::SelfTarget && mv.category == Category::Status)
             || (mv.id == "toxic" && poison)
     }
 
@@ -722,10 +727,8 @@ impl Battle {
                     MoveKind::ShellSideArm => self.shell_side_arm_on_hit(r, t, mv),
                     _ => {}
                 }
-                // The Hit event's handlers by effect type: a volatile
-                // (Beak Blast) before an ability (Anger Point).
-                self.beak_blast_on_hit(r, t, mv);
-                self.run_hit(t);
+                self.hit_event(r, t, mv);
+                self.anger_point_on_hit(t);
             }
             if mv.self_switch && !reached.is_empty() {
                 self.set_self_switch(r, mv.idx);
@@ -1350,9 +1353,8 @@ impl Battle {
         }
     }
 
-    /// `runEvent('Hit')` on a target of a damaging move: Anger Point maxes
-    /// Attack after a critical hit.
-    pub(crate) fn run_hit(&mut self, t: MonRef) {
+    /// Anger Point's `onHit`, at a target of a damaging move: it maxes Attack after a critical hit.
+    pub(crate) fn anger_point_on_hit(&mut self, t: MonRef) {
         if !self.has_ability(t, AbilityKind::AngerPoint)
             || self.mon(t).hp == 0
             || !self.active_move.crit.contains(&t)

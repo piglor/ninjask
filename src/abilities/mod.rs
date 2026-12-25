@@ -451,8 +451,8 @@ impl Battle {
         effect: EffectRef,
     ) {
         // The handlers as runEvent collects them (event_sort's order: the
-        // target's own, the source's, then each active Pokémon's ally or foe
-        // and onAny ones, ability before item), sorted once; then each runs.
+        // target's own, each active Pokémon's ally or foe and onAny ones, then
+        // the source's, ability before item), sorted once; then each runs.
         #[derive(Clone, Copy)]
         enum H {
             Own,
@@ -474,9 +474,6 @@ impl Battle {
         };
         if !self.probe {
             push(self, &mut hs, t, Role::Own, H::Own);
-            if let Some(src) = source {
-                push(self, &mut hs, src, Role::Source, H::Other);
-            }
             for side in [t.0, 1 - t.0] {
                 let role = if side == t.0 { Role::Ally } else { Role::Foe };
                 for slot in 0..self.sides[side].n_active {
@@ -493,6 +490,9 @@ impl Battle {
                     push(self, &mut hs, h, role, tag);
                     push(self, &mut hs, h, Role::Any, H::Other);
                 }
+            }
+            if let Some(src) = source {
+                push(self, &mut hs, src, Role::Source, H::Other);
             }
             if hs.len() > 1 {
                 self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.1, &b.1));
@@ -809,8 +809,13 @@ impl Battle {
             return;
         }
         let mut hs: ArrayVec<ModHandler, MAX_SORTED_HANDLERS> = ArrayVec::new();
+        // `findEventHandlers`' order, which the sort's swaps carry into the order of equal
+        // handlers: the target's status (subOrder 0), volatiles, ability and item, its side and its
+        // foes, the source's, then the conditions of the side and the field.
+        let (status, around): (ArrayVec<ModHandler, 2>, ArrayVec<ModHandler, 2>) =
+            conditions.into_iter().partition(|h| h.sub_order == 0);
+        hs.extend(status);
         hs.extend(extra.iter().copied());
-        hs.extend(conditions);
         // Immunity: the target's volatiles with an onImmunity handler (Magnet
         // Rise, and Dig or Dive while charging), in the order they were added.
         if event == Event::Immunity {
@@ -831,9 +836,6 @@ impl Battle {
             }
         }
         self.push_event_handlers(&mut hs, event, Role::Own, target);
-        if let Some(src) = source {
-            self.push_event_handlers(&mut hs, event, Role::Source, src);
-        }
         for s in [target.0, 1 - target.0] {
             let side_role = if s == target.0 { Role::Ally } else { Role::Foe };
             for slot in 0..self.sides[s].n_active {
@@ -843,6 +845,10 @@ impl Battle {
                 self.push_side_event_handlers(&mut hs, event, side_role, h);
             }
         }
+        if let Some(src) = source {
+            self.push_event_handlers(&mut hs, event, Role::Source, src);
+        }
+        hs.extend(around);
         if hs.len() > 1 {
             self.speed_sort_by(&mut hs, compare_mod);
         }
@@ -1111,6 +1117,10 @@ impl Battle {
         line: usize,
     ) -> bool {
         let mut hs: Small<(Option<MonRef>, ModHandler)> = Small::new();
+        if self.mon(src).vol.metronome.is_some() {
+            // The Metronome volatile's handler (priority -2) is the user's own: first in the list.
+            hs.push((None, ModHandler::new(-2, self.mon(src).speed, 2)));
+        }
         for s in [src.0, 1 - src.0] {
             for slot in 0..self.sides[s].n_active {
                 let Some(h) = self.active(s, slot).filter(|&h| self.mon(h).hp > 0) else {
@@ -1126,10 +1136,6 @@ impl Battle {
                     hs.push((Some(h), key));
                 }
             }
-        }
-        if self.mon(src).vol.metronome.is_some() {
-            // The Metronome volatile's handler (priority -2) joins the sort.
-            hs.push((None, ModHandler::new(-2, self.mon(src).speed, 2)));
         }
         if hs.len() > 1 {
             self.speed_sort_by(&mut hs, |a, b| compare_mod(&a.1, &b.1));

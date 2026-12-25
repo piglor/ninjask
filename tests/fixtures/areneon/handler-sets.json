@@ -252,6 +252,95 @@
     ]
    }
   },
+  "Hit": {
+   "abilities": {
+    "Own": [
+     "angerpoint",
+     "owntempo"
+    ]
+   },
+   "conditions": {
+    "Own": [
+     "banefulbunker",
+     "beakblast",
+     "focuspunch",
+     "kingsshield",
+     "spikyshield"
+    ]
+   },
+   "items": {},
+   "moves": {
+    "Own": [
+     "acupressure",
+     "afteryou",
+     "allyswitch",
+     "banefulbunker",
+     "batonpass",
+     "beakblast",
+     "bellydrum",
+     "block",
+     "bugbite",
+     "clangoroussoul",
+     "clearsmog",
+     "copycat",
+     "corrosivegas",
+     "curse",
+     "defog",
+     "detect",
+     "endure",
+     "entrainment",
+     "focuspunch",
+     "forestscurse",
+     "guardsplit",
+     "guardswap",
+     "healbell",
+     "healpulse",
+     "instruct",
+     "jawlock",
+     "kingsshield",
+     "lockon",
+     "magicpowder",
+     "meanlook",
+     "moonlight",
+     "morningsun",
+     "painsplit",
+     "partingshot",
+     "pluck",
+     "pollenpuff",
+     "powersplit",
+     "powerswap",
+     "protect",
+     "psychup",
+     "quash",
+     "recycle",
+     "reflecttype",
+     "rest",
+     "roleplay",
+     "shedtail",
+     "shellsidearm",
+     "simplebeam",
+     "skillswap",
+     "sleeptalk",
+     "soak",
+     "speedswap",
+     "spikyshield",
+     "spite",
+     "steelroller",
+     "strengthsap",
+     "stuffcheeks",
+     "substitute",
+     "swallow",
+     "switcheroo",
+     "synthesis",
+     "tidyup",
+     "topsyturvy",
+     "transform",
+     "trick",
+     "trickortreat",
+     "worryseed"
+    ]
+   }
+  },
   "Immunity": {
    "abilities": {
     "Own": [

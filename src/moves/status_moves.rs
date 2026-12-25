@@ -70,6 +70,8 @@ impl Battle {
         }
         for t in reached {
             let ti = self.ident(t);
+            // Set where the target is left out before the Hit event at the end of `runMoveEffects`.
+            let mut stopped = false;
             let ok = match kind {
                 MoveKind::Substitute => {
                     // onTryHit: one substitute at a time, and it costs a
@@ -240,13 +242,23 @@ impl Battle {
                 _ => {
                     let did = self.primary_effects(r, t, mv, true);
                     plain_fail |= did == Did::Fail;
+                    // A heal or a status that fails ends the target's effects at once.
+                    stopped = did == Did::Null && (mv.heal.is_some() || mv.status.is_some());
                     matches!(did, Did::Done | Did::Nothing)
                 }
             };
             any |= ok;
+            // The move's own onTryHit refused these, before any effect.
+            stopped |= !ok
+                && matches!(
+                    kind,
+                    MoveKind::Substitute | MoveKind::HelpingHand | MoveKind::ClangorousSoul
+                );
+            // The Hit event runs whether or not the effects before it did anything.
+            if !stopped {
+                self.hit_event(r, t, mv);
+            }
             if ok {
-                // The Hit event (Focus Punch loses focus to an ally's Pollen Puff).
-                self.beak_blast_on_hit(r, t, mv);
                 hit.push(t);
             }
         }
@@ -399,11 +411,16 @@ impl Battle {
         }
         let (si, ti) = (self.ident(src), self.ident(t));
         log_line!(self, "|-activate|{si}|move: Trick|[of] {ti}");
+        // Both items were taken before either is handed over: what the first one sets off (a White
+        // Herb used at once, then Symbiosis) finds the other Pokémon without its item.
+        for holder in [t, src] {
+            self.mon_mut(holder).set_item(None);
+        }
         for (who, gets, lost) in [(t, mine, yours), (src, yours, mine)] {
-            self.mon_mut(who).set_item(gets);
             let wi = self.ident(who);
             match gets {
                 Some(i) => {
+                    self.mon_mut(who).set_item(Some(i));
                     // setItem: the item's Start (Air Balloon, seeds), then the message.
                     self.item_on_start(who);
                     let name = self.dex.item(i).name.clone();

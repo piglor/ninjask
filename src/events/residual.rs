@@ -513,8 +513,9 @@ impl Battle {
             PSEUDO_WONDER_ROOM,
         };
         // Trick Room (27, 1), Gravity (27, 2), Magic Room (27, 6), Wonder
-        // Room (27, 5), and Fairy Lock (a duration only; a pseudo-weather's
-        // state has no target, so subOrder 2).
+        // Room (27, 5), and Fairy Lock (a duration only). Its state has no
+        // target until its `onTrapPokemon` has run at the end of its first turn
+        // (`runEvent` sets it): subOrder 2, and 5 in its last residual step.
         let trick_order = order(self, "trickroom", "onFieldResidualOrder", 27);
         let trick_sub = self.cond_u32("trickroom", "onFieldResidualSubOrder", 1);
         let pseudo_weather = [
@@ -551,7 +552,7 @@ impl Battle {
                 PSEUDO_FAIRY_LOCK,
                 HandlerKind::FairyLock,
                 NO_ORDER,
-                2,
+                if self.field.fairy_lock == 1 { 5 } else { 2 },
             ),
         ];
         let mut field_handlers: Vec<(u16, Handler)> = pseudo_weather

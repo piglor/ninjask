@@ -146,7 +146,8 @@ impl Battle {
                                         None => (ms, target, mega, 0),
                                     };
                                     // resolveAction resolves the before-turn callback first, then
-                                    // the charge callback (each draws a random target), and queues
+                                    // the Mega Evolution, then the charge callback (each asks for
+                                    // the Speed, a callback draws a random target too), and queues
                                     // them as [charge, mega, before-turn, move].
                                     let id = if ms == EXTERNAL {
                                         lock_id
@@ -165,6 +166,12 @@ impl Battle {
                                             target,
                                         })
                                     });
+                                    let mega = mega.then(|| {
+                                        self.resolve_chosen_action(ActionKind::MegaEvo {
+                                            side: s,
+                                            mon: r.1,
+                                        })
+                                    });
                                     if ms < RECHARGE && self.priority_charge_move(id) {
                                         new_actions.push(self.resolve_chosen_action(
                                             ActionKind::PriorityCharge {
@@ -174,11 +181,7 @@ impl Battle {
                                             },
                                         ));
                                     }
-                                    if mega {
-                                        new_actions.push(self.resolve_chosen_action(
-                                            ActionKind::MegaEvo { side: s, mon: r.1 },
-                                        ));
-                                    }
+                                    new_actions.extend(mega);
                                     new_actions.extend(before);
                                     let kind = ActionKind::Move {
                                         side: s,
