@@ -256,6 +256,7 @@ impl Battle {
                     MoveKind::Substitute | MoveKind::HelpingHand | MoveKind::ClangorousSoul
                 );
             // The Hit event runs whether or not the effects before it did anything.
+            let _ = stopped;
             if ok {
                 self.hit_event(r, t, mv);
             }
