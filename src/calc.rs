@@ -303,9 +303,6 @@ impl Battle {
         let dex = self.dex.clone();
         let kind = dex.move_kind[move_id as usize];
         let mut mv: Cow<Move> = Cow::Borrowed(dex.mv(move_id));
-        if let Some(m) = self.long_reach_on_modify_move(r, &mv) {
-            mv = Cow::Owned(m);
-        }
         let (move_type, type_changed) = self.move_type(r, &mv, kind);
         if kind == MoveKind::ShellSideArm {
             if let Some(t) = ssa_target {
@@ -313,6 +310,10 @@ impl Battle {
                     mv = Cow::Owned(m);
                 }
             }
+        }
+        // After the move's own handler, as in `use_move`.
+        if let Some(m) = self.long_reach_on_modify_move(r, &mv) {
+            mv = Cow::Owned(m);
         }
         if let Some(m) = self.wonder_room_on_modify_move(&mv) {
             mv = Cow::Owned(m);

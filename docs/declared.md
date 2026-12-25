@@ -71,6 +71,11 @@ A query without `hit_steps` leaves the hit loop's two steps before the damage ou
 them: its answer differs from a battle where a move ends the screens or a gem is used.
 `tests/declared_check.rs` runs it over the damage queries of the case files.
 
+The check finds a difference between the layer and the battle, not one that both have. They share the move step, and `use_move` and
+`prepare_move` run the handlers of a move, its user's ability and the field in the same order. An order that is wrong in both gives two equal
+answers, and the check passes. Only a comparison with the pinned Showdown finds that: the recorded cases, the recorded battles, and Areneon's
+comparison runs. So a clean check says that the layer answers as this engine plays, and nothing about whether the engine plays as Showdown does.
+
 ## The `queue_read` note of a `move_outcome` answer
 
 Areneon's feature builder folds a branch's opposing switches only when the answer cannot depend on which later actions the branch
