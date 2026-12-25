@@ -303,6 +303,21 @@ def test_only_the_requests_show_a_draw_of_another_shape_or_place(world, name):
 
 
 @needs_showdown
+def test_a_dragged_in_pokemon_shares_the_switch_in_event_of_the_queued_ones(world):
+    """Round moves the next Round to the front of the queue, between a switch and its `runSwitch`. Its user is dragged out by
+    a Red Card there: the Pokémon that comes in and the one still queued answer one SwitchIn event, the faster first."""
+    recording = json.loads((REPLAYS / "dragged-in-beside-a-queued-switch-in.json").read_text())
+    assert replay(world, "dragged-in-beside-a-queued-switch-in") == len(recording["choices"])
+
+
+@needs_showdown
+def test_stench_and_a_held_kings_rock_add_one_flinch_chance(world):
+    """Each of the two adds its chance only to a move without a flinch; the thrown King's Rock then adds its own."""
+    recording = json.loads((REPLAYS / "stench-throws-a-kings-rock.json").read_text())
+    assert replay(world, "stench-throws-a-kings-rock") == len(recording["choices"])
+
+
+@needs_showdown
 def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
     """Showdown asks once, when the battle starts, whether a Pokémon can Mega Evolve (`canMegaEvo`): Delphox takes the
     Delphoxite of a foe by Magician, and its next request offers no Mega Evolution."""
