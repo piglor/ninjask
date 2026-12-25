@@ -545,3 +545,22 @@ def test_two_volatiles_that_answer_the_hit_event_draw_their_order(world, name):
     each of these draws counts; the controls have one handler."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "order-tie-mega-beside-focus-punch",
+        "order-tie-thawing-move",
+        "order-trick-hands-over-a-white-herb",
+        "order-tie-red-card-and-berserk",
+        "order-tie-eject-button-and-color-change",
+        "order-tie-herbs-after-mega",
+    ],
+)
+def test_handlers_are_asked_in_the_order_showdown_lists_them(world, name):
+    """Showdown lists an event's handlers in a fixed order (status, volatiles, ability, item; the target's side before
+    its foes) and sorts that list by swapping. So the place of one handler decides, with the same draws, which of two
+    equal others comes first. The recording says which list each battle is about."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
