@@ -1,0 +1,164 @@
+{
+ "id": "a-thrown-mental-herb-replaced-by-symbiosis",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Passimian throws its Mental Herb at Polteageist, whose Cursed Body disables the Fling. Floette's Symbiosis hands Passimian a Shuca Berry in place of the herb, and the herb's own reaction does not use the berry.",
+ "seed": "sodium,00000000000000000000000000009104",
+ "teams": {
+  "p1": "Polteageist|||CursedBody|rest,shadowball,protect|Hardy|32,,,,,||||50|]Aggron|||Sturdy|rest,protect,ironhead|Hardy|32,,,,,||||50|]Politoed|||WaterAbsorb|surf,protect|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|bravebird,protect|Hardy|32,,,,,||||50|]Rotom|||Levitate|thunderbolt,protect|Hardy|32,,,,,||||50|]Gengar|||CursedBody|sludgebomb,protect|Hardy|32,,,,,||||50|",
+  "p2": "Passimian||MentalHerb|Receiver|fling,rest,protect|Hardy|32,,,,,32||||50|]Florges||ShucaBerry|Symbiosis|calmmind,rest,protect,moonblast|Hardy|32,,,,,||||50|]Garchomp|||SandVeil|dragonclaw,protect|Hardy|32,,,,,||||50|]Meowscarada|||Overgrow|flowertrick,protect|Hardy|32,,,,,||||50|]Forretress|||Sturdy|gyroball,protect|Hardy|32,,,,,||||50|]Ampharos|||Static|thunderbolt,protect|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2"
+  }
+ ]
+}

@@ -368,6 +368,21 @@ def test_an_item_handed_on_before_its_own_reaction_finds_nothing_to_use(world):
 
 
 @needs_showdown
+def test_a_thrown_mental_herb_does_not_use_the_item_that_replaced_it(world):
+    """Symbiosis replaces the thrown item in the same Update. `useItem` refuses an item other than the one whose
+    reaction calls it."""
+    recording = json.loads((REPLAYS / "a-thrown-mental-herb-replaced-by-symbiosis.json").read_text())
+    assert replay(world, "a-thrown-mental-herb-replaced-by-symbiosis") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_thrown_berry_does_not_eat_the_item_that_replaced_it(world):
+    """The same for `eatItem`: Heal Block kept the Sitrus Berry uneaten until the Fling, and a Focus Sash follows it."""
+    recording = json.loads((REPLAYS / "a-thrown-sitrus-berry-replaced-by-symbiosis.json").read_text())
+    assert replay(world, "a-thrown-sitrus-berry-replaced-by-symbiosis") == len(recording["choices"])
+
+
+@needs_showdown
 def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
     """Showdown asks once, when the battle starts, whether a Pokémon can Mega Evolve (`canMegaEvo`): Delphox takes the
     Delphoxite of a foe by Magician, and its next request offers no Mega Evolution."""
