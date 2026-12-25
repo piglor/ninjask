@@ -143,9 +143,9 @@ impl Battle {
             // once, before it runs any of them: an item or ability the
             // earlier handlers give it (Symbiosis after a Fling, Trace) acts
             // at the next Update, and one they take away still has its
-            // handler called (which then finds nothing to eat or use).
+            // handler called (which then eats or uses nothing).
             let ability = self.mon(r).ability;
-            let item = self.held_item_kind(r);
+            let item = self.mon(r).item;
             self.volatile_update(r);
             self.ability_update(r, ability);
             self.item_update(r, item);
@@ -282,28 +282,32 @@ impl Battle {
     }
 
     /// The items' `onUpdate`: healing and cure berries, Mental Herb and
-    /// Leppa Berry. Items do nothing without HP. `item` is the kind `r` held
+    /// Leppa Berry. Items do nothing without HP. `item` is the one `r` held
     /// when the Update collected its handlers: its handler runs unless `r`
-    /// ignores its item now, and eats or uses whatever `r` holds now (nothing,
-    /// when the item went away: `eatItem` and `useItem` then fail).
-    pub(crate) fn item_update(&mut self, r: MonRef, item: Option<ItemKind>) {
+    /// ignores its item now, but eats or uses only that item. `eatItem` and
+    /// `useItem` fail when it went away, and when another one is held now
+    /// (`this.item !== sourceEffect.id && source === this`).
+    pub(crate) fn item_update(&mut self, r: MonRef, item: Option<ItemId>) {
+        let Some(id) = item.filter(|_| self.mon(r).item == item) else {
+            return;
+        };
         if self.mon(r).hp == 0 || self.item_ignored_now(r) {
             return;
         }
         let m = self.mon(r);
         // Only these items have an Update handler.
-        match item {
-            Some(ItemKind::SitrusBerry) | Some(ItemKind::OranBerry) => {
+        match self.dex.item_kind[id as usize] {
+            ItemKind::SitrusBerry | ItemKind::OranBerry => {
                 if m.hp as u32 * 2 <= m.maxhp as u32 {
                     self.eat_item(r);
                 }
             }
-            Some(ItemKind::CureBerry(c)) => {
+            ItemKind::CureBerry(c) => {
                 if c.cures(m.status) || (c.cures_confusion() && m.vol.confusion > 0) {
                     self.eat_item(r);
                 }
             }
-            Some(ItemKind::MentalHerb) => {
+            ItemKind::MentalHerb => {
                 let v = self.mon(r).vol;
                 if (v.attract.is_some()
                     || v.taunt > 0
@@ -316,7 +320,7 @@ impl Battle {
                     self.mental_herb(r);
                 }
             }
-            Some(ItemKind::LeppaBerry) if self.mon(r).moves.iter().any(|ms| ms.pp == 0) => {
+            ItemKind::LeppaBerry if self.mon(r).moves.iter().any(|ms| ms.pp == 0) => {
                 self.eat_item(r);
             }
             _ => {}
