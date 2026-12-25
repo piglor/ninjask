@@ -337,6 +337,37 @@ def test_unaware_leaves_the_special_defense_stages_that_body_press_uses_in_wonde
 
 
 @needs_showdown
+def test_a_balloon_handed_on_during_a_hit_still_reports_that_it_is_gone(world):
+    """One hit reaches two Pokémon. The first uses its Weakness Policy, and the second hands it an Air Balloon by
+    Symbiosis. The balloon's reaction was collected before that, so it runs for a holder that has no item any more."""
+    recording = json.loads((REPLAYS / "a-balloon-handed-on-during-a-hit.json").read_text())
+    assert replay(world, "a-balloon-handed-on-during-a-hit") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_balloon_handed_on_during_a_hit_counts_as_used_by_its_first_holder(world):
+    """Both Pokémon have Symbiosis: the item event of the first holder makes the other one hand the balloon back."""
+    recording = json.loads((REPLAYS / "a-balloon-handed-on-and-back-during-a-hit.json").read_text())
+    assert replay(world, "a-balloon-handed-on-and-back-during-a-hit") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_balloon_is_ignored_once_its_holder_was_given_klutz_by_the_same_hit(world):
+    """Wandering Spirit swaps the abilities before the balloon's reaction runs, and its holder ignores items then."""
+    recording = json.loads((REPLAYS / "a-balloon-ignored-after-a-swap-of-abilities.json").read_text())
+    assert replay(world, "a-balloon-ignored-after-a-swap-of-abilities") == len(recording["choices"])
+
+
+@needs_showdown
+def test_an_item_handed_on_before_its_own_reaction_finds_nothing_to_use(world):
+    """Weakness Policy and Mirror Herb use the item their holder has now (`useItem`): once Symbiosis has handed them on,
+    their reaction to the same event does nothing. These two were right before the balloon's was."""
+    for name in ("a-weakness-policy-handed-on-during-a-hit", "a-mirror-herb-handed-on-after-a-move"):
+        recording = json.loads((REPLAYS / f"{name}.json").read_text())
+        assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
 def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
     """Showdown asks once, when the battle starts, whether a Pokémon can Mega Evolve (`canMegaEvo`): Delphox takes the
     Delphoxite of a foe by Magician, and its next request offers no Mega Evolution."""
