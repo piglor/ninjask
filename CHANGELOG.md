@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A dragged-in Pokémon shares the SwitchIn event of the queued switch-ins** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). Round moves the next Round to the front of the queue, so it can run between a switch and its switch-in effects. When a Red Card then drags its user out, `runSwitch` takes the queued Pokémon along: one event, the faster first. The engine ran two, the dragged one first. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
+- **Stench and a held King's Rock add one flinch chance to a Fling** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). Each adds its chance only to a move without a flinch; the thrown King's Rock then adds its own. The engine rolled three times. Test: a scripted battle in `tests/python/test_md_replay.py`.
+
 - **Handlers of an event are listed in Showdown's order** (Areneon #1598, found by differences in aimed battles and by reading, Showdown `a2eddd7d`). Showdown lists an event's handlers in a fixed order (the target's status, volatiles, ability and item; its side; its foes; the source; the conditions of the side and the field) and sorts by swapping, so the place of one handler decides, with the same draws, which of two equal others comes first. These lists were built in another order: AfterMoveSecondary (Berserk and Color Change after Red Card, Eject Button before the ability: another Red Card was used, another Kecleon changed color first), AfterMega (the first player's side before the evolving one), and, with no battle known that shows it, TryMove, Damage, BasePower, TryBoost and the shared `event_sort`. Tests: three scripted battles in `tests/python/test_md_replay.py`.
 
 - **A Mega Evolution's Speed is asked before Focus Punch's target is drawn** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). `resolveAction` resolves the Mega Evolution of a move before its priority charge; with two equally fast Unaware holders out that Speed draws, and the engine made the two draws in the other order. Test: a scripted battle in `tests/python/test_md_replay.py`.

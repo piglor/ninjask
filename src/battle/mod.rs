@@ -1002,15 +1002,7 @@ impl Battle {
             ActionKind::Revive { side, mon, target } => self.revive(side, mon, target),
             ActionKind::RunSwitch { side, mon } => {
                 switch_hp = Some(((side, mon), self.mon((side, mon)).hp));
-                // Batch consecutive runSwitch actions (Showdown `runSwitch`).
-                let mut switchers: Small<MonRef> = smallvec::smallvec![(side, mon)];
-                while let Some(ActionKind::RunSwitch { side, mon }) =
-                    self.queue.front().map(|a| a.kind)
-                {
-                    self.queue.pop_front();
-                    switchers.push((side, mon));
-                }
-                self.run_switch(&switchers);
+                self.run_switch((side, mon));
             }
             ActionKind::Residual => {
                 self.add("|");

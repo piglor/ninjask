@@ -33,8 +33,17 @@ enum SwitchInHandler {
 
 impl Battle {
     /// Showdown `runSwitch` and `fieldEvent('SwitchIn')`: switch-in abilities
-    /// of the Pokémon that just came in, fastest first.
-    pub(crate) fn run_switch(&mut self, switchers: &[MonRef]) {
+    /// of the Pokémon that just came in, fastest first. The switch-ins that
+    /// are next in the queue join it, also when `first` was dragged in (a
+    /// Round moved to the front of the queue can run between a switch and
+    /// its `runSwitch`).
+    pub(crate) fn run_switch(&mut self, first: MonRef) {
+        let mut switchers: Small<MonRef> = smallvec::smallvec![first];
+        while let Some(ActionKind::RunSwitch { side, mon }) = self.queue.front().map(|a| a.kind) {
+            self.queue.pop_front();
+            switchers.push((side, mon));
+        }
+        let switchers = switchers.as_slice();
         // The `tox` condition's `onSwitchIn`: the stage starts over when the
         // `SwitchIn` event runs, after every switch of the batch is made.
         for &r in switchers {
@@ -445,7 +454,7 @@ impl Battle {
         if drag {
             // Gen 5+: a dragged-in Pokémon's switch-in effects run at once,
             // with its stored speed as it was (the Speed stat).
-            self.run_switch(&[who]);
+            self.run_switch(who);
         } else {
             // insertChoice updates the Pokémon's speed before queueing runSwitch.
             let sp = self.action_speed_draw(who);
