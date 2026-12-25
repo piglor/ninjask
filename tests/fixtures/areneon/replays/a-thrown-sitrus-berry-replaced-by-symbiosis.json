@@ -1,0 +1,156 @@
+{
+ "id": "a-thrown-sitrus-berry-replaced-by-symbiosis",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Barbaracle, below half its HP and under Heal Block, throws the Sitrus Berry it cannot eat. Symbiosis hands it a Focus Sash in place of the berry, and the berry's own reaction does not eat the sash.",
+ "seed": "sodium,00000000000000000000000000009106",
+ "teams": {
+  "p1": "Florges|||FlowerVeil|psychicnoise,rest,protect|Hardy|32,,,,,32||||50|]Gengar|||CursedBody|sludgebomb,rest,protect|Hardy|32,,,,,16||||50|]Politoed|||WaterAbsorb|surf,protect|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|bravebird,protect|Hardy|32,,,,,||||50|]Rotom|||Levitate|thunderbolt,protect|Hardy|32,,,,,||||50|]Aggron|||Sturdy|ironhead,protect|Hardy|32,,,,,||||50|",
+  "p2": "Barbaracle||SitrusBerry|ToughClaws|fling,rest,protect|Hardy|32,,,,,||||50|]Oranguru||FocusSash|Symbiosis|calmmind,rest,protect,psychic|Hardy|32,,,,,||||50|]Garchomp|||SandVeil|dragonclaw,protect|Hardy|32,,,,,||||50|]Meowscarada|||Overgrow|flowertrick,protect|Hardy|32,,,,,||||50|]Forretress|||Sturdy|gyroball,protect|Hardy|32,,,,,||||50|]Ampharos|||Static|thunderbolt,protect|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 4 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 4 2"
+  }
+ ]
+}

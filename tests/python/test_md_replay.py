@@ -360,11 +360,26 @@ def test_a_balloon_is_ignored_once_its_holder_was_given_klutz_by_the_same_hit(wo
 
 @needs_showdown
 def test_an_item_handed_on_before_its_own_reaction_finds_nothing_to_use(world):
-    """Weakness Policy and Mirror Herb use the item their holder has now (`useItem`): once Symbiosis has handed them on,
+    """Weakness Policy and Mirror Herb use up their own item only (`useItem`): once Symbiosis has handed them on,
     their reaction to the same event does nothing. These two were right before the balloon's was."""
     for name in ("a-weakness-policy-handed-on-during-a-hit", "a-mirror-herb-handed-on-after-a-move"):
         recording = json.loads((REPLAYS / f"{name}.json").read_text())
         assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_thrown_mental_herb_does_not_use_the_item_that_replaced_it(world):
+    """Symbiosis replaces the thrown item in the same Update. `useItem` refuses an item other than the one whose
+    reaction calls it."""
+    recording = json.loads((REPLAYS / "a-thrown-mental-herb-replaced-by-symbiosis.json").read_text())
+    assert replay(world, "a-thrown-mental-herb-replaced-by-symbiosis") == len(recording["choices"])
+
+
+@needs_showdown
+def test_a_thrown_berry_does_not_eat_the_item_that_replaced_it(world):
+    """The same for `eatItem`: Heal Block kept the Sitrus Berry uneaten until the Fling, and a Focus Sash follows it."""
+    recording = json.loads((REPLAYS / "a-thrown-sitrus-berry-replaced-by-symbiosis.json").read_text())
+    assert replay(world, "a-thrown-sitrus-berry-replaced-by-symbiosis") == len(recording["choices"])
 
 
 @needs_showdown
