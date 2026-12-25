@@ -722,7 +722,9 @@ impl Battle {
                     MoveKind::ShellSideArm => self.shell_side_arm_on_hit(r, t, mv),
                     _ => {}
                 }
-                self.hit_event(r, t, mv);
+                if self.mon(t).vol.protect.is_none() {
+                    self.hit_event(r, t, mv);
+                }
                 self.anger_point_on_hit(t);
             }
             if mv.self_switch && !reached.is_empty() {
