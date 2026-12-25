@@ -1361,6 +1361,17 @@ impl Battle {
                 // Other field moves are reported unsupported (dex/support.rs).
                 _ => true,
             };
+            // `runMoveEffects` leaves the Hit event out for the targets `all`, `allySide` and `foeSide`
+            // only: a move at the whole team runs it on the first Pokémon of `alliesAndSelf()`,
+            // whether or not it did anything.
+            if mv.target == Target::AllyTeam {
+                let first = (0..self.sides[r.0].n_active)
+                    .filter_map(|slot| self.active(r.0, slot))
+                    .find(|&p| self.mon(p).hp > 0);
+                if let Some(first) = first {
+                    self.hit_event(r, first, mv);
+                }
+            }
             if std::mem::take(&mut self.active_move.field_not_fail) {
                 return None;
             }
