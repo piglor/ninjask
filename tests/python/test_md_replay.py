@@ -530,8 +530,12 @@ def test_psychic_terrain_stops_a_priority_that_an_ability_raised(world):
         "hit-tie-three-handlers-own-tempo",
         "hit-tie-three-handlers-anger-point",
         "hit-tie-ditto-transformed-into-chesnaught",
+        "hit-tie-heal-bell-on-the-ally",
+        "hit-tie-heal-bell-that-cures",
+        "hit-tie-future-sight-lands-on-the-holder",
         "hit-control-spiky-shield-without-encore",
         "hit-control-encored-into-protect",
+        "hit-control-heal-bell-beside-the-first-slot",
     ],
 )
 def test_two_volatiles_that_answer_the_hit_event_draw_their_order(world, name):
