@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A Curse that became a move at its user is sure to hit** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). Its user chose it as a Ghost and lost the type before it moved (Soak). `hitStepAccuracy` reads the target type that Curse's own ModifyMove left, and a status move at its user runs no Accuracy event; the engine read the base target and drew the order of two equally fast No Guard.
+
+- **A move that is aimed again draws its target before the ModifyMove event** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). The engine let a Choice item add its volatile first, and with it the draw between two equally fast handlers (Insomnia and an ally's Sweet Veil). It concerns Curse at an ally and Expanding Force on Psychic Terrain; the two draws take one random number each, so no line of the battle changes.
+
 - **A dragged-in Pokémon shares the SwitchIn event of the queued switch-ins** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). Round moves the next Round to the front of the queue, so it can run between a switch and its switch-in effects. When a Red Card then drags its user out, `runSwitch` takes the queued Pokémon along: one event, the faster first. The engine ran two, the dragged one first. Test: a scripted battle in `tests/python/test_md_replay.py`.
 
 - **Stench and a held King's Rock add one flinch chance to a Fling** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). Each adds its chance only to a move without a flinch; the thrown King's Rock then adds its own. The engine rolled three times. Test: a scripted battle in `tests/python/test_md_replay.py`.

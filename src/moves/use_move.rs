@@ -782,20 +782,6 @@ impl Battle {
             let ident = self.ident(r);
             log_line!(self, "|-activate|{ident}|move: Struggle");
         }
-        self.run_ability_modify_move(r, mv);
-        if self.item_kind(r).map(|k| k.is_choice()).unwrap_or(false)
-            && self.mon(r).vol.choice_lock.is_none()
-            && !bounced
-        {
-            // The Choice item's `onModifyMove` is `addVolatile('choicelock')`:
-            // a new volatile runs `TryAddVolatile`, whose sort draws on ties.
-            self.try_add_volatile_sort(r);
-            self.mon_mut(r).vol.choice_lock = Some(move_id);
-        }
-        // frz's handler is one of the event's: it is in the list sorted below, though it has cured
-        // the user by then.
-        let was_frozen = self.mon(r).status == Status::Frz;
-        self.frz_on_modify_move(r, move_id);
         // ModifyMove changed the target type (Expanding Force in Psychic
         // Terrain): Showdown draws a new random target after the move's own
         // handler and again after the event, both compared with the base target.
@@ -852,13 +838,16 @@ impl Battle {
                     hs.push(ModHandler::new(p, speed, crate::abilities::SUB_ORDER_ITEM));
                 }
             }
-            if was_frozen {
+            if self.mon(r).status == Status::Frz {
                 hs.push(ModHandler::new(0, speed, 0));
             }
             if hs.len() > 1 {
                 self.speed_sort_by(&mut hs, compare_mod);
             }
         }
+        // Then the handlers run. Showdown has drawn the new target above by now.
+        self.run_ability_modify_move(r, mv);
+        self.frz_on_modify_move(r, move_id);
         // Their onModifyMove stops a sound or healing move the Pokémon was
         // made to use (Magic Bounce); useMoveInner then draws a random
         // target for the move that is no longer there.
@@ -881,6 +870,16 @@ impl Battle {
         if called_by.is_some() && self.gravity_on_before_move(r, mv) {
             self.get_random_target(r, Target::Normal);
             return Some(false);
+        }
+        // The item's handler comes last (subOrder 8), so a move that was stopped above does not reach it.
+        if self.item_kind(r).map(|k| k.is_choice()).unwrap_or(false)
+            && self.mon(r).vol.choice_lock.is_none()
+            && !bounced
+        {
+            // The Choice item's `onModifyMove` is `addVolatile('choicelock')`:
+            // a new volatile runs `TryAddVolatile`, whose sort draws on ties.
+            self.try_add_volatile_sort(r);
+            self.mon_mut(r).vol.choice_lock = Some(move_id);
         }
         if target_type != mv.target {
             target = self.get_random_target(r, target_type);
