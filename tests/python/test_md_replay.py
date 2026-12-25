@@ -330,6 +330,13 @@ def test_a_curse_that_became_a_move_at_its_user_asks_no_accuracy_event(world):
 
 
 @needs_showdown
+def test_unaware_leaves_the_special_defense_stages_that_body_press_uses_in_wonder_room(world):
+    """Unaware of the target ignores the user's stages of Attack, Defense and Special Attack only."""
+    recording = json.loads((REPLAYS / "body-press-in-wonder-room-at-unaware.json").read_text())
+    assert replay(world, "body-press-in-wonder-room-at-unaware") == len(recording["choices"])
+
+
+@needs_showdown
 def test_a_mega_stone_gained_in_battle_gives_no_mega_evolution(world):
     """Showdown asks once, when the battle starts, whether a Pokémon can Mega Evolve (`canMegaEvo`): Delphox takes the
     Delphoxite of a foe by Magician, and its next request offers no Mega Evolution."""
