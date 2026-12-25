@@ -1,0 +1,116 @@
+{
+ "id": "a-balloon-ignored-after-a-swap-of-abilities",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. A contact move of a user with Klutz hits a holder of Air Balloon with Wandering Spirit: the abilities are swapped first, and the balloon's new Klutz holder ignores its reaction.",
+ "seed": "sodium,00000000000000000000000000009101",
+ "teams": {
+  "p1": "Lopunny|||Klutz|firepunch,facade,protect,rest|Hardy|32,,,,,32||||50|]Aggron|||Sturdy|rest,protect,ironhead|Hardy|32,,,,,||||50|]Politoed|||WaterAbsorb|surf,protect|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|bravebird,protect|Hardy|32,,,,,||||50|]Rotom|||Levitate|thunderbolt,protect|Hardy|32,,,,,||||50|]Gengar|||CursedBody|sludgebomb,protect|Hardy|32,,,,,||||50|",
+  "p2": "Runerigus||AirBalloon|WanderingSpirit|rest,protect,earthquake,shadowball|Hardy|32,,,,,||||50|]Milotic|||MarvelScale|rest,protect,surf|Hardy|32,,,,,||||50|]Garchomp|||SandVeil|dragonclaw,protect|Hardy|32,,,,,||||50|]Meowscarada|||Overgrow|flowertrick,protect|Hardy|32,,,,,||||50|]Forretress|||Sturdy|gyroball,protect|Hardy|32,,,,,||||50|]Ampharos|||Static|thunderbolt,protect|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 -2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 -2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 3"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 3"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1"
+  }
+ ]
+}
