@@ -633,6 +633,11 @@ impl Battle {
         &mut self,
         fix: impl Fn(Option<MonRef>) -> Option<MonRef>,
     ) {
+        // The active Pokémon, the active target and a Mold Breaker user stay who they are,
+        // also when a drag (Red Card, Roar) or Ally Switch moves them.
+        self.active_move.cur_user = fix(self.active_move.cur_user);
+        self.active_move.active_target = fix(self.active_move.active_target);
+        self.ability_breaker = fix(self.ability_breaker);
         self.field.magic_room_source = fix(self.field.magic_room_source);
         for side in self.slot_conds.iter_mut() {
             for slot in side.iter_mut() {
@@ -883,10 +888,6 @@ impl Battle {
         if let Some((v, _)) = carried {
             v.octolock = fix(v.octolock);
         }
-        // A Mold Breaker user dragged out (Red Card) stays the move's user.
-        self.ability_breaker =
-            self.ability_breaker
-                .map(|(ts, ti)| if ts == s { (ts, flip(ti)) } else { (ts, ti) });
         self.follow_swap_field_refs(fix);
         self.follow_swap_volatile_refs(fix);
         // A queued action holds the Pokémon it was chosen for (Showdown's `action.target` is the

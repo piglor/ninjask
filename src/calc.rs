@@ -176,6 +176,8 @@ struct CalcSave {
     draws: usize,
     flags: (Option<MonRef>, u8, bool, bool, bool, Option<MonRef>),
     user: Option<crate::state::Mon>,
+    /// The active Pokémon: a Future Sight that landed leaves its user there.
+    active: Option<MonRef>,
 }
 
 /// A move as `use_move` modifies it for one user, ready to calculate
@@ -220,6 +222,7 @@ impl Battle {
                 || self.mon(r).status == Status::Frz
                 || self.dex.move_kind[move_id as usize].self_destructs())
             .then(|| self.mon(r).clone()),
+            active: self.active_move.cur_user.replace(r),
         };
         self.probe = true;
         self.log_enabled = false;
@@ -229,6 +232,7 @@ impl Battle {
 
     /// Restore what [`Battle::calc_begin`] saved.
     fn calc_end(&mut self, r: MonRef, save: CalcSave) {
+        self.active_move.cur_user = save.active;
         if let Some(m) = save.user {
             self.sides[r.0].mons[r.1] = m;
         }

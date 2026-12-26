@@ -192,7 +192,7 @@ impl Battle {
         self.active_move.cur_user.is_some_and(|u| {
             self.dex.ability(self.mon(u).ability).id == "megasol"
                 && !self.ignoring_ability(u)
-                && !self.mon(u).revived
+                && self.source_active(u)
         })
     }
 
