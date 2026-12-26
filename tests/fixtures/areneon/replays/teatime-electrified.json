@@ -5,7 +5,7 @@
  "seed": "sodium,00000000000000000000000000009201",
  "teams": {
   "p1": "Polteageist||OranBerry|WeakArmor|teatime,shadowball|Hardy|32,,32,,32,||||50|]Heliolisk||ChoiceScarf|DrySkin|electrify,darkpulse|Hardy|32,,,,,32||||50|]Snorlax||LumBerry|ThickFat|bodyslam,rest|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|saltcure,recover|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|bravebird,irondefense|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|",
-  "p2": "Emolga||CheriBerry|MotorDrive|uturn,protect|Hardy|32,,,,,||||50|]Jolteon||RawstBerry|VoltAbsorb|swift,protect|Hardy|32,,,,,||||50|]Pikachu||AspearBerry|LightningRod|quickattack,protect|Hardy|32,,,,,||||50|]Snorlax||PersimBerry|ThickFat|bodyslam,protect|Hardy|32,,,,,||||50|]Aggron|||Sturdy|ironhead,protect|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|"
+  "p2": "Emolga||CheriBerry|MotorDrive|uturn,protect|Hardy|32,,,,,||||50|]Jolteon||RawstBerry|VoltAbsorb|thunderbolt,protect|Hardy|32,,,,,||||50|]Pikachu||AspearBerry|LightningRod|quickattack,protect|Hardy|32,,,,,||||50|]Snorlax||PersimBerry|ThickFat|bodyslam,protect|Hardy|32,,,,,||||50|]Aggron|||Sturdy|ironhead,protect|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|"
  },
  "choices": [
   {
@@ -94,7 +94,7 @@
   },
   {
    "player": "p2",
-   "choice": "move 1, move 1 2"
+   "choice": "move 1 1, move 2"
   },
   {
    "player": "p1",
@@ -110,15 +110,7 @@
   },
   {
    "player": "p2",
-   "choice": "move 1, move 2"
-  },
-  {
-   "player": "p1",
-   "choice": "move 1, move 1 1"
-  },
-  {
-   "player": "p2",
-   "choice": "move 2, move 2"
+   "choice": "move 1 2, move 1 1"
   },
   {
    "player": "p1",
@@ -134,7 +126,7 @@
   },
   {
    "player": "p2",
-   "choice": "move 1, move 2"
+   "choice": "move 1 2, move 2"
   },
   {
    "player": "p1",
@@ -142,39 +134,7 @@
   },
   {
    "player": "p2",
-   "choice": "move 1, move 1 2"
-  },
-  {
-   "player": "p1",
-   "choice": "pass, switch 3"
-  },
-  {
-   "player": "p2",
-   "choice": "move 1, move 2"
-  },
-  {
-   "player": "p1",
-   "choice": "move 2 1, move 2"
-  },
-  {
-   "player": "p2",
    "choice": "move 2, move 2"
-  },
-  {
-   "player": "p1",
-   "choice": "move 2 1, move 2"
-  },
-  {
-   "player": "p2",
-   "choice": "move 2, move 2"
-  },
-  {
-   "player": "p1",
-   "choice": "move 1, move 1 1"
-  },
-  {
-   "player": "p2",
-   "choice": "switch 3, pass"
   },
   {
    "player": "p1",
@@ -186,23 +146,31 @@
   },
   {
    "player": "p1",
-   "choice": "move 2 2, move 1 2"
+   "choice": "switch 4, switch 3"
   },
   {
    "player": "p2",
-   "choice": "move 2, move 1 1"
+   "choice": "move 1 1, move 2"
   },
   {
    "player": "p1",
-   "choice": "move 1, move 2"
+   "choice": "move 1 2, move 2"
   },
   {
    "player": "p2",
-   "choice": "move 1 2, move 1 2"
+   "choice": "move 1 1, move 2"
   },
   {
    "player": "p1",
-   "choice": "move 1, move 2"
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 2"
   },
   {
    "player": "p2",
@@ -210,15 +178,31 @@
   },
   {
    "player": "p1",
-   "choice": "switch 4, pass"
+   "choice": "move 2, move 2"
   },
   {
    "player": "p2",
-   "choice": "move 2, move 1 2"
+   "choice": "move 1 2, move 1 2"
   },
   {
    "player": "p1",
-   "choice": "move 2, move 2"
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1 2"
   },
   {
    "player": "p2",
@@ -226,27 +210,35 @@
   },
   {
    "player": "p1",
-   "choice": "move 2, pass"
+   "choice": "move 2, move 2"
   },
   {
    "player": "p2",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p1",
    "choice": "move 2, move 1 1"
   },
   {
-   "player": "p1",
-   "choice": "move 1 1, pass"
+   "player": "p2",
+   "choice": "move 1 1, move 1 2"
   },
   {
-   "player": "p2",
+   "player": "p1",
    "choice": "move 2, move 1 1"
   },
   {
+   "player": "p2",
+   "choice": "move 2, move 1 2"
+  },
+  {
    "player": "p1",
-   "choice": "move 1 1, pass"
+   "choice": "move 2, move 1 1"
   },
   {
    "player": "p2",
-   "choice": "pass, move 1"
+   "choice": "move 2, move 1 2"
   },
   {
    "player": "p1",
@@ -254,7 +246,15 @@
   },
   {
    "player": "p2",
-   "choice": "pass, move 1"
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, pass"
   },
   {
    "player": "p1",
@@ -262,11 +262,31 @@
   },
   {
    "player": "p2",
-   "choice": "pass, move 1"
+   "choice": "move 2, pass"
   },
   {
    "player": "p1",
    "choice": "move 2, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, pass"
   }
  ]
 }
