@@ -277,11 +277,15 @@ impl Battle {
     fn accuracy_base(&self, r: MonRef, t: MonRef, mv: &Move) -> Accuracy {
         // None: the move can't miss (`accuracy: true`).
         let mut acc = mv.accuracy.map(u32::from);
-        // onModifyMove: Hurricane and Thunder in rain or sun, Blizzard in snow.
-        match (self.dex.move_kind[mv.idx as usize], self.move_weather()) {
-            (MoveKind::RainAccuracy, Some(Weather::Rain))
-            | (MoveKind::SnowAccuracy, Some(Weather::Snow)) => acc = None,
-            (MoveKind::RainAccuracy, Some(Weather::Sun)) => acc = acc.map(|_| 50),
+        // onModifyMove: Hurricane and Thunder ask the target's weather, which a
+        // user with Mega Sol makes sun; Blizzard asks the field's own.
+        match self.dex.move_kind[mv.idx as usize] {
+            MoveKind::RainAccuracy => match self.move_weather() {
+                Some(Weather::Rain) => acc = None,
+                Some(Weather::Sun) => acc = acc.map(|_| 50),
+                _ => {}
+            },
+            MoveKind::SnowAccuracy if self.effective_weather() == Some(Weather::Snow) => acc = None,
             _ => {}
         }
         // A one-hit KO skips ModifyAccuracy and the stages: 30, or 20 for
