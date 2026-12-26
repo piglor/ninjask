@@ -1,0 +1,236 @@
+{
+ "id": "teatime-with-prankster-in-psychic-terrain",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Polteageist takes Prankster from Whimsicott by Skill Swap. In Psychic Terrain its Teatime does not reach the grounded foe, but the flying one eats; so do its own side's two.",
+ "seed": "sodium,00000000000000000000000000009202",
+ "teams": {
+  "p1": "Polteageist||OranBerry|WeakArmor|teatime,skillswap,shadowball|Hardy|32,,,,,||||50|]Whimsicott||PechaBerry|Prankster|psychicterrain,moonblast,protect|Hardy|32,,,,,||||50|]Snorlax||LumBerry|ThickFat|bodyslam,rest|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|saltcure,recover|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|bravebird,irondefense|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|",
+  "p2": "Snorlax||PersimBerry|ThickFat|bodyslam,protect|Hardy|32,,,,,||||50|]Skarmory||CheriBerry|Sturdy|bravebird,irondefense|Hardy|32,,,,,||||50|]Aggron||RawstBerry|Sturdy|ironhead,protect|Hardy|32,,,,,||||50|]Umbreon||AspearBerry|Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|]Pikachu|||Static|quickattack,protect|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|saltcure,recover|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1 1"
+  }
+ ]
+}

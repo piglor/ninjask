@@ -297,6 +297,23 @@ impl Battle {
         hit
     }
 
+    /// `runEvent('TryHit')` as the `onHitField` of a move at the whole field
+    /// runs it for one active Pokémon: true when a handler stops the move.
+    /// Psychic Terrain (priority 4), the guards (3), then the abilities;
+    /// none of them answers the user itself.
+    pub(super) fn field_move_blocked(
+        &mut self,
+        r: MonRef,
+        p: MonRef,
+        mv: &Move,
+        move_type: TypeId,
+    ) -> bool {
+        p != r
+            && (self.try_hit(r, p, mv, 4) != TryHit::Hit
+                || self.try_hit(r, p, mv, 3) != TryHit::Hit
+                || self.ability_try_hit(r, p, mv, move_type))
+    }
+
     /// Perish Song's `onHitField`: each active Pokémon the move reaches (not
     /// stopped by TryHit: Soundproof, Good as Gold, Psychic Terrain against
     /// a Prankster one) and not already counting down starts at three.
@@ -314,11 +331,7 @@ impl Battle {
                 result = true;
                 continue;
             }
-            let blocked = p != r
-                && (self.try_hit(r, p, mv, 4) != TryHit::Hit
-                    || self.try_hit(r, p, mv, 3) != TryHit::Hit
-                    || self.ability_try_hit(r, p, mv, move_type));
-            if blocked {
+            if self.field_move_blocked(r, p, mv, move_type) {
                 result = true;
             } else if self.mon(p).vol.perish == 0 {
                 self.try_add_volatile_sort(p);

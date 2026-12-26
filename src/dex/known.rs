@@ -39,7 +39,6 @@ id_table! {
         round = "round",
         sticky_web = "stickyweb",
         struggle = "struggle",
-        teatime = "teatime",
         uproar = "uproar",
     }
 }

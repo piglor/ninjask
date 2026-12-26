@@ -1361,7 +1361,9 @@ impl Battle {
                 MoveKind::Gravity => self.add_gravity(),
                 MoveKind::FairyLock => self.add_fairy_lock(),
                 MoveKind::MagneticFlux => self.magnetic_flux_on_hit_side(r, mv),
-                k if crate::moves::field_moves::field_move_kind(k) => self.run_field_move(r, k),
+                k if crate::moves::field_moves::field_move_kind(k) => {
+                    self.run_field_move(r, k, mv, move_type)
+                }
                 // Other field moves are reported unsupported (dex/support.rs).
                 _ => true,
             };
