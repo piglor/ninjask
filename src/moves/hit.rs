@@ -564,7 +564,10 @@ impl Battle {
         };
         let effect = self.move_ref(mv);
         self.begin_damaging_move(mv, smart);
-        self.active_move.hit_targets = Some(targets.iter().copied().collect());
+        // `move.hitTargets` keeps the targets with an entry in the hit loop's result. Smart
+        // targeting at two leaves the first without one (Magician takes nothing from it).
+        let first = usize::from(smart && targets.len() > 1);
+        self.active_move.hit_targets = Some(targets.iter().skip(first).copied().collect());
         let kings_rock = self.kings_rock_flinch(r, mv);
         let mut total_damage = 0u32;
         // Struggle recoils even when it did no damage (`struggleRecoil` in `spreadMoveHit`).
