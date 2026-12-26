@@ -37,7 +37,14 @@ pub(crate) fn field_move_kind(k: MoveKind) -> bool {
 impl Battle {
     /// A side or field move (`sideCondition`, `onHitField`):
     /// whether it worked.
-    pub(crate) fn run_field_move(&mut self, r: MonRef, kind: MoveKind) -> bool {
+    /// `move_type` is after ModifyType.
+    pub(super) fn run_field_move(
+        &mut self,
+        r: MonRef,
+        kind: MoveKind,
+        mv: &Move,
+        move_type: TypeId,
+    ) -> bool {
         match kind {
             MoveKind::Safeguard => self.add_safeguard(r.0),
             MoveKind::Spikes => self.add_spikes(1 - r.0),
@@ -47,7 +54,7 @@ impl Battle {
             MoveKind::HealBell => self.heal_bell(r),
             MoveKind::MagicRoom => self.use_magic_room(r),
             MoveKind::WonderRoom => self.use_wonder_room(r),
-            MoveKind::Teatime => self.teatime(r),
+            MoveKind::Teatime => self.teatime(r, mv, move_type),
             // moveHit: the weather, then selfSwitch counts as doing something
             // whenever the user can switch.
             MoveKind::ChillyReception => {
@@ -309,22 +316,23 @@ impl Battle {
     }
 
     /// Teatime's `onHitField`: every active Pokémon holding a berry eats it
-    /// (forced). Pokémon the move misses (semi-invulnerable) or that block
-    /// it (Good as Gold) are skipped.
-    pub(crate) fn teatime(&mut self, r: MonRef) -> bool {
-        let Some(id) = self.dex.ids.moves.teatime else {
-            return true;
-        };
-        let mv = self.dex.mv(id).clone();
+    /// (forced). Pokémon the move misses (semi-invulnerable) or that the
+    /// TryHit event keeps from it are skipped: Good as Gold, Psychic Terrain
+    /// against a Prankster one, and the absorbing abilities by the type the
+    /// move has now (Electrify, Galvanize).
+    fn teatime(&mut self, r: MonRef, mv: &Move, move_type: TypeId) -> bool {
         let ri = self.ident(r);
         let mut targets = Vec::new();
         for p in self.all_active() {
             if self.invulnerable(r, p, &mv.id) {
                 let pi = self.ident(p);
                 log_line!(self, "|-miss|{ri}|{pi}");
-            } else if !self.ability_try_hit(r, p, &mv, mv.type_)
-                && self.mon(p).item.is_some_and(|i| self.dex.item(i).is_berry)
-            {
+                continue;
+            }
+            if self.field_move_blocked(r, p, mv, move_type) {
+                continue;
+            }
+            if self.mon(p).item.is_some_and(|i| self.dex.item(i).is_berry) {
                 targets.push(p);
             }
         }
