@@ -564,9 +564,11 @@ impl Battle {
         };
         let effect = self.move_ref(mv);
         self.begin_damaging_move(mv, smart);
-        self.active_move.hit_targets = Some(targets.iter().copied().collect());
+        // `move.hitTargets` keeps the targets with an entry in the hit loop's result. Smart
+        // targeting at two leaves the first without one (Magician takes nothing from it).
+        let first = usize::from(smart && targets.len() > 1);
+        self.active_move.hit_targets = Some(targets.iter().skip(first).copied().collect());
         let kings_rock = self.kings_rock_flinch(r, mv);
-        let hp_before: PerActive<u16> = targets.iter().map(|&t| self.mon(t).hp).collect();
         let mut total_damage = 0u32;
         // Struggle recoils even when it did no damage (`struggleRecoil` in `spreadMoveHit`).
         let mut zero_damage = false;
@@ -924,13 +926,22 @@ impl Battle {
                 .filter(|t| !immune_break && (smart || accuracy_break || !last_subbed.contains(t)))
                 .collect();
             self.run_after_move_secondary(r, &shown, mv);
-            // EmergencyExit for targets that fell to half HP or less. With
-            // smart targeting, Showdown's damage list keeps only the second.
+            // EmergencyExit for targets that fell to half HP or less. The HP before counts from
+            // the last damage of the turn (`hurtThisTurn`) and the move's damage, all hits of a
+            // move with one target: what a berry healed between two hits is in it. With smart
+            // targeting, Showdown's damage list keeps only the second.
             for (i, &t) in targets.iter().enumerate() {
                 if smart && i == 0 {
                     continue;
                 }
-                self.emergency_exit(t, hp_before[i]);
+                let dealt = if targets.len() == 1 {
+                    total_damage
+                } else {
+                    last_dealt.iter().find(|e| e.0 == t).map_or(0, |e| e.1)
+                };
+                let left = u32::from(self.mon(t).hurt_this_turn.unwrap_or(0));
+                let before = u16::try_from(left + dealt).unwrap_or(u16::MAX);
+                self.emergency_exit(t, before);
             }
         }
         total_damage
@@ -1117,10 +1128,12 @@ impl Battle {
         match kind {
             MoveKind::RagingBull => self.break_screens(t.0),
             MoveKind::Poltergeist => {
-                if let Some(item) = self.mon(t).item {
-                    let (ti, name) = (self.ident(t), self.dex.item(item).name.clone());
-                    log_line!(self, "|-activate|{ti}|move: Poltergeist|{name}");
-                }
+                // The second hit of Parental Bond names the item left then: none after a berry
+                // eaten between the hits (`items.get('').name`).
+                let item = self.mon(t).item;
+                let name = item.map_or_else(String::new, |i| self.dex.item(i).name.clone());
+                let ti = self.ident(t);
+                log_line!(self, "|-activate|{ti}|move: Poltergeist|{name}");
             }
             MoveKind::Uproar => {
                 for i in 0..self.sides[t.0].n_active.max(self.sides[1 - t.0].n_active) {

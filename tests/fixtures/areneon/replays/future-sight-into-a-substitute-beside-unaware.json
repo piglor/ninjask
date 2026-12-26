@@ -1,0 +1,176 @@
+{
+ "id": "future-sight-into-a-substitute-beside-unaware",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Klefki's Future Sight, with two Calm Minds, hits Snorlax behind its Substitute. The last move of the turn was Dondozo's on itself, and Dondozo has Unaware; it is not what Future Sight hits, so Klefki's stages count and the Substitute breaks.",
+ "seed": "sodium,00000000000000000000000000009311",
+ "teams": {
+  "p1": "Klefki|||Prankster|calmmind,futuresight,protect|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|irondefense,bravebird|Hardy|32,,,,,||||50|]Snorlax||LumBerry|ThickFat|bodyslam,rest|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|saltcure,recover|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|]Hippowdon|||SandForce|earthquake,slackoff|Hardy|32,,,,,||||50|",
+  "p2": "Snorlax|||ThickFat|substitute,protect,curse,bodyslam|Hardy|32,,,,,||||50|]Dondozo|||Unaware|curse,protect,waterfall|Hardy|32,,,,,||||50|]Aggron|||Sturdy|ironhead,protect|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|]Pikachu|||Static|quickattack,protect|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|saltcure,recover|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, pass"
+  }
+ ]
+}

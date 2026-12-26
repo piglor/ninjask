@@ -1,0 +1,292 @@
+{
+ "id": "poltergeist-twice-in-a-random-battle",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: generated teams with moved abilities and seeded random legal choices, the battle in which the difference was found. Slowbro-Galar with Parental Bond hits Beedrill twice with Poltergeist, and Beedrill eats its Sitrus Berry between the hits.",
+ "seed": "sodium,2a7afa93f8309228a4577a93f6510dc9",
+ "teams": {
+  "p1": "Decidueye||Leftovers|MegaSol|Synthesis,Sandstorm,AerialAce,Reflect|Lonely|32,3,28,,,3||||50|]Drampa||SitrusBerry|MegaSol|Synthesis,Sandstorm,RolePlay,SuperFang|Rash|17,2,3,12,32,||||50|]Furfrou||PasshoBerry|MegaSol|Synthesis,MegaKick,Attract,FlowerTrick|Quirky|27,7,12,3,11,6||||50|]Luxray||Leftovers|MegaSol|Synthesis,Sandstorm,HealPulse,JawLock|Serious|,20,,14,,32||||50|]Slowbro|SlowbroGalar|Leftovers|ParentalBond|Synthesis,Poltergeist,LowKick,CosmicPower|Lax|23,21,17,,4,1||||50|]Toxapex||ChoiceBand|PoisonTouch|Synthesis,Sandstorm,BanefulBunker,Electroweb|Lonely|,24,19,20,,3||||50|",
+  "p2": "Armarouge||SitrusBerry|MegaSol|Synthesis,Sandstorm,DragonRush,SnapTrap|Bashful|,26,4,,28,8||||50|]Beedrill||SitrusBerry|Receiver|Synthesis,Sandstorm,Glare,Defog|Quirky|24,30,,12,,||||50|]Chandelure||SitrusBerry|MegaSol|Synthesis,Sandstorm,LashOut,Safeguard|Hasty|1,24,2,15,,24||||50|]Lopunny||WideLens|MegaSol|Synthesis,Sandstorm,WaterShuriken,Snowscape|Brave|1,15,14,10,4,22||||50|]Regice||SitrusBerry|Unaware|Synthesis,Sandstorm,Shelter,Minimize|Lonely|,29,,16,21,|N|||50|]Slowking||TerrainExtender|Gooey|Synthesis,Sandstorm,KowtowCleave,DarkPulse|Careful|,,32,,31,3||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 5143"
+  },
+  {
+   "player": "p2",
+   "choice": "team 4261"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 4 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 -2, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 -2, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 3 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 -2, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 4 -1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 2, move 3 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3 -1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 1, move 4 2"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 4, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 3 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3 -2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 4 -1"
+  }
+ ]
+}

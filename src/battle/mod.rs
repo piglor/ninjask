@@ -1006,9 +1006,11 @@ impl Battle {
             }
             ActionKind::Residual => {
                 self.add("|");
-                // clearActiveMove(true).
-                self.active_move.cur_move = None;
-                self.active_move.cur_user = None;
+                // clearActiveMove(true): nothing when no move is active, so the user of a
+                // Future Sight that landed last turn stays.
+                if self.active_move.cur_move.take().is_some() {
+                    self.active_move.cur_user = None;
+                }
                 self.update_speed();
                 residual_hp = self
                     .all_active()

@@ -1,0 +1,192 @@
+{
+ "id": "fainted-levitate-holder-keeps-a-queued-grassy-glide",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. The holder of Grassy Glide does not learn it: no Pokémon of the format that learns it is known to reach this. Steelix with Levitate is knocked out in Grassy Terrain before its Grassy Glide. Its ability counts no more, so the queued move is a priority move now and does not tie with that of the equally fast Snorlax.",
+ "seed": "sodium,00000000000000000000000000009401",
+ "teams": {
+  "p1": "Steelix|||Levitate|grassyglide,ironhead|Hardy|32,,,,,||||50|]Snorlax|||ThickFat|bodyslam,rest|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|saltcure,recover|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|]Aggron|||Sturdy|ironhead,protect|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|bravebird,irondefense|Hardy|32,,,,,||||50|",
+  "p2": "Chandelure|||FlashFire|overheat,shadowball|Hardy|,,,32,,32||||50|]Rillaboom|||GrassySurge|knockoff,protect|Hardy|32,,,,,||||50|]Pikachu|||LightningRod|quickattack,protect|Hardy|32,,,,,||||50|]Emolga|||MotorDrive|uturn,protect|Hardy|32,,,,,||||50|]Jolteon|||VoltAbsorb|thunderbolt,protect|Hardy|32,,,,,||||50|]Snorlax|||ThickFat|bodyslam,protect|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 1, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "pass, move 1 2"
+  }
+ ]
+}

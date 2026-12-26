@@ -699,3 +699,78 @@ def test_teatime_asks_each_pokemon_the_whole_try_hit_event(world, name):
     a grounded foe. Quick Guard is the control: it stops only what Protect stops, which Teatime is not."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "future-sight-with-mega-sol-in-sand",
+        "future-sight-after-its-mega-sol-user-left",
+        "future-sight-into-a-substitute-beside-unaware",
+        "future-sight-of-an-unaware-user-into-a-substitute",
+    ],
+)
+def test_a_landing_future_sight_names_its_user_and_its_target(world, name):
+    """`trySpreadMoveHit` with `notActive` makes Future Sight's user the active Pokémon and the Pokémon it hits the active
+    target. A sandstorm asks the first (Mega Sol, here from Trace), Unaware asks both when a Substitute takes the hit. The
+    control's user has left the field, so it has no ability and the sandstorm protects the Rock type."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "fainted-levitate-holder-keeps-a-queued-grassy-glide",
+        "fainted-iron-ball-holder-keeps-a-queued-grassy-glide",
+    ],
+)
+def test_a_fainted_pokemon_s_queued_grassy_glide_ignores_its_ability_and_item(world, name):
+    """Its priority decides whether the move ties with that of an equally fast Pokémon, and a tie draws."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "poltergeist-twice-in-a-random-battle",
+        "poltergeist-twice-after-the-berry-is-eaten",
+        "poltergeist-twice-with-the-item-kept",
+    ],
+)
+def test_each_hit_of_poltergeist_names_the_item_held_then(world, name):
+    """Its TryHit runs at both hits of Parental Bond. After a berry eaten between them the line names no item."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "emergency-exit-after-a-berry-between-two-hits",
+        "no-emergency-exit-from-half-without-a-heal",
+    ],
+)
+def test_emergency_exit_adds_the_move_s_damage_to_the_hp_after_the_last_hit(world, name):
+    """A berry eaten between two hits counts as HP the target had before the move."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "magician-after-dragon-darts-leaves-the-first-item",
+        "magician-after-dragon-darts-takes-the-second-item",
+    ],
+)
+def test_magician_after_dragon_darts_asks_the_second_target_only(world, name):
+    """`move.hitTargets` keeps the targets with an entry in the hit loop's result, and the first of two has none."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
