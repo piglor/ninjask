@@ -717,3 +717,17 @@ def test_a_landing_future_sight_names_its_user_and_its_target(world, name):
     control's user has left the field, so it has no ability and the sandstorm protects the Rock type."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "fainted-levitate-holder-keeps-a-queued-grassy-glide",
+        "fainted-iron-ball-holder-keeps-a-queued-grassy-glide",
+    ],
+)
+def test_a_fainted_pokemon_s_queued_grassy_glide_ignores_its_ability_and_item(world, name):
+    """Its priority decides whether the move ties with that of an equally fast Pokémon, and a tie draws."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])

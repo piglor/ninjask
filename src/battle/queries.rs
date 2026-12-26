@@ -47,7 +47,11 @@ impl Battle {
 
     pub fn grounded(&self, r: MonRef) -> Grounded {
         let m = self.mon(r);
-        if self.forced_grounded(r) || self.item_kind(r) == Some(ItemKind::IronBall) {
+        // A fainted Pokémon is no longer active, so its item and ability are ignored
+        // (`ignoringItem`, `ignoringAbility`). Its queued Grassy Glide still asks this when the
+        // queue is sorted again.
+        let item = if m.fainted { None } else { self.item_kind(r) };
+        if self.forced_grounded(r) || item == Some(ItemKind::IronBall) {
             return Grounded::Yes;
         }
         if let Some(t) = self.dex.ids.types.flying {
@@ -59,6 +63,7 @@ impl Battle {
             self.dex.ability_kind[m.ability as usize],
             AbilityKind::Levitate | AbilityKind::Eelevate
         ) && !m.revived
+            && !m.fainted
             && !self.ability_suppressed(r)
             && !self.ignoring_ability(r)
         {
@@ -68,7 +73,7 @@ impl Battle {
         if m.vol.magnet_rise > 0 {
             return Grounded::Airborne;
         }
-        if self.item_kind(r) == Some(ItemKind::AirBalloon) {
+        if item == Some(ItemKind::AirBalloon) {
             return Grounded::Airborne;
         }
         Grounded::Yes
