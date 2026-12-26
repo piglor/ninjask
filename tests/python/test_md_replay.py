@@ -682,3 +682,20 @@ def test_mega_sol_changes_the_weather_a_pokemon_sees_and_not_the_fields(world, n
     they work for a user that took Mega Sol by Skill Swap as for any other; Thunder asks its target and drops to 50."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "teatime-electrified",
+        "teatime-with-prankster-in-psychic-terrain",
+        "teatime-with-prankster-into-quick-guard",
+    ],
+)
+def test_teatime_asks_each_pokemon_the_whole_try_hit_event(world, name):
+    """Teatime's `onHitField` runs TryHit for every active Pokémon, with the type and the priority the move has now: an
+    electrified one is taken by Motor Drive, Volt Absorb and Lightning Rod, and Psychic Terrain keeps one with priority from
+    a grounded foe. Quick Guard is the control: it stops only what Protect stops, which Teatime is not."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
