@@ -1,0 +1,284 @@
+{
+ "id": "future-sight-of-an-unaware-user-into-a-substitute",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Clefable has Unaware and its Future Sight hits Snorlax, which has used Amnesia twice, behind its Substitute. The last move of the turn was aimed at another Pokémon, but Snorlax is what Future Sight hits, so its stages do not count and the Substitute breaks.",
+ "seed": "sodium,00000000000000000000000000009312",
+ "teams": {
+  "p1": "Clefable||TwistedSpoon|Unaware|futuresight,protect,cosmicpower|Hardy|32,,,32,,||||50|]Skarmory|||Sturdy|irondefense,bravebird|Hardy|32,,,,,||||50|]Snorlax||LumBerry|ThickFat|bodyslam,rest|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|saltcure,recover|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|]Hippowdon|||SandForce|earthquake,slackoff|Hardy|32,,,,,||||50|",
+  "p2": "Snorlax|||ThickFat|substitute,protect,amnesia,bodyslam|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|moonlight,foulplay|Hardy|32,,,,,||||50|]Aggron|||Sturdy|ironhead,protect|Hardy|32,,,,,||||50|]Dondozo|||Oblivious|curse,protect,waterfall|Hardy|32,,,,,||||50|]Pikachu|||Static|quickattack,protect|Hardy|32,,,,,||||50|]Garganacl|||PurifyingSalt|saltcure,recover|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 4 1, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "pass, switch 4"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 3, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 3 1, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 2"
+  }
+ ]
+}

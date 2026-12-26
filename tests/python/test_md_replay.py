@@ -699,3 +699,21 @@ def test_teatime_asks_each_pokemon_the_whole_try_hit_event(world, name):
     a grounded foe. Quick Guard is the control: it stops only what Protect stops, which Teatime is not."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "future-sight-with-mega-sol-in-sand",
+        "future-sight-after-its-mega-sol-user-left",
+        "future-sight-into-a-substitute-beside-unaware",
+        "future-sight-of-an-unaware-user-into-a-substitute",
+    ],
+)
+def test_a_landing_future_sight_names_its_user_and_its_target(world, name):
+    """`trySpreadMoveHit` with `notActive` makes Future Sight's user the active Pokémon and the Pokémon it hits the active
+    target. A sandstorm asks the first (Mega Sol, here from Trace), Unaware asks both when a Substitute takes the hit. The
+    control's user has left the field, so it has no ability and the sandstorm protects the Rock type."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])

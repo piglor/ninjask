@@ -101,7 +101,15 @@ impl Battle {
         } else {
             mv
         };
+        // `trySpreadMoveHit(.., notActive)` makes the user the active Pokémon (its
+        // Mega Sol is asked by the weather's own rules) and the Pokémon it
+        // hits the active target (Unaware, when a Substitute takes the hit).
+        self.active_move.cur_user = Some(src);
+        self.active_move.active_target = Some(t);
         self.future_move_hit(src, t, mv, id, move_type);
+        // Showdown clears only the active move here, so these two stay until the
+        // next move sets them; no rule reads them in between.
+        self.active_move.cur_user = None;
         if !on_field {
             self.mon_mut(src).revived = was_revived;
         }
