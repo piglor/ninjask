@@ -665,3 +665,19 @@ def test_handlers_are_asked_in_the_order_showdown_lists_them(world, name):
     equal others comes first. The recording says which list each battle is about."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "blizzard-in-snow-with-mega-sol",
+        "blizzard-in-snow",
+        "thunder-in-rain-with-mega-sol",
+        "aurora-veil-in-snow-with-mega-sol",
+    ],
+)
+def test_mega_sol_changes_the_weather_a_pokemon_sees_and_not_the_fields(world, name):
+    """Mega Sol lives in `Pokemon.effectiveWeather()`. Blizzard and Aurora Veil ask `field.isWeather` instead, so in snow
+    they work for a user that took Mega Sol by Skill Swap as for any other; Thunder asks its target and drops to 50."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
