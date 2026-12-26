@@ -731,3 +731,32 @@ def test_a_fainted_pokemon_s_queued_grassy_glide_ignores_its_ability_and_item(wo
     """Its priority decides whether the move ties with that of an equally fast Pokémon, and a tie draws."""
     recording = json.loads((REPLAYS / f"{name}.json").read_text())
     assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "poltergeist-twice-in-a-random-battle",
+        "poltergeist-twice-after-the-berry-is-eaten",
+        "poltergeist-twice-with-the-item-kept",
+    ],
+)
+def test_each_hit_of_poltergeist_names_the_item_held_then(world, name):
+    """Its TryHit runs at both hits of Parental Bond. After a berry eaten between them the line names no item."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])
+
+
+@needs_showdown
+@pytest.mark.parametrize(
+    "name",
+    [
+        "emergency-exit-after-a-berry-between-two-hits",
+        "no-emergency-exit-from-half-without-a-heal",
+    ],
+)
+def test_emergency_exit_adds_the_move_s_damage_to_the_hp_after_the_last_hit(world, name):
+    """A berry eaten between two hits counts as HP the target had before the move."""
+    recording = json.loads((REPLAYS / f"{name}.json").read_text())
+    assert replay(world, name) == len(recording["choices"])

@@ -1,0 +1,160 @@
+{
+ "id": "emergency-exit-after-a-berry-between-two-hits",
+ "format": "gen9championsvgc2026regmd",
+ "provenance": "synthetic: hand-written teams and choices (CC0), then seeded random legal choices. Two Substitutes leave Golisopod at half its HP. The first hit of Rock Blast uses up its Charti Berry, Symbiosis passes a Sitrus Berry, it heals above half, and the next hits take it below half: Emergency Exit switches it out.",
+ "seed": "sodium,00000000000000000000000000009904",
+ "teams": {
+  "p1": "Garganacl|||PurifyingSalt|rockblast,irondefense|Hardy|32,,,,,||||50|]Snorlax|||ThickFat|bodyslam,rest|Hardy|32,,,,,||||50|]Garchomp|||RoughSkin|dragonclaw,protect|Hardy|32,,,,,||||50|]Skarmory|||Sturdy|irondefense,bravebird|Hardy|32,,,,,||||50|]Aggron|||Sturdy|ironhead,protect|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|",
+  "p2": "Golisopod||ChartiBerry|EmergencyExit|substitute,aquajet,protect|Hardy|30,,,,,||||50|]Florges||SitrusBerry|Symbiosis|calmmind,moonblast|Hardy|32,,,,,||||50|]Clefable|||MagicGuard|moonblast,protect|Hardy|32,,,,,||||50|]Aggron|||Sturdy|ironhead,protect|Hardy|32,,,,,||||50|]Milotic|||MarvelScale|recover,protect|Hardy|32,,,,,||||50|]Umbreon|||Synchronize|foulplay,moonlight|Hardy|32,,,,,||||50|"
+ },
+ "choices": [
+  {
+   "player": "p1",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p2",
+   "choice": "team 1234"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2 2, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 3, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p2",
+   "choice": "switch 4, pass"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1 2, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "switch 4, switch 3"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, move 1 1"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, move 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 2"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 2, move 1 2"
+  },
+  {
+   "player": "p2",
+   "choice": "move 1 1, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 2 1, pass"
+  },
+  {
+   "player": "p2",
+   "choice": "move 2, move 2 1"
+  },
+  {
+   "player": "p1",
+   "choice": "move 1, pass"
+  }
+ ]
+}
