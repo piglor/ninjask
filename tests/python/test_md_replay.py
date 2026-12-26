@@ -667,6 +667,7 @@ def test_handlers_are_asked_in_the_order_showdown_lists_them(world, name):
     assert replay(world, name) == len(recording["choices"])
 
 
+@needs_showdown
 @pytest.mark.parametrize(
     "name",
     [
