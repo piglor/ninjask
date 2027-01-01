@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use ninjask::batch::{Batch, ACTION_WIDTH};
 use ninjask::battle::log::Viewer;
-use ninjask::encode::{IDS_LEN, OBS_LEN};
+use ninjask::encode::{FACTS_LEN, IDS_LEN, OBS_LEN, PLACES_LEN};
 use ninjask::rng::{Rng, Seed};
 use ninjask::Dex;
 
@@ -85,6 +85,12 @@ fn main() {
                 game.hash.bytes(&x.to_le_bytes());
             }
             for x in &o.ids[k * IDS_LEN..(k + 1) * IDS_LEN] {
+                game.hash.bytes(&x.to_le_bytes());
+            }
+            for x in &o.places[k * PLACES_LEN..(k + 1) * PLACES_LEN] {
+                game.hash.bytes(&x.to_le_bytes());
+            }
+            for x in &o.facts[k * FACTS_LEN..(k + 1) * FACTS_LEN] {
                 game.hash.bytes(&x.to_le_bytes());
             }
             for x in &o.actions[from * ACTION_WIDTH..to * ACTION_WIDTH] {

@@ -944,6 +944,16 @@ impl PyTracker {
         le_bytes(py, &v, |x: i8| x.to_le_bytes())
     }
 
+    /// What else the view knows, as `ninjask.FACTS_LEN` int16 values
+    /// (`numpy.frombuffer(..., numpy.int16)`): own stats and PP, effects,
+    /// hazards, and how long things have lasted (layout:
+    /// `ninjask::encode::facts`).
+    fn encode_facts<'py>(&self, py: Python<'py>) -> Bound<'py, pyo3::types::PyBytes> {
+        let mut v = Vec::with_capacity(crate::encode::FACTS_LEN);
+        crate::encode::facts(&self.inner, &mut v);
+        le_bytes(py, &v, |x: i16| x.to_le_bytes())
+    }
+
     /// A world: the battle this view describes, with `assumptions` (JSON,
     /// see `World::from_view`; None for the defaults) for the foe's hidden
     /// sets. Raises ValueError on bad assumptions.
@@ -1104,6 +1114,8 @@ impl PyBatch {
     /// - `ids`: int16 (m, IDS_LEN), each player's `Tracker.encode_ids()`;
     /// - `places`: int8 (m, PLACES_LEN), each player's
     ///   `Tracker.encode_places()`;
+    /// - `facts`: int16 (m, FACTS_LEN), each player's
+    ///   `Tracker.encode_facts()`;
     /// - `damage`: int32 (m, DAMAGE_LEN), each player's
     ///   `DamageRows.encode`; empty unless the batch was built with
     ///   `damage`;
@@ -1128,6 +1140,7 @@ impl PyBatch {
         d.set_item("obs", le_bytes(py, &o.obs, |x: f32| x.to_le_bytes()))?;
         d.set_item("ids", le_bytes(py, &o.ids, |x: i16| x.to_le_bytes()))?;
         d.set_item("places", le_bytes(py, &o.places, |x: i8| x.to_le_bytes()))?;
+        d.set_item("facts", le_bytes(py, &o.facts, |x: i16| x.to_le_bytes()))?;
         d.set_item("damage", le_bytes(py, &o.damage, |x: i32| x.to_le_bytes()))?;
         d.set_item("actions", le_bytes(py, &o.actions, |x: i8| x.to_le_bytes()))?;
         d.set_item(
@@ -1362,6 +1375,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("OBS_LEN", crate::encode::OBS_LEN)?;
     m.add("IDS_LEN", crate::encode::IDS_LEN)?;
     m.add("PLACES_LEN", crate::encode::PLACES_LEN)?;
+    m.add("FACTS_LEN", crate::encode::FACTS_LEN)?;
     m.add("DAMAGE_LEN", crate::damage_rows::DAMAGE_LEN)?;
     m.add("ACTION_FIELDS", crate::encode::ACTION_FIELDS)?;
     #[cfg(feature = "approx")]

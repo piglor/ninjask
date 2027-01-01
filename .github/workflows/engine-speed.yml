@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BASE: aec85fc195c41e5f9e10003b21b6209e63dbf467
+  BASE: 8e4e206cf263c887a69a85bb7e066e6e6fa310a1
   DEX: tests/fixtures/areneon/dex-gen9championsvgc2026regmc-a2eddd7d.json
   TEAMS: tests/fixtures/areneon/teams.txt
 

@@ -145,6 +145,7 @@ impl Env {
             encode::observation(&trackers[s], &mut o.obs);
             encode::ids(&trackers[s], &mut o.ids);
             encode::places(&trackers[s], &mut o.places);
+            encode::facts(&trackers[s], &mut o.facts);
             if let Some(damage) = damage.as_deref_mut() {
                 damage.encode(&trackers[s], &self.teams[s], &mut o.damage);
             }
@@ -219,6 +220,8 @@ pub struct Observation {
     pub ids: Vec<i16>,
     /// `PLACES_LEN` values per decision ([`encode::places`]).
     pub places: Vec<i8>,
+    /// `FACTS_LEN` values per decision ([`encode::facts`]).
+    pub facts: Vec<i16>,
     /// `DAMAGE_LEN` values per decision ([`crate::damage_rows`]), or none
     /// when the batch does not report them.
     pub damage: Vec<i32>,
@@ -239,6 +242,7 @@ impl Observation {
             obs,
             ids,
             places,
+            facts,
             damage,
             actions,
             offsets,
@@ -248,6 +252,7 @@ impl Observation {
         obs.clear();
         ids.clear();
         places.clear();
+        facts.clear();
         damage.clear();
         actions.clear();
         offsets.clear();
@@ -269,6 +274,7 @@ impl Observation {
             obs: joined(parts, |p| &p.obs),
             ids: joined(parts, |p| &p.ids),
             places: joined(parts, |p| &p.places),
+            facts: joined(parts, |p| &p.facts),
             damage: joined(parts, |p| &p.damage),
             actions: joined(parts, |p| &p.actions),
             offsets,

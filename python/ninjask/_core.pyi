@@ -9,6 +9,8 @@ OBS_LEN: int
 """Floats in `Tracker.encode()` (layout: `ninjask::encode::observation`)."""
 IDS_LEN: int
 """Values in `Tracker.encode_ids()` (layout: `ninjask::encode::ids`)."""
+FACTS_LEN: int
+"""Values in `Tracker.encode_facts()` (layout: `ninjask::encode::facts`)."""
 DAMAGE_LEN: int
 """Values in `DamageRows.encode()` (layout: `ninjask::damage_rows`)."""
 PLACES_LEN: int
@@ -249,6 +251,9 @@ class Tracker:
     def encode_places(self) -> bytes:
         """Where the view's Pokémon stand as `PLACES_LEN` int8 values: per Pokémon its place (foes 1 and 2,
         own -1 and -2, 0 off the field) and, for one's own, the team position a switch names (else 0)."""
+    def encode_facts(self) -> bytes:
+        """What else the view knows as `FACTS_LEN` int16 values: own stats and PP, effects, hazards, and how
+        long things have lasted."""
     def world(self, assumptions: str | None = None, seed: int = 0) -> Battle:
         """The battle this view describes, with `assumptions` (JSON) for the foe's hidden sets."""
 
@@ -268,6 +273,8 @@ class Observation(TypedDict):
     places: bytes
     """int8 (n, PLACES_LEN): each player's `Tracker.encode_places()`; (n, 2, 6, 2) is own side then
     foe, Pokémon row, (place, team position)."""
+    facts: bytes
+    """int16 (n, FACTS_LEN): each player's `Tracker.encode_facts()`."""
     damage: bytes
     """int32 (n, DAMAGE_LEN): each player's `DamageRows.encode()`; empty unless the batch was built
     with `damage`."""

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Greninja-Bond and Rockruff-Dusk have one row in a tracker fed from the engine** (Areneon #2054). Showdown shows them as Greninja and Rockruff, in the preview lines and in the request. `Tracker::feed_engine` looked for their own names, so after team preview the player's own side held a fifth, nameless Pokémon, and `Batch.observe` showed it. `feed_request` was right.
+
+- **`Batch.observe()` gives the rest of what a player knows** (Areneon #2054). The new `facts` buffer (`encode::facts`, `Tracker.encode_facts()`, `FACTS_LEN`) holds own stats and PP, effects on the Pokémon in each place, hazards, ages of weather, terrain and side conditions, the turn, the last move and what the request says of a trap. Everything comes from the tracker. `scripts/check_observation.py` proves that the observation is a function of the player's own channel and that leaks planted in it are found.
+
 - **`Batch.observe()` says where each Pokémon stands** (Areneon #2054). The observation marked a Pokémon as active but not in which slot, and the team position a switch names was missing, so a model could not tell whom a choice moves, hits or brings in. The new `places` buffer (`encode::places`, `Tracker.encode_places()`, `PLACES_LEN`) holds both in the numbers the choices use; `obs`, `ids` and `actions` are unchanged. `Batch.step` now tells a choice refused for something hidden (bit 0) from an invalid one (bit 2), as `choose` does.
 
 - **Magician after Dragon Darts takes an item from the second target only** (Areneon #1598, found by a difference in an aimed battle, Showdown `a2eddd7d`). `move.hitTargets` holds the targets for which the hit loop returns a result. When the darts hit two Pokémon, the loop's list has no entry for the first. The engine kept both, so Magician took the first one's item. Legal teams reach it: Delphox passes Magician to Dragapult by Skill Swap. Tests: two scripted battles in `tests/python/test_md_replay.py`, one of them a control.

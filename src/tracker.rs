@@ -1094,8 +1094,14 @@ impl Tracker {
         let mut actives: SmallVec<[(&str, usize); 2]> = SmallVec::new();
         for (i, em) in side.mons.iter().enumerate() {
             // The request's details: a temporary forme (Aegislash-Blade) shows
-            // the base species.
-            let species_name = &dex.species(em.base_species).name;
+            // the base species, and Greninja-Bond and Rockruff-Dusk show as
+            // Greninja and Rockruff, as in their preview lines.
+            let species_name = b.details_species(em.base_species);
+            let species = if species_name == dex.species(em.base_species).name {
+                Some(em.base_species)
+            } else {
+                dex.species_id(species_name)
+            };
             let idx = match self.sides[me].mons.iter().position(|m| *m.name == *em.name) {
                 Some(k) => k,
                 None => {
@@ -1107,7 +1113,7 @@ impl Tracker {
                         Some(k) => k,
                         None => {
                             self.sides[me].mons.push(MonView {
-                                preview: species_name.clone(),
+                                preview: species_name.to_string(),
                                 ..Default::default()
                             });
                             self.sides[me].mons.len() - 1
@@ -1119,7 +1125,7 @@ impl Tracker {
             if *m.name != *em.name {
                 m.name = em.name.to_string();
             }
-            m.species = Some(em.base_species);
+            m.species = species.or(m.species);
             m.level = em.level;
             m.gender = match em.gender.as_str() {
                 "M" => Some('M'),
