@@ -6,9 +6,10 @@ mod common;
 
 use std::sync::Arc;
 
+use ninjask::battle::log::Viewer;
 use ninjask::tracker::Tracker;
 use ninjask::world::{Assumptions, World};
-use ninjask::Dex;
+use ninjask::{Battle, Dex};
 
 const LOG: &[&str] = &[
     "|player|p1|Player 1|",
@@ -91,4 +92,44 @@ fn a_benched_greninja_bond_that_triggered_is_rebuilt_spent() {
         .expect("the foe's Greninja is in the world");
     assert!(!m.is_active, "it is benched");
     assert!(m.bond_triggered);
+}
+
+/// Greninja-Bond and Rockruff-Dusk are shown as Greninja and Rockruff. The tracker fed from the engine
+/// looked for their own names, found no such preview entry and kept a second row for each.
+#[test]
+fn a_forme_shown_as_its_base_species_has_one_row_however_the_own_side_is_fed() {
+    let Some(json) = common::format_export("gen9championsvgc2026regmd") else {
+        return;
+    };
+    let dex = Arc::new(Dex::from_json(&json).expect("the format export loads"));
+    let team = [
+        "Greninja|GreninjaBond||BattleBond|Surf,Protect,IceBeam,DarkPulse|Hardy|||||50|",
+        "Snorlax|||ThickFat|BodySlam,Protect,Crunch,Earthquake|Hardy|||||50|",
+        "Pelipper|||KeenEye|Surf,Protect,IceBeam,Hurricane|Hardy|||||50|",
+        "Umbreon|||InnerFocus|Crunch,Protect,DarkPulse,Snarl|Hardy|||||50|",
+    ]
+    .join("]");
+    let mut b = Battle::new(dex.clone(), [&team, &team], ["p1", "p2"], 1).unwrap();
+    let (mut engine, mut request) = (Tracker::new(dex.clone(), 0), Tracker::new(dex.clone(), 0));
+    let mut read = 0;
+    for choice in ["", "team 1234"] {
+        if !choice.is_empty() {
+            b.choose(0, choice).unwrap();
+            b.choose(1, choice).unwrap();
+        }
+        let lines = b.log_lines(Viewer::Side(0), read);
+        read += lines.len();
+        for l in &lines {
+            engine.feed(l);
+            request.feed(l);
+        }
+        engine.feed_engine(&b);
+        request.feed_request(&b.request_json(0).unwrap());
+        assert_eq!(engine.sides[0].mons.len(), 4, "after {choice:?}");
+        assert_eq!(engine.to_json(), request.to_json(), "after {choice:?}");
+        let (mut a, mut c) = (Vec::new(), Vec::new());
+        ninjask::encode::ids(&engine, &mut a);
+        ninjask::encode::ids(&request, &mut c);
+        assert_eq!(a, c);
+    }
 }
