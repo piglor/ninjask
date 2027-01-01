@@ -25,6 +25,7 @@ if TYPE_CHECKING:
         DEFAULT_MAX_PATHS,
         IDS_LEN,
         OBS_LEN,
+        PLACES_LEN,
         SHOWDOWN_COMMIT,
         Batch,
         Battle,
@@ -48,6 +49,7 @@ else:
     SHOWDOWN_COMMIT = _compiled.SHOWDOWN_COMMIT
     OBS_LEN = _compiled.OBS_LEN
     IDS_LEN = _compiled.IDS_LEN
+    PLACES_LEN = _compiled.PLACES_LEN
     ACTION_FIELDS = _compiled.ACTION_FIELDS
     ACTION_WIDTH = _compiled.ACTION_WIDTH
     DEFAULT_MAX_PATHS = _compiled.DEFAULT_MAX_PATHS
@@ -75,6 +77,7 @@ __all__ = [
     "MAX_RETRIES",
     "OBS_LEN",
     "Outcome",
+    "PLACES_LEN",
     "Policy",
     "Prober",
     "SHOWDOWN_COMMIT",

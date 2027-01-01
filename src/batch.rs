@@ -118,6 +118,8 @@ pub struct Observation {
     pub obs: Vec<f32>,
     /// `IDS_LEN` values per decision.
     pub ids: Vec<i16>,
+    /// `PLACES_LEN` values per decision ([`encode::places`]).
+    pub places: Vec<i8>,
     /// `ACTION_WIDTH` values per legal choice: [`encode::action_row`] for
     /// move and switch requests; at team preview the team positions sent
     /// (1-based, leads first), padded with 0.
@@ -129,9 +131,13 @@ pub struct Observation {
 /// The outcome of applying one choice in [`Batch::step`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StepResult {
-    /// Showdown refused the choice (a hidden disable or trap); the
-    /// decision is still pending.
+    /// Showdown refused the choice for something the request hid
+    /// ([`Chosen::Refused`]: a hidden disable or trap). The decision is still
+    /// pending and the next [`Batch::observe`] shows what the refusal revealed.
     pub refused: bool,
+    /// Showdown refused the choice as invalid ([`Chosen::Invalid`]). The
+    /// choices come from the engine's own list, so this is a defect.
+    pub invalid: bool,
     /// The battle ended with this choice.
     pub ended: bool,
 }
@@ -148,6 +154,17 @@ pub enum Chosen {
     /// Showdown refused it as invalid (`[Invalid choice]`): the choice is
     /// not one the engine takes. For a candidate, a defect.
     Invalid,
+}
+
+impl Chosen {
+    /// What [`Battle::choose`] answered.
+    fn of(result: &Result<(), String>) -> Chosen {
+        match result {
+            Ok(()) => Chosen::Accepted,
+            Err(m) if m.starts_with(crate::battle::UNAVAILABLE) => Chosen::Refused,
+            Err(_) => Chosen::Invalid,
+        }
+    }
 }
 
 /// Prepared teams kept by [`Batch::reset`]: a training run reuses a pool.
@@ -323,6 +340,7 @@ impl Batch {
                     let trackers = env.trackers.as_ref().expect("synced just now");
                     encode::observation(&trackers[s], &mut o.obs);
                     encode::ids(&trackers[s], &mut o.ids);
+                    encode::places(&trackers[s], &mut o.places);
                     o.offsets.push(o.actions.len() as u32 / ACTION_WIDTH as u32);
                     if env.battle.request == RequestState::TeamPreview {
                         o.preview.push(1);
@@ -354,6 +372,7 @@ impl Batch {
             out.preview.extend(p.preview);
             out.obs.extend(p.obs);
             out.ids.extend(p.ids);
+            out.places.extend(p.places);
             out.offsets.extend(p.offsets.iter().map(|o| o + base));
             out.actions.extend(p.actions);
         }
@@ -409,11 +428,12 @@ impl Batch {
                 let mut out = Vec::with_capacity(mine.len());
                 let Some(env) = env else { return out };
                 for (k, s, choice) in mine {
-                    let refused = env.choose(s, &choice).is_err();
+                    let how = Chosen::of(&env.choose(s, &choice));
                     out.push((
                         k,
                         StepResult {
-                            refused,
+                            refused: how == Chosen::Refused,
+                            invalid: how == Chosen::Invalid,
                             ended: env.battle.ended,
                         },
                     ));
@@ -424,6 +444,7 @@ impl Batch {
         let mut out = vec![
             StepResult {
                 refused: false,
+                invalid: false,
                 ended: false,
             };
             picks.len()
@@ -616,11 +637,7 @@ impl Batch {
                 let mut out = Vec::with_capacity(mine.len());
                 let Some(env) = env else { return out };
                 for (k, s, text) in mine {
-                    let how = match env.choose(s, &text) {
-                        Ok(()) => Chosen::Accepted,
-                        Err(m) if m.starts_with(crate::battle::UNAVAILABLE) => Chosen::Refused,
-                        Err(_) => Chosen::Invalid,
-                    };
+                    let how = Chosen::of(&env.choose(s, &text));
                     out.push((k, (how, env.battle.ended)));
                 }
                 out

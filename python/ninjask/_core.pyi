@@ -9,6 +9,8 @@ OBS_LEN: int
 """Floats in `Tracker.encode()` (layout: `ninjask::encode::observation`)."""
 IDS_LEN: int
 """Values in `Tracker.encode_ids()` (layout: `ninjask::encode::ids`)."""
+PLACES_LEN: int
+"""Values in `Tracker.encode_places()` (layout: `ninjask::encode::places`)."""
 ACTION_FIELDS: int
 """Values per active slot in an action row (kind, index, target, Mega Evolution)."""
 ACTION_WIDTH: int
@@ -242,6 +244,9 @@ class Tracker:
         """The view as `OBS_LEN` float32 values (`numpy.frombuffer(..., numpy.float32)`)."""
     def encode_ids(self) -> bytes:
         """The view's species, items, abilities and moves as `IDS_LEN` int16 values, 0 when unknown."""
+    def encode_places(self) -> bytes:
+        """Where the view's Pokémon stand as `PLACES_LEN` int8 values: per Pokémon its place (foes 1 and 2,
+        own -1 and -2, 0 off the field) and, for one's own, the team position a switch names (else 0)."""
     def world(self, assumptions: str | None = None, seed: int = 0) -> Battle:
         """The battle this view describes, with `assumptions` (JSON) for the foe's hidden sets."""
 
@@ -258,6 +263,9 @@ class Observation(TypedDict):
     """float32 (n, OBS_LEN): each player's `Tracker.encode()`."""
     ids: bytes
     """int16 (n, IDS_LEN): each player's `Tracker.encode_ids()`."""
+    places: bytes
+    """int8 (n, PLACES_LEN): each player's `Tracker.encode_places()`; (n, 2, 6, 2) is own side then
+    foe, Pokémon row, (place, team position)."""
     actions: bytes
     """int8 (rows, ACTION_WIDTH): every decision's legal choices in turn."""
     offsets: bytes
@@ -316,7 +324,8 @@ class Batch:
         """Every pending decision of every running battle (see `Observation`)."""
     def step(self, choices: list[int]) -> bytes:
         """One choice index per decision of the last `observe`; uint8 per
-        decision: bit 0 refused (still pending), bit 1 the battle ended."""
+        decision: bit 0 refused for something hidden (still pending), bit 1 the battle
+        ended, bit 2 refused as invalid (a defect)."""
     def dones(self) -> bytes:
         """uint8 per slot: 1 when its battle is over."""
     def done(self, i: int) -> bool: ...

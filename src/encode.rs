@@ -7,6 +7,8 @@
 //! - [`ids`]: `IDS_LEN` small integers, the categorical part of the same
 //!   view (species, item, ability, moves) for embedding tables, `0` meaning
 //!   unknown.
+//! - [`places`]: `PLACES_LEN` small integers, where each Pokémon of the same
+//!   view stands, in the numbers the choices use.
 //! - [`action_row`]: `ACTION_FIELDS` integers per active slot of a joint
 //!   choice, in the order [`Battle::player_choices`] lists them.
 //!
@@ -30,6 +32,10 @@ pub const OBS_LEN: usize = 2 * (6 * MON_FLOATS + 6) + 4 + 4 + 2;
 pub const MON_IDS: usize = 7;
 /// Length of [`ids`]: two sides of six Pokémon.
 pub const IDS_LEN: usize = 2 * 6 * MON_IDS;
+/// Integers per Pokémon in [`places`]: place, team position.
+pub const MON_PLACES: usize = 2;
+/// Length of [`places`]: two sides of six Pokémon.
+pub const PLACES_LEN: usize = 2 * 6 * MON_PLACES;
 /// Integers per active slot in [`action_row`]: kind (0 pass, 1 move,
 /// 2 switch, 3 Struggle or recharge), index (the move's slot 1 to 4, or the
 /// team position 1 to 6 to switch to), target (foes 1 and 2, allies -1 and
@@ -107,6 +113,34 @@ pub fn ids(t: &Tracker, out: &mut Vec<i16>) {
         }
     }
     debug_assert_eq!(out.len() - start, IDS_LEN);
+}
+
+/// Append the view's [`PLACES_LEN`] places to `out`, for the Pokémon rows of
+/// [`observation`] and [`ids`], in the numbers [`action_row`] uses:
+///
+/// - place: the target number that names the Pokémon. A foe is 1 in the first
+///   slot and 2 in the second; one's own is -1 in the first slot (whose part
+///   of a choice comes first) and -2 in the second; 0 off the field (a
+///   fainted Pokémon has left it).
+/// - team position: for one's own Pokémon the index a switch names, 1 to 6
+///   in the order of the latest request (1 and 2 are the slots, also while a
+///   fainted Pokémon waits there to be replaced); 0 for a foe, whose order
+///   the player does not see.
+pub fn places(t: &Tracker, out: &mut Vec<i8>) {
+    let start = out.len();
+    for (side, sign) in [(t.me, -1), (1 - t.me, 1)] {
+        let sv = &t.sides[side];
+        for i in 0..6 {
+            let m = sv.mons.get(i);
+            let place = m.and_then(|m| m.slot).map_or(0, |k| sign * (k as i8 + 1));
+            let position = m
+                .and_then(|m| m.team_pos)
+                .filter(|_| side == t.me)
+                .map_or(0, |k| k as i8 + 1);
+            out.extend([place, position]);
+        }
+    }
+    debug_assert_eq!(out.len() - start, PLACES_LEN);
 }
 
 /// Append a joint choice's [`ACTION_FIELDS`] values per slot to `out`.

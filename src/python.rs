@@ -926,6 +926,17 @@ impl PyTracker {
         le_bytes(py, &v, |x: i16| x.to_le_bytes())
     }
 
+    /// Where each Pokémon of the view stands, as `ninjask.PLACES_LEN` int8
+    /// values (`numpy.frombuffer(..., numpy.int8)`): per Pokémon its place
+    /// (foes 1 and 2, one's own -1 and -2, 0 off the field: the target
+    /// numbers of a choice) and team position (one's own 1 to 6, what a
+    /// switch names; layout: `ninjask::encode::places`).
+    fn encode_places<'py>(&self, py: Python<'py>) -> Bound<'py, pyo3::types::PyBytes> {
+        let mut v = Vec::with_capacity(crate::encode::PLACES_LEN);
+        crate::encode::places(&self.inner, &mut v);
+        le_bytes(py, &v, |x: i8| x.to_le_bytes())
+    }
+
     /// A world: the battle this view describes, with `assumptions` (JSON,
     /// see `World::from_view`; None for the defaults) for the foe's hidden
     /// sets. Raises ValueError on bad assumptions.
@@ -1036,6 +1047,8 @@ impl PyBatch {
     /// - `preview`: uint8 (m,), 1 for a team preview decision;
     /// - `obs`: float32 (m, OBS_LEN), each player's `Tracker.encode()`;
     /// - `ids`: int16 (m, IDS_LEN), each player's `Tracker.encode_ids()`;
+    /// - `places`: int8 (m, PLACES_LEN), each player's
+    ///   `Tracker.encode_places()`;
     /// - `actions`: int8 (r, ACTION_WIDTH), the legal choices of every
     ///   decision in turn, as `Battle.legal_actions` (padded with 0);
     /// - `offsets`: uint32 (m + 1,), decision k's choices are rows
@@ -1056,6 +1069,7 @@ impl PyBatch {
         d.set_item("preview", pyo3::types::PyBytes::new(py, &o.preview))?;
         d.set_item("obs", le_bytes(py, &o.obs, |x: f32| x.to_le_bytes()))?;
         d.set_item("ids", le_bytes(py, &o.ids, |x: i16| x.to_le_bytes()))?;
+        d.set_item("places", le_bytes(py, &o.places, |x: i8| x.to_le_bytes()))?;
         d.set_item("actions", le_bytes(py, &o.actions, |x: i8| x.to_le_bytes()))?;
         d.set_item(
             "offsets",
@@ -1066,9 +1080,11 @@ impl PyBatch {
 
     /// Apply one choice to each decision the last `observe` reported:
     /// `choices[k]` indexes decision k's legal choices. Returns uint8 bytes,
-    /// one per decision: bit 0 set when Showdown refused the choice (the
-    /// decision stays pending with what the refusal revealed), bit 1 when
-    /// the battle ended. Raises ValueError on a wrong count or index.
+    /// one per decision, the bits of `choose`: bit 0 set when Showdown refused
+    /// the choice for something the request hid (the decision stays pending
+    /// with what the refusal revealed), bit 1 when the battle ended, bit 2
+    /// when it refused the choice as invalid (a defect: the choices listed
+    /// are the engine's own). Raises ValueError on a wrong count or index.
     fn step<'py>(
         &mut self,
         py: Python<'py>,
@@ -1094,7 +1110,7 @@ impl PyBatch {
         self.pending.clear();
         let flags: Vec<u8> = res
             .iter()
-            .map(|r| r.refused as u8 | (r.ended as u8) << 1)
+            .map(|r| r.refused as u8 | (r.ended as u8) << 1 | (r.invalid as u8) << 2)
             .collect();
         Ok(pyo3::types::PyBytes::new(py, &flags))
     }
@@ -1285,6 +1301,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("DEFAULT_MAX_PATHS", crate::DEFAULT_MAX_PATHS)?;
     m.add("OBS_LEN", crate::encode::OBS_LEN)?;
     m.add("IDS_LEN", crate::encode::IDS_LEN)?;
+    m.add("PLACES_LEN", crate::encode::PLACES_LEN)?;
     m.add("ACTION_FIELDS", crate::encode::ACTION_FIELDS)?;
     #[cfg(feature = "approx")]
     m.add_function(wrap_pyfunction!(set_approx, m)?)?;

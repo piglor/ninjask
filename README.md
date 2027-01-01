@@ -529,15 +529,18 @@ built from `src/python.rs` as `ninjask._core` and re-exported by the package)
   `view()` is JSON text whose `sides` are always in the order p1, p2.
   `.encode()` is the view as `ninjask.OBS_LEN` float32 values (own side
   first), and `.encode_ids()` its species, items, abilities and moves as
-  `ninjask.IDS_LEN` int16 values (0 when unknown), as bytes for
-  `numpy.frombuffer`; layouts in `src/encode.rs`.
+  `ninjask.IDS_LEN` int16 values (0 when unknown), and `.encode_places()`
+  where they stand as `ninjask.PLACES_LEN` int8 values (the target number of
+  each Pokémon on the field and the team position a switch names), as bytes
+  for `numpy.frombuffer`; layouts in `src/encode.rs`.
 - `Batch(dex, n, names=None, channels=False, record_draws=False)`: `n`
   battles with both players' trackers (made when `observe` is first called),
   stepped in parallel with the GIL released. `.reset(i, team1, team2, seed)`,
   `.reset_many(...)`, `.observe()` (every pending decision: who, the
-  observation and ids, the legal actions and their offsets),
+  observation, ids and places, the legal actions and their offsets),
   `.step(choices)` (one index per decision; all checked before any is
-  applied), `.dones()`, `.winner(i)`, `.turn(i)`, `.battle(i)` (a copy).
+  applied; per decision bit 0 refused for something hidden, bit 1 the battle
+  ended, bit 2 refused as invalid), `.dones()`, `.winner(i)`, `.turn(i)`, `.battle(i)` (a copy).
 - `Battle.damage(attacker, move, target)` (slots like "p1a"; JSON),
   `.order(a, plan_a, b, plan_b)` (a plan is a move id, "switch" or
   "priority:N"; returns `(first, tie)`) and `.speeds()`.
