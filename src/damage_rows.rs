@@ -41,7 +41,7 @@ use std::sync::Arc;
 use serde::Deserialize;
 use smallvec::SmallVec;
 
-use crate::declared::damage::Standing;
+use crate::declared::damage::{Standing, StatusIn};
 use crate::declared::{Combatant, FieldState, KoBlockers, Prober, SideState, Stages};
 use crate::dex::team::{champions_stats, MonSet};
 use crate::dex::types::*;
@@ -793,14 +793,29 @@ impl DamageRows {
     }
 
     /// The first ability, in the typical set's order, with which the Pokémon
-    /// can have the status it is seen with.
+    /// can have the status it is seen with. Where the field that its own
+    /// ability sets keeps the status away with each of them (a Mega forme's
+    /// Electric Terrain), the status came before the field.
     fn allowed_ability(&mut self, key: &SetKey, f: Fighter, field: Field) -> Option<AbilityId> {
         // Asked at full HP, whatever it has.
         let question = (key.clone(), Fighter { hp: 0, ..f }, field);
         if let Some(&known) = self.allowed.get(&question) {
             return known;
         }
-        let mut found = None;
+        let found = [StatusIn::FieldOfAbilities, StatusIn::NoField]
+            .into_iter()
+            .find_map(|status_in| self.first_allowed(key, f, field, status_in));
+        self.allowed.insert(question, found);
+        found
+    }
+
+    fn first_allowed(
+        &mut self,
+        key: &SetKey,
+        f: Fighter,
+        field: Field,
+        status_in: StatusIn,
+    ) -> Option<AbilityId> {
         for ability in self.abilities[key.species as usize].clone() {
             let set = self.set(&SetKey {
                 ability,
@@ -814,15 +829,13 @@ impl DamageRows {
             let state = field_state(&field);
             let refused = self
                 .prober
-                .takes_state(&well, &ill, &state)
+                .takes_state(&well, &ill, &state, status_in)
                 .is_err_and(|e| e.entity.starts_with("state:status"));
             if !refused {
-                found = Some(ability);
-                break;
+                return Some(ability);
             }
         }
-        self.allowed.insert(question, found);
-        found
+        None
     }
 
     /// The forme that exists only in battle and that `m` has now, if it is

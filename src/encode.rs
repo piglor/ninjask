@@ -23,8 +23,9 @@ use crate::tracker::{ItemView, MonView, Tracker};
 
 /// Raised whenever the same lines and request give other numbers in any buffer of an observation, or the
 /// numbers stand elsewhere: a network trained on one format must not read another. 1 is the observation
-/// without [`places`] and [`facts`]; 2 has them, and the ability Trace shows on the Pokémon it copied.
-pub const OBSERVATION_FORMAT: u32 = 2;
+/// without [`places`] and [`facts`]; 2 has them, and the ability Trace shows on the Pokémon it copied; 3 has damage
+/// numbers ([`crate::damage_rows`]) for a status that came before the field an ability sets, where 2 has none.
+pub const OBSERVATION_FORMAT: u32 = 3;
 /// Floats per Pokémon in [`observation`]: HP fraction, fainted, seen,
 /// active, status one-hot (none, burn, paralysis, poison, toxic, sleep,
 /// freeze), the seven boost stages over 6, Mega Evolved.

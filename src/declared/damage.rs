@@ -14,6 +14,17 @@ use super::Prober;
 
 const ATTACKER: MonRef = (0, 0);
 const DEFENDER: MonRef = (1, 0);
+
+/// The field in which a declared status is given.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StatusIn {
+    /// What the abilities of the Pokémon declared so far have set, as the reference probe has it. It can refuse the status
+    /// (sleep in the Electric Terrain of a Mega Evolution), and then does so by which Pokémon is declared first.
+    FieldOfAbilities,
+    /// None: the status was seen, so nothing that is up now kept it away. The declared field comes after it.
+    NoField,
+}
+
 /// Who uses a move on whom.
 type Way = (MonRef, MonRef);
 /// The declared attacker on the defender, and the other way round.
@@ -110,7 +121,7 @@ impl Prober {
         moves: [&[MoveId]; 2],
         out: &mut [[Option<[u32; 16]>; 4]; 2],
     ) -> Result<[Standing; 2], Abstain> {
-        let b = self.declared_state(a, d, state)?;
+        let b = self.declared_state(a, d, state, StatusIn::NoField)?;
         let standing = WAYS.map(|(src, tgt)| Standing {
             attacker_hp: b.mon(src).hp,
             defender_hp: b.mon(tgt).hp,
@@ -150,8 +161,9 @@ impl Prober {
         a: &Combatant,
         d: &Combatant,
         state: &FieldState,
+        status: StatusIn,
     ) -> Result<(), Abstain> {
-        self.declared_state(a, d, state).map(drop)
+        self.declared_state(a, d, state, status).map(drop)
     }
 
     /// The answer of the move step of `b`, which is ready for the attacker's `move_id`.
@@ -220,7 +232,7 @@ impl Prober {
             .move_id(mv)
             .filter(|&id| self.dex.mv(id).id == mv)
             .ok_or_else(|| Abstain::new(format!("move:{mv}"), "the move is not an engine move"))?;
-        let b = self.declared_state(a, d, state)?;
+        let b = self.declared_state(a, d, state, StatusIn::FieldOfAbilities)?;
         self.declared_move(b, WAYS[0], move_id)
     }
 
@@ -230,6 +242,7 @@ impl Prober {
         a: &Combatant,
         d: &Combatant,
         state: &FieldState,
+        status_in: StatusIn,
     ) -> Result<Battle, Abstain> {
         let (ra, rd) = (self.registered(a.set)?, self.registered(d.set)?);
         let (item_a, item_d) = (ra.item, rd.item);
@@ -245,6 +258,10 @@ impl Prober {
             declare_ability(&mut b, r, c)?;
             declare_hp(&mut b, r, c)?;
             if let Some(status) = &c.status {
+                if status_in == StatusIn::NoField {
+                    b.clear_weather();
+                    b.clear_terrain();
+                }
                 declare_status(&mut b, r, status)?;
             }
             for (i, s) in c.boosts.as_array().iter().enumerate() {
