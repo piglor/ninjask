@@ -65,7 +65,10 @@ jobs:
 
       - name: Speed, interleaved
         if: ${{ !cancelled() }}
-        run: python3 scripts/compare_speed.py --base ../base --head . --dex "$DEX" --teams "$TEAMS" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libmimalloc2.0 > /dev/null
+          python3 scripts/compare_speed.py --base ../base --head . --dex "$DEX" --teams "$TEAMS" \
+            --preload "$(ls /usr/lib/x86_64-linux-gnu/libmimalloc.so.2* | head -1)" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Profile of the head (one thread)
         if: ${{ !cancelled() }}
@@ -77,3 +80,21 @@ jobs:
           perf record -q -e cpu-clock -F 499 --call-graph dwarf,16384 -o "$RUNNER_TEMP/perf.data" target/release/examples/batch_bench "$DEX" "$TEAMS" 256 1500 showdown
           echo "::group::self"; perf report -i "$RUNNER_TEMP/self.data" --no-children --percent-limit 0.4 --stdio 2>/dev/null | grep -v '^#' | head -100; echo "::endgroup::"
           echo "::group::with callees"; timeout 600 perf report -i "$RUNNER_TEMP/perf.data" --children -g none --percent-limit 1 --stdio 2>/dev/null | grep -v '^#' | head -140; echo "::endgroup::"
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # pinned: rust-toolchain.toml
+        with:
+          toolchain: 1.97.1
+          components: clippy, rustfmt
+
+      - name: Check, lint and the tests that need no Showdown build
+        run: |
+          cargo clippy --locked --all-targets --features python -- -D warnings
+          cargo test --locked --no-fail-fast
