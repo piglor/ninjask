@@ -46,7 +46,7 @@ use crate::declared::{Combatant, FieldState, KoBlockers, Prober, SideState, Stag
 use crate::dex::team::{champions_stats, MonSet};
 use crate::dex::types::*;
 use crate::dex::{Dex, IdHasher};
-use crate::kinds::MoveKind;
+use crate::kinds::{AbilityKind, ItemKind, MoveKind};
 use crate::state::{SideCond, Terrain, Weather};
 use crate::tracker::{ItemView, MonView, Tracker};
 
@@ -151,13 +151,12 @@ struct Field {
     sides: [[bool; 4]; 2],
 }
 
-/// Who attacks whom with what, and where (one's own side first, whoever attacks).
+/// Who attacks whom, and where (one's own side first, whoever attacks).
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Question {
     attacker: Fighter,
     defender: Fighter,
     field: Field,
-    moves: Moves,
     /// Whether the attacker is the foe.
     foe_attacks: bool,
 }
@@ -177,12 +176,42 @@ enum Way {
 /// The keys are small numbers of this module's own, so the cheap hash of the dex does.
 type Table<K, V> = HashMap<K, V, BuildHasherDefault<IdHasher>>;
 
-/// What is kept of a question: the rolls of each move, `None` for one without a number, and what the state was when they
-/// fell; `None` for a state the engine does not take.
+/// The 16 rolls of a move, or `None` for one without a number.
+type Rolls = Option<[u16; 16]>;
+
+/// The rolls of the moves asked about, in their places, and what the state was when they fell; `None` for a state the engine
+/// does not take.
 #[derive(Clone, Copy)]
+struct Answer {
+    standing: Option<Standing>,
+    rolls: [Rolls; MOVES],
+}
+
+/// What is kept of a question: the same, of every move asked about so far.
 struct Kept {
     standing: Option<Standing>,
-    rolls: [Option<[u16; 16]>; MOVES],
+    rolls: SmallVec<[(MoveId, Rolls); MOVES]>,
+}
+
+impl Kept {
+    /// The moves of `moves` not asked about yet.
+    fn missing(&self, moves: Moves) -> Moves {
+        if self.standing.is_none() {
+            return [None; MOVES];
+        }
+        moves.map(|id| id.filter(|id| !self.rolls.iter().any(|(known, _)| known == id)))
+    }
+
+    fn answer(&self, moves: Moves) -> Answer {
+        let rolls = moves.map(|id| {
+            let (_, rolls) = self.rolls.iter().find(|(known, _)| Some(*known) == id)?;
+            *rolls
+        });
+        Answer {
+            standing: self.standing,
+            rolls,
+        }
+    }
 }
 
 /// HP as a [`Fighter`] has it, in points.
@@ -216,6 +245,8 @@ pub struct DamageRows {
     abilities: Vec<SmallVec<[AbilityId; 3]>>,
     prober: Prober,
     sets: Table<SetKey, u32>,
+    /// By set: whether its item or an ability of it asks for the HP ([`ability_asks_hp`], [`item_asks_hp`]).
+    sets_ask_hp: Vec<bool>,
     answers: Table<Question, Kept>,
     /// The ability a foe with a status and an ability not shown can have.
     allowed: Table<(SetKey, Fighter, Field), Option<AbilityId>>,
@@ -280,6 +311,7 @@ impl DamageRows {
             abilities,
             prober,
             sets: Table::default(),
+            sets_ask_hp: Vec::new(),
             answers: Table::default(),
             allowed: Table::default(),
             counts: RowCounts::default(),
@@ -297,6 +329,7 @@ impl DamageRows {
         }
         if self.sets.len() > KEPT_SETS {
             self.sets.clear();
+            self.sets_ask_hp.clear();
             self.answers.clear();
             self.allowed.clear();
             self.prober.forget_sets();
@@ -391,7 +424,7 @@ impl DamageRows {
         self.counts.asked += 1;
         let mut question = self.question(attacker, defender, field, moves, way);
         let (a, d) = (question.attacker, question.defender);
-        let mut kept = self.kept(&question);
+        let mut kept = self.kept(&question, moves);
         let undisturbed = kept.standing.is_none_or(|s| {
             s.attacker_hp == full_or(a.hp, a.max) && s.defender_hp == full_or(d.hp, d.max)
         });
@@ -399,7 +432,7 @@ impl DamageRows {
             // Declaring the state changed the HP (a berry), by what depends on the HP itself.
             question.attacker.hp = attacker.hp;
             question.defender.hp = defender.hp;
-            kept = self.kept(&question);
+            kept = self.kept(&question, moves);
         }
         let Some(standing) = kept.standing else {
             return moves.map(|id| if id.is_some() { NO_NUMBER } else { NO_ROW });
@@ -416,7 +449,8 @@ impl DamageRows {
         })
     }
 
-    /// What to work out for these moves. The rolls are kept for a band of HP: every HP in it has the same.
+    /// What to work out for these moves. The rolls are kept for a band of HP, in which every HP has the same, and for
+    /// any HP of a Pokémon that has nothing to ask for it.
     fn question(
         &self,
         attacker: &Fighter,
@@ -437,16 +471,15 @@ impl DamageRows {
             kinds.any(|&id| of(self.dex.move_kind[id as usize]))
         };
         if !follows(follows_user) {
-            attacker.hp = banded(attacker.hp, attacker.max);
+            attacker.hp = self.band(&attacker);
         }
         if !follows(follows_target) {
-            defender.hp = banded(defender.hp, defender.max);
+            defender.hp = self.band(&defender);
         }
         Question {
             attacker,
             defender,
             field,
-            moves,
             foe_attacks: way == Way::Foe,
         }
     }
@@ -463,30 +496,71 @@ impl DamageRows {
         let out = self.question(own, foe, field, moves[0], Way::Own);
         let back = self.question(foe, own, field, moves[1], Way::Foe);
         // Moves that follow the HP need its exact number, which the other way may not.
-        if (out.attacker, out.defender) != (back.defender, back.attacker)
-            || self.answers.contains_key(&out)
-            || self.answers.contains_key(&back)
+        if (out.attacker, out.defender) != (back.defender, back.attacker) {
+            return;
+        }
+        let missing = [self.missing(&out, moves[0]), self.missing(&back, moves[1])];
+        if missing
+            .iter()
+            .any(|moves| moves.iter().all(Option::is_none))
         {
             return;
         }
-        let [there, here] = self.work_out(&out.attacker, &out.defender, field, moves);
-        self.answers.insert(out, there);
-        self.answers.insert(back, here);
+        let [there, here] = self.work_out(&out.attacker, &out.defender, field, missing);
+        self.keep(out, missing[0], there);
+        self.keep(back, missing[1], here);
     }
 
-    /// What is known of `question`, worked out if it is new.
-    fn kept(&mut self, question: &Question) -> Kept {
-        if let Some(kept) = self.answers.get(question) {
-            return *kept;
-        }
-        let q = question;
-        let kept = if q.foe_attacks {
-            self.work_out(&q.defender, &q.attacker, q.field, [[None; MOVES], q.moves])[1]
+    /// The HP to ask about for a Pokémon that has `f.hp`, moves that follow it aside.
+    fn band(&self, f: &Fighter) -> u16 {
+        let asks = self.sets_ask_hp[f.set as usize]
+            || f.ability.is_some_and(|a| ability_asks_hp(&self.dex, a));
+        if asks {
+            banded(f.hp, f.max)
         } else {
-            self.work_out(&q.attacker, &q.defender, q.field, [q.moves, [None; MOVES]])[0]
-        };
-        self.answers.insert(*question, kept);
-        kept
+            0
+        }
+    }
+
+    /// The moves of `moves` for which there is no answer to `question` yet.
+    fn missing(&self, question: &Question, moves: Moves) -> Moves {
+        self.answers
+            .get(question)
+            .map_or(moves, |kept| kept.missing(moves))
+    }
+
+    /// Keep the answer for `moves`, which were missing.
+    fn keep(&mut self, question: Question, moves: Moves, answer: Answer) {
+        let kept = self.answers.entry(question).or_insert_with(|| Kept {
+            standing: answer.standing,
+            rolls: SmallVec::new(),
+        });
+        for (id, rolls) in moves.into_iter().zip(answer.rolls) {
+            if let Some(id) = id {
+                kept.rolls.push((id, rolls));
+            }
+        }
+    }
+
+    /// The answer to `question` for `moves`; those that are new are worked out.
+    fn kept(&mut self, question: &Question, moves: Moves) -> Answer {
+        let missing = self.missing(question, moves);
+        if missing.iter().any(Option::is_some) {
+            let q = question;
+            let answer = if q.foe_attacks {
+                self.work_out(&q.defender, &q.attacker, q.field, [[None; MOVES], missing])[1]
+            } else {
+                self.work_out(&q.attacker, &q.defender, q.field, [missing, [None; MOVES]])[0]
+            };
+            self.keep(*question, missing, answer);
+        }
+        self.answers.get(question).map_or(
+            Answer {
+                standing: None,
+                rolls: [None; MOVES],
+            },
+            |kept| kept.answer(moves),
+        )
     }
 
     /// The rolls of one's own Pokémon's moves on a foe, and of the foe's on it.
@@ -496,7 +570,7 @@ impl DamageRows {
         foe: &Fighter,
         field: Field,
         moves: [Moves; 2],
-    ) -> [Kept; 2] {
+    ) -> [Answer; 2] {
         let ids = moves.map(|moves| -> SmallVec<[MoveId; MOVES]> {
             moves.iter().flatten().copied().collect()
         });
@@ -522,7 +596,7 @@ impl DamageRows {
                 let rolls: [u32; 16] = id.and_then(|_| answers.next())??;
                 Some(rolls.map(|roll| roll.min(u16::MAX as u32) as u16))
             });
-            Kept {
+            Answer {
                 standing: standing.map(|standing| standing[way]),
                 rolls,
             }
@@ -573,6 +647,18 @@ impl DamageRows {
             shiny: false,
         });
         self.sets.insert(key.clone(), id);
+        // With a Mega Stone, the forme's ability may be the one in force.
+        let forme = key
+            .item
+            .and_then(|item| self.dex.mega_forme(item, key.species));
+        let evolved = self.given(forme);
+        let asks = key.item.is_some_and(|item| item_asks_hp(&self.dex, item))
+            || [Some(key.ability), evolved]
+                .into_iter()
+                .flatten()
+                .any(|a| ability_asks_hp(&self.dex, a));
+        debug_assert_eq!(id as usize, self.sets_ask_hp.len());
+        self.sets_ask_hp.push(asks);
         id
     }
 
@@ -709,7 +795,8 @@ impl DamageRows {
     /// The first ability, in the typical set's order, with which the Pokémon
     /// can have the status it is seen with.
     fn allowed_ability(&mut self, key: &SetKey, f: Fighter, field: Field) -> Option<AbilityId> {
-        let question = (key.clone(), f, field);
+        // Asked at full HP, whatever it has.
+        let question = (key.clone(), Fighter { hp: 0, ..f }, field);
         if let Some(&known) = self.allowed.get(&question) {
             return known;
         }
@@ -855,6 +942,33 @@ fn banded(hp: u16, max: u16) -> u16 {
     .map(|top| top as u16)
     .find(|&top| hp <= top)
     .map_or(hp, |top| if hp == 0 { 0 } else { top })
+}
+
+/// Whether the damage of a hit can depend on the HP of a Pokémon through its ability: one that asks for it, or that becomes
+/// another Pokémon's when it comes in.
+pub fn ability_asks_hp(dex: &Dex, ability: AbilityId) -> bool {
+    matches!(
+        dex.ability_kind[ability as usize],
+        AbilityKind::Multiscale
+            | AbilityKind::Pinch(_)
+            | AbilityKind::GaleWings
+            | AbilityKind::Trace
+            | AbilityKind::Imposter
+    )
+}
+
+/// The same through its item.
+pub fn item_asks_hp(dex: &Dex, item: ItemId) -> bool {
+    matches!(
+        dex.item_kind[item as usize],
+        ItemKind::SitrusBerry | ItemKind::OranBerry
+    )
+}
+
+/// The same through a move, by the user's HP or the target's.
+pub fn move_asks_hp(dex: &Dex, id: MoveId) -> bool {
+    let kind = dex.move_kind[id as usize];
+    follows_user(kind) || follows_target(kind)
 }
 
 /// Moves whose power follows the user's HP, and those whose power follows the target's.

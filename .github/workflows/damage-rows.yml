@@ -64,7 +64,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           NINJASK_REQUIRE_EXPORT: "1"
-        run: cargo test --release --test declared --test declared_ability --test declared_check --test declared_hit_steps --test declared_expanding_force --test declared_blocked_moves
+        run: cargo test --release --test declared --test declared_ability --test declared_check --test declared_hit_steps --test declared_expanding_force --test declared_blocked_moves --test damage_rows_hp
 
       - name: What the numbers cost
         if: ${{ !cancelled() }}
