@@ -80,7 +80,7 @@ def split(o: dict) -> list[tuple[int, int, dict[str, np.ndarray]]]:
         "ids": np.frombuffer(o["ids"], np.int16).reshape(n, ninjask.IDS_LEN),
         "places": np.frombuffer(o["places"], np.int8).reshape(n, ninjask.PLACES_LEN),
         "facts": np.frombuffer(o["facts"], np.int16).reshape(n, ninjask.FACTS_LEN),
-        "damage": np.frombuffer(o["damage"], np.int32).reshape(n, -1),
+        "damage": np.frombuffer(o["damage"], np.int32).reshape(n, ninjask.DAMAGE_LEN),
     }
     return [
         (int(who[k, 0]), int(who[k, 1]), {f: a[k].copy() for f, a in whole.items()} | {"actions": actions[off[k] : off[k + 1]].copy()})
