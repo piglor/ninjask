@@ -45,19 +45,30 @@ def reference() -> int:
     counts: collections.Counter = collections.Counter()
     wrong: list[str] = []
     for seat in seats:
-        tracker = ninjask.Tracker(dex, seat["seat"])
+        # The reference's assumptions leave an open team sheet out, so the tracker compared with it is not fed one.
+        # The one that is fed it may answer otherwise: those rows are counted, and only a seat with a sheet has any.
+        tracker, informed = (ninjask.Tracker(dex, seat["seat"]) for _ in range(2))
+        sheets = any(line.startswith("|showteam|") for line in seat["lines"])
         for at, line in enumerate(seat["lines"]):
             if not line.startswith("|request|"):
-                tracker.feed([line])
+                informed.feed([line])
+                if not line.startswith("|showteam|"):
+                    tracker.feed([line])
                 continue
             text = line[len("|request|") :]
             if not text:
                 continue
             tracker.feed_request(text)
+            informed.feed_request(text)
             rows = seat["rows"].get(str(at))
             if rows is None:
                 continue
             got = np.frombuffer(maker.encode(tracker, seat["team"]), np.int32)[:OWN_SIZE].reshape(OWN)
+            shown = np.frombuffer(maker.encode(informed, seat["team"]), np.int32)[:OWN_SIZE].reshape(OWN)
+            changed = int((shown != got).any(-1).sum())
+            counts["changed by a sheet"] += changed
+            if changed and not sheets:
+                wrong.append(f"{seat['id']} line {at}: {changed} rows changed without a sheet")
             request = json.loads(text)
             for slot, move, target, mega, *numbers in rows:
                 # A locked Pokemon's request lists its one move; the numbers stand at the move's own place.
