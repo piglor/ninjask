@@ -107,6 +107,10 @@ def test_encodings(d, teams):
     obs = np.frombuffer(t.encode(), np.float32)
     ids = np.frombuffer(t.encode_ids(), np.int16).reshape(2, 6, 7)
     assert obs.shape == (ninjask.OBS_LEN,) and ids.size == ninjask.IDS_LEN
+    places = np.frombuffer(t.encode_places(), np.int8).reshape(2, 6, 2)
+    assert places.size == ninjask.PLACES_LEN
+    assert places[0, :4].tolist() == [[-1, 1], [-2, 2], [0, 3], [0, 4]]  # the order sent, left and right out
+    assert sorted(places[1, :, 0].tolist()) == [0, 0, 0, 0, 1, 2] and (places[1, :, 1] == 0).all()
     vocab = d.vocab()
     assert ids[..., 0].max() < vocab["species"] and ids[..., 3:].max() < vocab["moves"]
     # Our own team is known; the foe's moves, items and abilities are not before they show.
@@ -132,9 +136,10 @@ def test_batch_matches_single_battles(d, teams):
         who = np.frombuffer(o["who"], np.uint32).reshape(-1, 2)
         off = np.frombuffer(o["offsets"], np.uint32)
         obs = np.frombuffer(o["obs"], np.float32).reshape(-1, ninjask.OBS_LEN)
+        places = np.frombuffer(o["places"], np.int8).reshape(-1, ninjask.PLACES_LEN)
         choices = []
         for j, (i, s) in enumerate(who):
-            seen_b[i].append(obs[j].tobytes())
+            seen_b[i].append(obs[j].tobytes() + places[j].tobytes())
             choices.append(pick(int(i), int(s), k[i][s], int(off[j + 1] - off[j])))
             k[i][s] += 1
         batch.step(choices)
@@ -154,7 +159,7 @@ def test_batch_matches_single_battles(d, teams):
                 seen[s] += len(lines)
                 trs[s].feed(lines)
                 trs[s].feed_battle(b)
-                obs_seen.append(trs[s].encode())
+                obs_seen.append(trs[s].encode() + trs[s].encode_places())
                 picks.append((side, pick(i, s, kk[s], len(b.legal_choices(side)))))
                 kk[s] += 1
             for side, c in picks:
