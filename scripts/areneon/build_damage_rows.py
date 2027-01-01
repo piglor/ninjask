@@ -6,7 +6,8 @@ REFERENCE is the directory `packages/showdown-bridge/scripts/native-rows-ref.ts 
 Areneon checkout writes: the rows of `probe-damage/4`, asked of the pinned Showdown for every move
 request of Areneon's committed synthetic battles. The first line of OUT is what a foe is taken to
 have; each further line is one seat of one battle: its lines, its team, and its rows by the number
-of the request's line. Of the many `search-fidelity` battles every EVERYth seat is kept.
+of the request's line. The battles Areneon writes again with cosmetic formes are left out: the format
+export has none, so the engine plays no such team. Of the many `search-fidelity` battles every EVERYth seat is kept.
 """
 
 from __future__ import annotations
@@ -53,15 +54,13 @@ def main() -> None:
         "ko_blockers": {"items": blockers["items"], "abilities": blockers["abilities"]},
     }
     lines = [{"format": record["format_id"], "typical": typical}]
-    files = sorted(reference.glob("*.json")) + sorted((reference / "forms").glob("*.json"))
-    common = [p for p in files if p.name.startswith("search-fidelity") and p.parent == reference]
+    files = sorted(reference.glob("*.json"))
+    common = [p for p in files if p.name.startswith("search-fidelity")]
     files = sorted(set(files) - set(common[i] for i in range(len(common)) if i % every))
     for path in files:
         doc = json.loads(path.read_text())
-        battle = doc if "lines" in doc else None
-        if battle is None:
-            whole = json.loads((root / doc["file"]).read_text())
-            battle = {"lines": whole["channels"][doc["seat"]]["lines"], "team": whole["teams"][doc["seat"]]}
+        whole = json.loads((root / doc["file"]).read_text())
+        battle = {"lines": whole["channels"][doc["seat"]]["lines"], "team": whole["teams"][doc["seat"]]}
         rows = {}
         for entry in doc["records"]:
             if "value" in entry:
@@ -71,9 +70,8 @@ def main() -> None:
                     for r in entry["value"]["probe-damage/4"]["rows"]
                 ]
         if rows:
-            name = ("forms/" if "lines" in doc else "") + path.stem
             last = max(rows) + 1
-            lines.append({"id": name, "seat": doc["seat"], "team": packed(battle["team"]), "lines": battle["lines"][:last], "rows": rows})
+            lines.append({"id": path.stem, "seat": doc["seat"], "team": packed(battle["team"]), "lines": battle["lines"][:last], "rows": rows})
     text = "".join(json.dumps(line, separators=(",", ":"), ensure_ascii=False) + "\n" for line in lines)
     out.write_bytes(gzip.compress(text.encode(), 9, mtime=0))
     print(f"{len(lines) - 1} seats, {sum(len(r) for s in lines[1:] for r in s['rows'].values())} rows, {out.stat().st_size} bytes")

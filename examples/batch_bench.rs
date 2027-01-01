@@ -3,14 +3,12 @@
 //! decision is observed (observation, ids, legal choices) as in training.
 //! `cargo run --release --example batch_bench -- <dex.json> <teams.txt> [N] [GAMES]`;
 //! set RAYON_NUM_THREADS to vary the thread count. A fifth argument `showdown`
-//! seeds the battles with Showdown seeds (`sodium,<hex>`) instead of integers,
-//! and a sixth, a file with a typical set (`ninjask::damage_rows`), has the
-//! damage numbers reported too.
+//! seeds the battles with Showdown seeds (`sodium,<hex>`) instead of integers.
 
 use std::sync::Arc;
 use std::time::Instant;
 
-use ninjask::batch::{Batch, BatchOptions};
+use ninjask::batch::Batch;
 use ninjask::rng::{Rng, Seed};
 use ninjask::Dex;
 
@@ -26,13 +24,7 @@ fn main() {
     let n: usize = args.get(3).and_then(|x| x.parse().ok()).unwrap_or(256);
     let games: usize = args.get(4).and_then(|x| x.parse().ok()).unwrap_or(10_000);
     let showdown = args.get(5).is_some_and(|m| m == "showdown");
-    let options = BatchOptions {
-        damage: args
-            .get(6)
-            .map(|path| serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()),
-        ..Default::default()
-    };
-    let mut batch = Batch::with_options(dex, n, options).unwrap();
+    let mut batch = Batch::new(dex, n);
     let mut started = 0usize;
     let start = |b: &mut Batch, i: usize, started: &mut usize| {
         let (a, c) = (
@@ -95,18 +87,4 @@ fn main() {
         100.0 * t_step / secs,
         100.0 * t_reset / secs
     );
-    let counts = batch.damage_counts();
-    if counts.asked > 0 {
-        println!(
-            "observe {:.2} microseconds a decision; pairs of Pokémon a decision {:.2}, worked out anew {:.2}",
-            1e6 * t_obs / decisions as f64,
-            counts.asked as f64 / decisions as f64,
-            counts.worked_out as f64 / decisions as f64
-        );
-    } else {
-        println!(
-            "observe {:.2} microseconds a decision",
-            1e6 * t_obs / decisions as f64
-        );
-    }
 }
