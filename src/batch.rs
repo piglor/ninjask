@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 use arrayvec::ArrayVec;
 use rayon::prelude::*;
+use smallvec::SmallVec;
 
 use std::collections::HashMap;
 
@@ -52,6 +53,9 @@ struct Env {
     listed: [Vec<Joint>; 2],
     channel: Option<Channel>,
 }
+
+/// A battle's few picks, or their results: one a side.
+type PerSide<T> = SmallVec<[T; 2]>;
 
 /// One choice for each active slot.
 type Joint = ArrayVec<SlotChoice, MAX_ACTIVE_PER_SIDE>;
@@ -116,6 +120,48 @@ impl Env {
     }
 }
 
+impl Env {
+    /// Add the decisions of this battle, number `i`, to `o`.
+    fn observe(&mut self, i: usize, limit: u32, o: &mut Observation) {
+        if self.battle.ended || self.battle.turn >= limit {
+            return;
+        }
+        for s in 0..2 {
+            if !self.battle.side_needs_choice(s) {
+                continue;
+            }
+            self.sync(s);
+            o.who.extend([i as u32, s as u32]);
+            let trackers = self.trackers.as_ref().expect("synced just now");
+            encode::observation(&trackers[s], &mut o.obs);
+            encode::ids(&trackers[s], &mut o.ids);
+            encode::places(&trackers[s], &mut o.places);
+            o.offsets.push((o.actions.len() / ACTION_WIDTH) as u32);
+            let actions = &mut o.actions;
+            if self.battle.request == RequestState::TeamPreview {
+                o.preview.push(1);
+                self.battle.for_each_team_preview_order(s, &mut |order| {
+                    let mut row = [0i8; ACTION_WIDTH];
+                    for (k, &p) in order.iter().take(ACTION_WIDTH).enumerate() {
+                        row[k] = p as i8 + 1;
+                    }
+                    actions.extend(row);
+                });
+            } else {
+                o.preview.push(0);
+                let listed = &mut self.listed[s];
+                listed.clear();
+                self.battle.for_each_player_choice(s, &mut |c| {
+                    listed.push(c.iter().copied().collect());
+                    let start = actions.len();
+                    encode::action_row(c, actions);
+                    actions.resize(start + ACTION_WIDTH, 0);
+                });
+            }
+        }
+    }
+}
+
 /// How a [`Batch`] is built.
 #[derive(Clone, Debug)]
 pub struct BatchOptions {
@@ -165,6 +211,79 @@ pub struct Observation {
     pub offsets: Vec<u32>,
 }
 
+impl Observation {
+    fn clear(&mut self) {
+        // Every field named, so that a new one fails to compile until it is here.
+        let Observation {
+            who,
+            preview,
+            obs,
+            ids,
+            places,
+            actions,
+            offsets,
+        } = self;
+        who.clear();
+        preview.clear();
+        obs.clear();
+        ids.clear();
+        places.clear();
+        actions.clear();
+        offsets.clear();
+    }
+
+    /// The decisions of `parts`, one part after the other.
+    fn join(parts: &[Observation]) -> Observation {
+        let mut offsets =
+            Vec::with_capacity(parts.iter().map(|p| p.offsets.len()).sum::<usize>() + 1);
+        let mut rows = 0;
+        for p in parts {
+            offsets.extend(p.offsets.iter().map(|o| o + rows));
+            rows += (p.actions.len() / ACTION_WIDTH) as u32;
+        }
+        offsets.push(rows);
+        Observation {
+            who: joined(parts, |p| &p.who),
+            preview: joined(parts, |p| &p.preview),
+            obs: joined(parts, |p| &p.obs),
+            ids: joined(parts, |p| &p.ids),
+            places: joined(parts, |p| &p.places),
+            actions: joined(parts, |p| &p.actions),
+            offsets,
+        }
+    }
+}
+
+/// One buffer of each part, one after the other; copied in parallel where
+/// there are threads to do it.
+fn joined<T: Copy + Default + Send + Sync>(
+    parts: &[Observation],
+    buffer: impl Fn(&Observation) -> &Vec<T>,
+) -> Vec<T> {
+    let parts: Vec<&Vec<T>> = parts.iter().map(buffer).collect();
+    let total = parts.iter().map(|p| p.len()).sum();
+    if parts.len() == 1 || total * size_of::<T>() < 1 << 16 {
+        let mut out = Vec::with_capacity(total);
+        for part in parts {
+            out.extend_from_slice(part);
+        }
+        return out;
+    }
+    let mut out = vec![T::default(); total];
+    let mut rest = &mut out[..];
+    let mut places = Vec::with_capacity(parts.len());
+    for part in &parts {
+        let (place, after) = rest.split_at_mut(part.len());
+        places.push(place);
+        rest = after;
+    }
+    places
+        .into_par_iter()
+        .zip(parts)
+        .for_each(|(place, part)| place.copy_from_slice(part));
+    out
+}
+
 /// The outcome of applying one choice in [`Batch::step`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StepResult {
@@ -211,6 +330,8 @@ const TEAM_CACHE: usize = 4096;
 pub struct Batch {
     dex: Arc<Dex>,
     envs: Vec<Option<Env>>,
+    /// What each run of battles reported, kept for its buffers.
+    parts: Vec<Observation>,
     /// Packed team -> prepared team, so a reset parses each team once.
     teams: HashMap<String, Arc<Team>>,
     options: BatchOptions,
@@ -224,6 +345,7 @@ impl Batch {
         Batch {
             dex,
             envs: (0..n).map(|_| None).collect(),
+            parts: Vec::new(),
             teams: HashMap::new(),
             options: BatchOptions::default(),
             turn_limit: 150,
@@ -256,14 +378,36 @@ impl Batch {
         if let Some(t) = self.teams.get(packed) {
             return Ok(t.clone());
         }
-        let sets = parse_packed(&self.dex, packed)?;
-        refuse_unported(&self.dex, &sets)?;
-        let team = Arc::new(Team::new(&self.dex, &sets));
+        let team = prepare(&self.dex, packed)?;
         if self.teams.len() >= TEAM_CACHE {
             self.teams.clear();
         }
         self.teams.insert(packed.to_string(), team.clone());
         Ok(team)
+    }
+
+    /// Prepare the teams of `starts` that are not kept, in parallel.
+    fn prepare_teams(&mut self, starts: &[(usize, [&str; 2], Seed)]) -> Result<(), String> {
+        let mut wanted: Vec<&str> = starts.iter().flat_map(|start| start.1).collect();
+        wanted.sort_unstable();
+        wanted.dedup();
+        let kept = wanted.iter().filter(|t| self.teams.contains_key(**t));
+        if self.teams.len() + wanted.len() - kept.count() > TEAM_CACHE {
+            self.teams.clear();
+        }
+        // More than are kept at all: `team` prepares the rest as it meets them.
+        wanted.truncate(TEAM_CACHE);
+        let new: Vec<&str> = wanted
+            .into_iter()
+            .filter(|t| !self.teams.contains_key(*t))
+            .collect();
+        let dex = &self.dex;
+        let made: Vec<Result<Arc<Team>, String>> =
+            new.par_iter().map(|team| prepare(dex, team)).collect();
+        for (team, made) in new.into_iter().zip(made) {
+            self.teams.insert(team.to_string(), made?);
+        }
+        Ok(())
     }
 
     /// Start a battle in slot `i` from two packed teams, seeded: the battle
@@ -317,6 +461,7 @@ impl Batch {
 
     /// [`Batch::reset_many`] with either kind of seed.
     pub fn reset_many_seeded(&mut self, starts: &[(usize, [&str; 2], Seed)]) -> Result<(), String> {
+        self.prepare_teams(starts)?;
         let mut prepared = Vec::with_capacity(starts.len());
         for (i, teams, seed) in starts {
             if *i >= self.envs.len() {
@@ -357,68 +502,29 @@ impl Batch {
     /// choose, with its observation and legal choices.
     pub fn observe(&mut self) -> Observation {
         let limit = self.turn_limit;
-        // Each battle's decisions, in parallel; then concatenated in order.
-        let parts: Vec<Observation> = self
-            .envs
-            .par_iter_mut()
-            .enumerate()
-            .map(|(i, env)| {
-                let mut o = Observation::default();
-                let Some(env) = env else { return o };
-                if env.battle.ended || env.battle.turn >= limit {
-                    return o;
-                }
-                for s in 0..2 {
-                    if !env.battle.side_needs_choice(s) {
-                        continue;
-                    }
-                    env.sync(s);
-                    o.who.extend([i as u32, s as u32]);
-                    let trackers = env.trackers.as_ref().expect("synced just now");
-                    encode::observation(&trackers[s], &mut o.obs);
-                    encode::ids(&trackers[s], &mut o.ids);
-                    encode::places(&trackers[s], &mut o.places);
-                    o.offsets.push(o.actions.len() as u32 / ACTION_WIDTH as u32);
-                    if env.battle.request == RequestState::TeamPreview {
-                        o.preview.push(1);
-                        let actions = &mut o.actions;
-                        env.battle.for_each_team_preview_order(s, &mut |order| {
-                            let mut row = [0i8; ACTION_WIDTH];
-                            for (k, &p) in order.iter().take(ACTION_WIDTH).enumerate() {
-                                row[k] = p as i8 + 1;
-                            }
-                            actions.extend(row);
-                        });
-                    } else {
-                        o.preview.push(0);
-                        let actions = &mut o.actions;
-                        let listed = &mut env.listed[s];
-                        listed.clear();
-                        env.battle.for_each_player_choice(s, &mut |c| {
-                            listed.push(c.iter().copied().collect());
-                            let start = actions.len();
-                            encode::action_row(c, actions);
-                            actions.resize(start + ACTION_WIDTH, 0);
-                        });
-                    }
-                }
-                o
-            })
-            .collect();
-        let mut out = Observation::default();
-        for p in parts {
-            let base = out.actions.len() as u32 / ACTION_WIDTH as u32;
-            out.who.extend(p.who);
-            out.preview.extend(p.preview);
-            out.obs.extend(p.obs);
-            out.ids.extend(p.ids);
-            out.places.extend(p.places);
-            out.offsets.extend(p.offsets.iter().map(|o| o + base));
-            out.actions.extend(p.actions);
+        // Runs of battles in parallel, several for each thread so that none
+        // waits long for another; then the runs are joined in order.
+        let runs = match rayon::current_num_threads() {
+            1 => 1,
+            threads => 4 * threads,
+        };
+        self.parts.resize_with(runs, Observation::default);
+        let size = self.envs.len().div_ceil(runs).max(1);
+        for part in &mut self.parts {
+            part.clear();
         }
-        out.offsets
-            .push(out.actions.len() as u32 / ACTION_WIDTH as u32);
-        out
+        self.envs
+            .par_chunks_mut(size)
+            .zip(&mut self.parts)
+            .enumerate()
+            .for_each(|(run, (envs, o))| {
+                for (k, env) in envs.iter_mut().enumerate() {
+                    if let Some(env) = env {
+                        env.observe(run * size + k, limit, o);
+                    }
+                }
+            });
+        Observation::join(&self.parts)
     }
 
     /// Apply a choice to each pending decision: `picks[k] = (battle, side,
@@ -428,7 +534,7 @@ impl Batch {
     /// in parallel.
     pub fn step(&mut self, picks: &[(usize, usize, usize)]) -> Result<Vec<StepResult>, String> {
         // Group the picks by battle, keeping each one's position in `picks`.
-        let mut by_env: Vec<Vec<(usize, usize, usize)>> = vec![Vec::new(); self.envs.len()];
+        let mut by_env: Vec<PerSide<(usize, usize, usize)>> = vec![PerSide::new(); self.envs.len()];
         for (k, &(i, s, index)) in picks.iter().enumerate() {
             if i >= self.envs.len() || s > 1 {
                 return Err(format!("no battle {i}, side {s}"));
@@ -437,14 +543,14 @@ impl Batch {
         }
         // First every choice: an index out of range fails the call before
         // anything moves.
-        let resolved: Vec<Result<Vec<(usize, usize, Pick)>, String>> = self
+        let resolved: Vec<Result<PerSide<(usize, usize, Pick)>, String>> = self
             .envs
             .par_iter()
             .zip(by_env.par_iter())
             .enumerate()
             .map(|(i, (env, mine))| {
                 if mine.is_empty() {
-                    return Ok(Vec::new());
+                    return Ok(PerSide::new());
                 }
                 let env = env
                     .as_ref()
@@ -459,12 +565,12 @@ impl Batch {
             chosen.push(r?);
         }
         // Then apply them, battle by battle in parallel.
-        let results: Vec<Vec<(usize, StepResult)>> = self
+        let results: Vec<PerSide<(usize, StepResult)>> = self
             .envs
             .par_iter_mut()
             .zip(chosen.into_par_iter())
             .map(|(env, mine)| {
-                let mut out = Vec::with_capacity(mine.len());
+                let mut out = PerSide::new();
                 let Some(env) = env else { return out };
                 for (k, s, choice) in mine {
                     let how = Chosen::of(&env.choose_pick(s, &choice));
@@ -702,6 +808,13 @@ impl Batch {
     pub fn set_forced_draws(&mut self, i: usize, draws: &[Draw]) -> Result<(), String> {
         self.env_mut(i)?.battle.rng.force_draws(draws)
     }
+}
+
+/// A packed team, parsed and with what the battles started from it share.
+fn prepare(dex: &Dex, packed: &str) -> Result<Arc<Team>, String> {
+    let sets = parse_packed(dex, packed)?;
+    refuse_unported(dex, &sets)?;
+    Ok(Arc::new(Team::new(dex, &sets)))
 }
 
 /// A battle at team preview from prepared teams, with what the options ask for.

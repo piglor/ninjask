@@ -113,8 +113,15 @@ fn le_bytes<'py, const N: usize, T: Copy>(
     v: &[T],
     to: impl Fn(T) -> [u8; N],
 ) -> Bound<'py, pyo3::types::PyBytes> {
-    let raw: Vec<u8> = v.iter().flat_map(|&x| to(x)).collect();
-    pyo3::types::PyBytes::new(py, &raw)
+    // Straight into the object's own memory; on a little-endian machine this
+    // loop is one copy.
+    pyo3::types::PyBytes::new_with(py, size_of_val(v), |out| {
+        for (place, &x) in out.as_chunks_mut::<N>().0.iter_mut().zip(v) {
+            *place = to(x);
+        }
+        Ok(())
+    })
+    .expect("the writer does not fail")
 }
 
 /// Damage enumeration policy. Other chance events are exhaustive in both modes.
