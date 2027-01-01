@@ -12,7 +12,7 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use crate::dex::types::*;
-use crate::dex::Dex;
+use crate::dex::{Dex, DexRef};
 use crate::state::{SideCond, Terrain, Weather};
 
 /// What a player knows about a held item.
@@ -364,7 +364,7 @@ struct MoveLine {
 
 #[derive(Clone, Debug)]
 pub struct Tracker {
-    dex: Arc<Dex>,
+    dex: DexRef,
     /// The player this view belongs to (0 = p1, 1 = p2).
     pub me: usize,
     pub turn: u32,
@@ -506,7 +506,7 @@ fn side_cond(name: &str) -> Option<SideCond> {
 impl Tracker {
     pub fn new(dex: Arc<Dex>, me: usize) -> Tracker {
         Tracker {
-            dex,
+            dex: DexRef::new(dex),
             me,
             turn: 0,
             upkeep_done: false,
@@ -526,7 +526,7 @@ impl Tracker {
 
     /// The format this view reads.
     pub fn dex(&self) -> &Arc<Dex> {
-        &self.dex
+        self.dex.shared()
     }
 
     /// The turn to record for a condition that starts now, so that

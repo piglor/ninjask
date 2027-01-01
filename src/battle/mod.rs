@@ -32,7 +32,7 @@ use crate::dex::team::{
     champions_max_pp, champions_stats, open_sheet, parse_packed, refuse_unported, MonSet,
 };
 use crate::dex::types::*;
-use crate::dex::Dex;
+use crate::dex::{Dex, DexRef};
 use crate::kinds::AbilityKind;
 use crate::moves::damage;
 use crate::rng::Rng;
@@ -61,7 +61,7 @@ pub const UNAVAILABLE: &str = "[Unavailable choice] ";
 #[derive(Clone, Debug)]
 pub struct Battle {
     // Core
-    pub dex: Arc<Dex>,
+    pub dex: DexRef,
     pub rng: Rng,
     pub sides: [Side; 2],
     pub field: Field,
@@ -432,7 +432,7 @@ impl Battle {
         }
         let sides: [Side; 2] = [sides.remove(0), sides.remove(0)];
         let mut b = Battle {
-            dex,
+            dex: DexRef::new(dex),
             rng,
             sides,
             field: Field::default(),
@@ -529,7 +529,7 @@ impl Battle {
             sheet: String::new(),
         };
         Battle {
-            dex,
+            dex: DexRef::new(dex),
             rng: Rng::new(seed),
             sides: [side(0), side(1)],
             field: Field::default(),

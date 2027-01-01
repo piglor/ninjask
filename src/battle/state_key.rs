@@ -154,7 +154,7 @@ impl From<&Battle> for BattleStateKey {
             accuracy_order: _,
         } = b;
         Self {
-            dex: DexIdentity(dex.clone()),
+            dex: DexIdentity(dex.shared().clone()),
             slot_conds: std::array::from_fn(|s| {
                 std::array::from_fn(|i| SlotKey::from(&slot_conds[s][i]))
             }),

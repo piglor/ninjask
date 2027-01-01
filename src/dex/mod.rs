@@ -8,6 +8,7 @@ pub mod types;
 
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
+use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -313,6 +314,42 @@ impl Hasher for IdHasher {
 /// A map keyed by id, with [`IdHasher`].
 type IdMap<V> = HashMap<String, V, BuildHasherDefault<IdHasher>>;
 
+/// A format's data as one battle or one view holds it. The mechanics copy this
+/// handle wherever they read the data while they change the battle. With a
+/// plain `Arc<Dex>` each copy writes the one reference count that every
+/// battle of the process shares, so battles on different threads wait for
+/// each other; here the count belongs to the holder.
+#[derive(Clone, Debug)]
+pub struct DexRef(Arc<Arc<Dex>>);
+
+impl DexRef {
+    pub fn new(dex: Arc<Dex>) -> DexRef {
+        DexRef(Arc::new(dex))
+    }
+
+    /// The data itself, shared with every other holder.
+    pub fn shared(&self) -> &Arc<Dex> {
+        &self.0
+    }
+}
+
+impl std::ops::Deref for DexRef {
+    type Target = Dex;
+    #[inline]
+    fn deref(&self) -> &Dex {
+        &self.0
+    }
+}
+
+/// The names of a kind of entity as log lines write them, each with what its
+/// id looks up.
+fn by_name<V: Copy>(names: impl Iterator<Item = String>, ids: &IdMap<V>) -> IdMap<V> {
+    names
+        .filter_map(|name| Some((ids.get(&to_id(&name)).copied()?, name)))
+        .map(|(v, name)| (name, v))
+        .collect()
+}
+
 /// All data for one format.
 #[derive(Clone, Debug)]
 pub struct Dex {
@@ -327,12 +364,17 @@ pub struct Dex {
     type_effect_immunity: Vec<Vec<String>>,
     pub species: Vec<Species>,
     species_index: IdMap<SpeciesId>,
+    /// By the exact name, for the names of log lines: found without making an id.
+    species_names: IdMap<SpeciesId>,
     pub moves: Vec<Move>,
     move_index: IdMap<MoveId>,
+    move_names: IdMap<MoveId>,
     pub items: Vec<Item>,
     item_index: IdMap<ItemId>,
+    item_names: IdMap<ItemId>,
     pub abilities: Vec<Ability>,
     ability_index: IdMap<AbilityId>,
+    ability_names: IdMap<AbilityId>,
     natures: IdMap<Nature>,
     pub learnsets: HashMap<String, Vec<String>>,
     /// Handler kind per move, ability and item id.
@@ -894,7 +936,21 @@ impl Dex {
             conditions,
             condition_handlers,
             mega_forms: Vec::new(),
+            species_names: IdMap::default(),
+            move_names: IdMap::default(),
+            item_names: IdMap::default(),
+            ability_names: IdMap::default(),
         };
+        dex.species_names = by_name(
+            dex.species.iter().map(|x| x.name.clone()),
+            &dex.species_index,
+        );
+        dex.move_names = by_name(dex.moves.iter().map(|x| x.name.clone()), &dex.move_index);
+        dex.item_names = by_name(dex.items.iter().map(|x| x.name.clone()), &dex.item_index);
+        dex.ability_names = by_name(
+            dex.abilities.iter().map(|x| x.name.clone()),
+            &dex.ability_index,
+        );
         dex.ids = KnownIds::resolve(&dex);
         // Species names are unique: the first species with a name is the one.
         let mut by_name: HashMap<&str, SpeciesId> = HashMap::new();
@@ -931,16 +987,20 @@ impl Dex {
     }
 
     pub fn species_id(&self, name: &str) -> Option<SpeciesId> {
-        self.species_index.get(&to_id(name)).copied()
+        let named = self.species_names.get(name).copied();
+        named.or_else(|| self.species_index.get(&to_id(name)).copied())
     }
     pub fn move_id(&self, name: &str) -> Option<MoveId> {
-        self.move_index.get(&to_id(name)).copied()
+        let named = self.move_names.get(name).copied();
+        named.or_else(|| self.move_index.get(&to_id(name)).copied())
     }
     pub fn item_id(&self, name: &str) -> Option<ItemId> {
-        self.item_index.get(&to_id(name)).copied()
+        let named = self.item_names.get(name).copied();
+        named.or_else(|| self.item_index.get(&to_id(name)).copied())
     }
     pub fn ability_id(&self, name: &str) -> Option<AbilityId> {
-        self.ability_index.get(&to_id(name)).copied()
+        let named = self.ability_names.get(name).copied();
+        named.or_else(|| self.ability_index.get(&to_id(name)).copied())
     }
     pub fn type_id(&self, name: &str) -> Option<TypeId> {
         self.type_index.get(name).copied()
