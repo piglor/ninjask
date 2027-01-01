@@ -8,7 +8,6 @@ use crate::dex::Move;
 use super::outcome::{Abstain, Answer, CritChance, Ko, Outcome, Reason};
 use super::scenario::{
     declare_ability, declare_field, declare_hp, declare_status, evolve, restore_stages_and_item,
-    Teams,
 };
 use super::spec::{Combatant, FieldState};
 use super::Prober;
@@ -224,11 +223,7 @@ impl Prober {
     ) -> Result<Battle, Abstain> {
         let (ra, rd) = (self.registered(a.set)?, self.registered(d.set)?);
         let (item_a, item_d) = (ra.item, rd.item);
-        let teams: Teams = [
-            vec![ra.mon.clone(), ra.partner.clone()],
-            vec![rd.mon.clone(), rd.partner.clone()],
-        ];
-        let mut b = self.started(vec![0, a.set, d.set], &teams)?;
+        let mut b = self.started_pair(a.set, d.set)?;
         b.rng.trace = Some(Vec::new());
 
         // The declared state, in the reference's order: each combatant (Evolution, ability, HP, status, stages), then the field,

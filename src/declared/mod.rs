@@ -48,12 +48,14 @@ pub use spec::{
 };
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::hash::BuildHasherDefault;
+use std::sync::{Arc, OnceLock};
 
-use crate::battle::Battle;
+use crate::battle::{Battle, Team};
 use crate::dex::team::MonSet;
 use crate::dex::types::{AbilityId, ItemId};
-use crate::dex::Dex;
+use crate::dex::{Dex, IdHasher};
+use crate::rng::Rng;
 
 /// A registered set: the engine's `MonSet`, the partner of a damage query's scenario (the same
 /// species and moves, no ability, no item), and the item the set declares.
@@ -61,6 +63,8 @@ pub(crate) struct Registered {
     pub(crate) mon: MonSet,
     pub(crate) partner: MonSet,
     pub(crate) item: Option<ItemId>,
+    /// The two of them ready for a battle, made when first asked for; `None` when the engine does not play them.
+    pub(crate) team: OnceLock<Option<Team>>,
 }
 
 /// The mechanics config's `ko_blockers`: items and abilities (engine ids) after which the KO
@@ -94,6 +98,10 @@ pub struct Prober {
     pub(crate) starts: HashMap<Vec<u32>, Battle>,
     /// The scenarios kept before `starts` was last full: one still in use moves back.
     pub(crate) old_starts: HashMap<Vec<u32>, Battle>,
+    /// The pairs of sets asked for once since this was last emptied: a start is kept when it is asked for again.
+    pub(crate) asked_once: HashSet<[u32; 2], BuildHasherDefault<IdHasher>>,
+    /// The generator every scenario starts with.
+    pub(crate) scenario_rng: Option<Rng>,
     pub counts: Counts,
     /// How many started scenarios are kept ([`START_LIMIT`] unless set).
     pub(crate) start_limit: usize,
@@ -110,6 +118,8 @@ impl Prober {
             blockers: KoBlockers::default(),
             starts: HashMap::new(),
             old_starts: HashMap::new(),
+            asked_once: HashSet::default(),
+            scenario_rng: scenario::first_rng(),
             counts: Counts::default(),
             start_limit: START_LIMIT,
             watch: move_outcome::QueueWatch::default(),
@@ -174,6 +184,7 @@ impl Prober {
         // A started scenario that held the replaced set is stale.
         self.starts.clear();
         self.old_starts.clear();
+        self.asked_once.clear();
         Ok(())
     }
 
@@ -188,6 +199,7 @@ impl Prober {
             },
             item: mon.item,
             mon,
+            team: OnceLock::new(),
         }
     }
 
@@ -204,6 +216,7 @@ impl Prober {
         self.sets.clear();
         self.starts.clear();
         self.old_starts.clear();
+        self.asked_once.clear();
     }
 
     /// Answer one query. Never panics on a refusal: an abstention is an outcome.

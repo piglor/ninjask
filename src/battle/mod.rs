@@ -220,6 +220,20 @@ impl Team {
             sets: sets.into(),
         }
     }
+
+    /// A team for battles nobody watches: without its sheet, which only the log shows. Refused like [`Battle::from_sets`].
+    pub(crate) fn unwatched(dex: &Dex, sets: &[MonSet]) -> Result<Team, String> {
+        refuse_unported(dex, sets)?;
+        Ok(Team {
+            mons: sets
+                .iter()
+                .enumerate()
+                .map(|(p, s)| build_mon(dex, s, p))
+                .collect(),
+            sheet: String::new(),
+            sets: sets.into(),
+        })
+    }
 }
 
 pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
@@ -361,7 +375,7 @@ impl Battle {
             refuse_unported(&dex, sets)?;
         }
         let teams = teams.map(|sets| Team::new(&dex, sets));
-        Ok(Battle::from_team_parts(dex, teams, names, rng))
+        Ok(Battle::from_team_parts(dex, teams, names, rng, true))
     }
 
     /// Create a battle at team preview from prepared teams: the same
@@ -372,10 +386,26 @@ impl Battle {
     }
 
     pub fn from_teams_rng(dex: Arc<Dex>, teams: [&Team; 2], names: [&str; 2], rng: Rng) -> Battle {
-        Battle::from_team_parts(dex, teams.map(Team::clone), names, rng)
+        Battle::from_team_parts(dex, teams.map(Team::clone), names, rng, true)
     }
 
-    fn from_team_parts(dex: Arc<Dex>, teams: [Team; 2], names: [&str; 2], mut rng: Rng) -> Battle {
+    /// `from_teams_rng` without a log, which stays off.
+    pub(crate) fn from_teams_unlogged(
+        dex: Arc<Dex>,
+        teams: [&Team; 2],
+        names: [&str; 2],
+        rng: Rng,
+    ) -> Battle {
+        Battle::from_team_parts(dex, teams.map(Team::clone), names, rng, false)
+    }
+
+    fn from_team_parts(
+        dex: Arc<Dex>,
+        teams: [Team; 2],
+        names: [&str; 2],
+        mut rng: Rng,
+        log: bool,
+    ) -> Battle {
         let mut sides = Vec::new();
         for (i, team) in teams.into_iter().enumerate() {
             let Team {
@@ -454,7 +484,7 @@ impl Battle {
             ended: false,
             winner: None,
             log: Log::default(),
-            log_enabled: true,
+            log_enabled: log,
             faint_queue: Vec::new(),
             last_fainted_side: None,
             force_switch: [[false; 2]; 2],
@@ -479,6 +509,15 @@ impl Battle {
             probe_run: None,
             damage_samples: None,
         };
+        if log {
+            b.add_header();
+        }
+        b
+    }
+
+    /// The lines before the first choice: the format, the players and their teams.
+    fn add_header(&mut self) {
+        let b = self;
         b.add(format!(
             "|gametype|{}",
             if b.dex.format.doubles {
@@ -508,7 +547,6 @@ impl Battle {
             Some(size) => b.add(format!("|teampreview|{size}")),
             None => b.add("|teampreview"),
         }
-        b
     }
 
     /// A battle with two empty sides, for importing states.

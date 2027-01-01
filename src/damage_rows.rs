@@ -35,6 +35,7 @@
 //! all of it and every division rounded down.
 
 use std::collections::{HashMap, HashSet};
+use std::hash::BuildHasherDefault;
 use std::sync::Arc;
 
 use serde::Deserialize;
@@ -44,7 +45,7 @@ use crate::declared::damage::Standing;
 use crate::declared::{Combatant, FieldState, KoBlockers, Prober, SideState, Stages};
 use crate::dex::team::{champions_stats, MonSet};
 use crate::dex::types::*;
-use crate::dex::Dex;
+use crate::dex::{Dex, IdHasher};
 use crate::kinds::MoveKind;
 use crate::state::{SideCond, Terrain, Weather};
 use crate::tracker::{ItemView, MonView, Tracker};
@@ -159,6 +160,9 @@ struct Question {
     moves: [Option<MoveId>; MOVES],
 }
 
+/// The keys are small numbers of this module's own, so the cheap hash of the dex does.
+type Table<K, V> = HashMap<K, V, BuildHasherDefault<IdHasher>>;
+
 /// What is kept of a question: the rolls of each move, `None` for one without a number, and what the state was when they
 /// fell; `None` for a state the engine does not take.
 #[derive(Clone, Copy)]
@@ -197,10 +201,10 @@ pub struct DamageRows {
     /// Each species' abilities, in the order the typical set tries them.
     abilities: Vec<SmallVec<[AbilityId; 3]>>,
     prober: Prober,
-    sets: HashMap<SetKey, u32>,
-    answers: HashMap<Question, Kept>,
+    sets: Table<SetKey, u32>,
+    answers: Table<Question, Kept>,
     /// The ability a foe with a status and an ability not shown can have.
-    allowed: HashMap<(SetKey, Fighter, Field), Option<AbilityId>>,
+    allowed: Table<(SetKey, Fighter, Field), Option<AbilityId>>,
     pub counts: RowCounts,
 }
 
@@ -261,9 +265,9 @@ impl DamageRows {
             no_ability,
             abilities,
             prober,
-            sets: HashMap::new(),
-            answers: HashMap::new(),
-            allowed: HashMap::new(),
+            sets: Table::default(),
+            answers: Table::default(),
+            allowed: Table::default(),
             counts: RowCounts::default(),
         })
     }

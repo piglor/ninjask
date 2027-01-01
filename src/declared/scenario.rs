@@ -4,7 +4,7 @@
 //! `run_mega_evo`, the `SetStatus` event): a declaration that the engine refuses, or that an
 //! effect of the engine changes behind its back, is an abstention, never an approximation.
 
-use crate::battle::{Battle, MonRef};
+use crate::battle::{Battle, MonRef, Team};
 use crate::dex::team::MonSet;
 use crate::dex::types::*;
 use crate::kinds::EffectRef;
@@ -30,6 +30,23 @@ const SIDE_CONDITIONS: [(SideGetter, SideCond); 4] = [
     (|s| s.tailwind, SideCond::Tailwind),
 ];
 
+/// The generator of [`SCENARIO_SEED`].
+pub(super) fn first_rng() -> Option<Rng> {
+    Rng::from_showdown_seed(SCENARIO_SEED).ok()
+}
+
+/// Send out the two Pokémon of each side.
+fn begin(b: &mut Battle) -> Result<(), Abstain> {
+    b.start_without_preview();
+    if b.request != RequestState::Move || b.all_active().len() != 4 || b.ended {
+        return Err(Abstain::new(
+            "state:scenario",
+            "the scenario did not start with two Pokemon a side",
+        ));
+    }
+    Ok(())
+}
+
 pub(super) type Teams = [Vec<MonSet>; 2];
 
 impl Prober {
@@ -41,33 +58,75 @@ impl Prober {
             .ok_or_else(|| Abstain::new("state:set", "the set is not registered"))
     }
 
-    /// The scenario battle of `teams`, started and not yet declared: a copy of the kept start.
-    pub(super) fn started(&mut self, key: Vec<u32>, teams: &Teams) -> Result<Battle, Abstain> {
-        if let Some(b) = self.starts.get(&key) {
+    /// A copy of the started battle kept under `key`.
+    fn kept_start(&mut self, key: &[u32]) -> Option<Battle> {
+        if let Some(b) = self.starts.get(key) {
             self.counts.reused += 1;
-            return Ok(b.clone());
+            return Some(b.clone());
         }
-        if let Some((key, b)) = self.old_starts.remove_entry(&key) {
-            self.counts.reused += 1;
-            self.clear_starts_if_full();
-            self.starts.insert(key, b.clone());
+        let (key, b) = self.old_starts.remove_entry(key)?;
+        self.counts.reused += 1;
+        self.clear_starts_if_full();
+        self.starts.insert(key, b.clone());
+        Some(b)
+    }
+
+    /// A copy of the generator of [`SCENARIO_SEED`].
+    fn first_rng(&self) -> Result<Rng, Abstain> {
+        self.scenario_rng
+            .clone()
+            .ok_or_else(|| Abstain::new("state:scenario", "the scenario seed"))
+    }
+
+    /// The scenario battle of the sets `a` and `d`, each beside its partner, started and not yet declared. It is kept when it is
+    /// asked for a second time: most pairs never are, and keeping one costs more than a start.
+    pub(super) fn started_pair(&mut self, a: u32, d: u32) -> Result<Battle, Abstain> {
+        let key = [0, a, d];
+        if let Some(b) = self.kept_start(&key) {
             return Ok(b);
         }
-        let rng = Rng::from_showdown_seed(SCENARIO_SEED)
-            .map_err(|_| Abstain::new("state:scenario", "the scenario seed"))?;
+        let mut b = Battle::from_teams_unlogged(
+            self.dex.clone(),
+            [self.team_of(a)?, self.team_of(d)?],
+            ["p1", "p2"],
+            self.first_rng()?,
+        );
+        begin(&mut b)?;
+        self.counts.started += 1;
+        if self.asked_once.len() > 16 * self.start_limit {
+            self.asked_once.clear();
+        }
+        if !self.asked_once.insert([a, d]) {
+            self.clear_starts_if_full();
+            self.starts.insert(key.to_vec(), b.clone());
+        }
+        Ok(b)
+    }
+
+    /// The Pokémon of set `id` and its partner, ready for a battle.
+    fn team_of(&self, id: u32) -> Result<&Team, Abstain> {
+        let set = self.registered(id)?;
+        set.team
+            .get_or_init(|| {
+                Team::unwatched(&self.dex, &[set.mon.clone(), set.partner.clone()]).ok()
+            })
+            .as_ref()
+            .ok_or_else(|| Abstain::new("state:scenario", "the engine does not play this team"))
+    }
+
+    /// The scenario battle of `teams`, started and not yet declared: a copy of the kept start.
+    pub(super) fn started(&mut self, key: Vec<u32>, teams: &Teams) -> Result<Battle, Abstain> {
+        if let Some(b) = self.kept_start(&key) {
+            return Ok(b);
+        }
+        let rng = self.first_rng()?;
         let mut b =
             Battle::from_sets_rng(self.dex.clone(), [&teams[0], &teams[1]], ["p1", "p2"], rng)
                 .map_err(|_| {
                     Abstain::new("state:scenario", "the engine does not play this team")
                 })?;
         b.log_enabled = false;
-        b.start_without_preview();
-        if b.request != RequestState::Move || b.all_active().len() != 4 || b.ended {
-            return Err(Abstain::new(
-                "state:scenario",
-                "the scenario did not start with two Pokemon a side",
-            ));
-        }
+        begin(&mut b)?;
         self.counts.started += 1;
         self.clear_starts_if_full();
         self.starts.insert(key, b.clone());
