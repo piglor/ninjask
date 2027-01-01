@@ -31,7 +31,7 @@ impl Asker {
     fn register(&mut self, id: u32, species: &str, ability: &str, item: &str) {
         let set: SetSpec = serde_json::from_value(json!({
             "species": species, "item": item, "ability": ability, "moves": ["tackle"],
-            "nature": "hardy", "points": [0; 6], "level": 50,
+            "nature": "hardy", "points": [0, 0, 0, 0, 0, 0], "level": 50,
         }))
         .unwrap();
         self.prober.register_set(id, &set).expect("the set");
