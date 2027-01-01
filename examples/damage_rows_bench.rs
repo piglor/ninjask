@@ -1,7 +1,7 @@
 //! What the damage numbers of an observation cost (`ninjask::damage_rows`): N
 //! battles, a random policy, finished battles restarted until GAMES games have
 //! finished, and the time of one decision's observation.
-//! `cargo run --release --example damage_rows_bench -- <dex.json> <teams.txt> [N] [GAMES] [fast|showdown] [TYPICAL.json]`;
+//! `cargo run --release --example damage_rows_bench -- <dex.json> <teams.txt> [N] [GAMES] [fast|showdown] [TYPICAL.json] [digest]`;
 //! without the last one the same games are played without the numbers. Set
 //! RAYON_NUM_THREADS to vary the thread count.
 
@@ -32,6 +32,9 @@ fn main() {
     };
     let mut batch = Batch::with_options(dex, n, options).unwrap();
     let mut started = 0usize;
+    // With an argument more: a digest of every damage number, to compare two builds.
+    let digests = args.get(7).is_some();
+    let (mut digest, mut rows) = (0u64, 0usize);
     let start = |b: &mut Batch, i: usize, started: &mut usize| {
         let (a, c) = (
             &pool[(7 * *started) % pool.len()],
@@ -60,6 +63,13 @@ fn main() {
         let o = batch.observe();
         t_obs += t.elapsed().as_secs_f64();
         let m = o.offsets.len() - 1;
+        if digests {
+            for &x in &o.damage {
+                digest =
+                    (digest.rotate_left(5) ^ x as u32 as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
+            }
+            rows += o.damage.chunks_exact(5).filter(|row| row[0] != 0).count();
+        }
         decisions += m;
         let picks: Vec<(usize, usize, usize)> = (0..m)
             .map(|k| {
@@ -93,6 +103,9 @@ fn main() {
         100.0 * t_step / secs,
         100.0 * t_reset / secs
     );
+    if digests {
+        println!("{rows} rows, digest {digest:016x}");
+    }
     let counts = batch.damage_counts();
     if counts.asked > 0 {
         println!(

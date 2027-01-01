@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # The build whose rows and speed the head is compared with.
+  BASE: a4e4d8adeb2eab6b59b843b34f23d4058dde6c83
+
 concurrency:
   group: damage-rows-${{ github.ref }}
   cancel-in-progress: true
@@ -77,13 +81,28 @@ jobs:
           .venv/bin/python - <<'PY'
           import random, ninjask
           rng, f = random.Random(5), "gen9championsvgc2026regmd"
-          open("teams.txt", "w").write("".join(ninjask.supported_test_team(f, rng) + "\n" for _ in range(3000)))
+          open("teams.txt", "w").write("".join(ninjask.supported_test_team(f, rng, size=6) + "\n" for _ in range(3000)))
           PY
           target/release/examples/damage_bench "$dex" tests/fixtures/areneon/teams.txt 50000
+          git fetch -q --depth 1 origin "$BASE"
+          git worktree add -q ../base FETCH_HEAD
+          cp examples/damage_rows_bench.rs ../base/examples/
+          (cd ../base && cargo build --release --example damage_rows_bench)
+          bench=target/release/examples/damage_rows_bench
+          for mode in fast showdown; do
+            for typical in own both; do
+              old=$(../base/$bench "$dex" teams.txt 512 6000 $mode $typical.json digest | grep digest)
+              new=$($bench "$dex" teams.txt 512 6000 $mode $typical.json digest | grep digest)
+              echo "$mode $typical: base $old; head $new"
+              test -n "$new" && test "$old" = "$new"
+            done
+          done
           for round in 1 2 3; do
             for threads in 1 4; do
-              for typical in "" own.json both.json; do
-                echo "threads $threads typical ${typical:-none}: $(RAYON_NUM_THREADS=$threads target/release/examples/damage_rows_bench "$dex" teams.txt 256 1500 showdown $typical | tr '\n' ' ')"
+              for typical in none own.json both.json; do
+                for dir in ../base .; do
+                  echo "threads $threads $typical $dir: $(RAYON_NUM_THREADS=$threads $dir/$bench "$dex" teams.txt 256 1500 showdown ${typical#none} | tr '\n' ' ')"
+                done
               done
             done
           done

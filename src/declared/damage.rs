@@ -3,6 +3,7 @@
 use crate::battle::{Battle, MonRef, ProbeHit, ProbeMode, ProbeRun};
 use crate::calc::CritRule;
 use crate::dex::types::*;
+use crate::dex::Move;
 
 use super::outcome::{Abstain, Answer, CritChance, Ko, Outcome, Reason};
 use super::scenario::{
@@ -19,6 +20,16 @@ const DEFENDER: MonRef = (1, 0);
 enum Declared {
     Ready(Box<Battle>, MoveId),
     Answered(Outcome),
+}
+
+/// The two Pokémon as the declaration left them, before a move: an item or ability can have changed the HP meanwhile.
+#[derive(Clone, Copy)]
+pub(crate) struct Standing {
+    pub(crate) attacker_hp: u16,
+    pub(crate) defender_hp: u16,
+    pub(crate) defender_max: u16,
+    /// Something the defender has may save it from a hit that takes all its HP.
+    pub(crate) ko_blocked: bool,
 }
 
 /// What one run of the move step gave.
@@ -85,25 +96,43 @@ impl Prober {
         })
     }
 
-    /// The damage of each of `moves` in one declared state, with the steps of the hit loop: the answers of as many `damage` queries with
-    /// `hit_steps`, the state declared once. An error is the state's, and so every move's.
-    pub(crate) fn damage_of_moves(
+    /// The 16 rolls without a crit of each of `moves` in one declared state, with the steps of the hit loop: what as many `damage`
+    /// queries with `hit_steps` answer, the state declared once. `None` is a move without a number; an error is the state's, and so
+    /// every move's.
+    pub(crate) fn rolls_of_moves(
         &mut self,
         a: &Combatant,
         d: &Combatant,
         state: &FieldState,
         moves: &[MoveId],
-        out: &mut [Option<Outcome>],
-    ) -> Result<(), Abstain> {
+        out: &mut [Option<[u32; 16]>],
+    ) -> Result<Standing, Abstain> {
         let b = self.declared_state(a, d, state)?;
+        let standing = Standing {
+            attacker_hp: b.mon(ATTACKER).hp,
+            defender_hp: b.mon(DEFENDER).hp,
+            defender_max: b.mon(DEFENDER).maxhp,
+            ko_blocked: self.ko_blocked(&b),
+        };
+        let in_scope = |id: MoveId| !out_of_scope(self.dex.mv(id));
+        let mut left = moves.iter().filter(|&&id| in_scope(id)).count();
+        let mut b = Some(b);
         for (&id, out) in moves.iter().zip(out) {
-            *out = Some(match self.declared_move(b.clone(), id) {
-                Ok(Declared::Ready(b, id)) => self.read(*b, id, true),
-                Ok(Declared::Answered(outcome)) => outcome,
-                Err(abstain) => abstain.into(),
-            });
+            if !in_scope(id) {
+                continue;
+            }
+            // Every move starts from the declared state; the last one may use it up.
+            left -= 1;
+            let Some(b) = (if left == 0 { b.take() } else { b.clone() }) else {
+                break;
+            };
+            if let Ok(Declared::Ready(mut b, id)) = self.declared_move(b, id) {
+                *out = read_hit(&mut b, id, true)
+                    .ok()
+                    .map(|hit| hit.map_or([0; 16], |hit| hit.rolls.normal));
+            }
         }
-        Ok(())
+        Ok(standing)
     }
 
     /// Whether the engine puts the state of `a` and `d` in force, without a move.
@@ -123,26 +152,13 @@ impl Prober {
             let m = b.mon(DEFENDER);
             (m.hp as u32, m.maxhp as u32)
         };
-        let blocked_ko = {
-            let m = b.mon(DEFENDER);
-            let item = m.item.map(|i| self.dex.item(i).id.as_str()).unwrap_or("");
-            self.blockers.items.contains(item)
-                || self
-                    .blockers
-                    .abilities
-                    .contains(self.dex.ability(m.ability).id.as_str())
+        let blocked_ko = self.ko_blocked(&b);
+        let hit = match read_hit(&mut b, move_id, hit_steps) {
+            Ok(hit) => hit,
+            Err(reason) => return unsupported(reason),
         };
-        let step = run_step(&mut b, move_id, ProbeMode::Read(DEFENDER), hit_steps);
-        // The move never reached the defender's steps, or it hits more than once: its damage is not this query's answer.
-        if !step.at_steps || step.hit.as_ref().is_some_and(|hit| hit.multi) {
-            return unsupported(Reason::QueryKind);
-        }
-        if step.drew {
-            return unsupported(Reason::RandomEffect);
-        }
         // A step before the hit (an immunity, the terrain) removed the defender: the move deals nothing.
-        let (no_crit, crit, crit_chance) = step
-            .hit
+        let (no_crit, crit, crit_chance) = hit
             .as_ref()
             .map_or(([0; 16], [0; 16], CritChance::Never), vectors);
         let ko = if blocked_ko {
@@ -166,6 +182,17 @@ impl Prober {
                 ko,
             },
         }
+    }
+
+    /// Whether something the defender has may save it from a hit that takes all its HP.
+    fn ko_blocked(&self, b: &Battle) -> bool {
+        let m = b.mon(DEFENDER);
+        let item = m.item.map(|i| self.dex.item(i).id.as_str()).unwrap_or("");
+        self.blockers.items.contains(item)
+            || self
+                .blockers
+                .abilities
+                .contains(self.dex.ability(m.ability).id.as_str())
     }
 
     /// The scenario battle in the declared state, or the answer of a move outside the contract's scope.
@@ -229,13 +256,7 @@ impl Prober {
     /// `b`, a battle in the declared state, ready for the attacker's `move_id`, or the answer of a move outside the contract's scope.
     fn declared_move(&self, mut b: Battle, move_id: MoveId) -> Result<Declared, Abstain> {
         let mdata = self.dex.mv(move_id);
-        // Outside the contract's scope: a move that deals no damage of its own, multi-hit and fixed damage.
-        if mdata.category == Category::Status
-            || mdata.multihit.is_some()
-            || mdata.fixed_damage.is_some()
-            || mdata.ohko.is_some()
-            || mdata.callbacks.iter().any(|c| c == "damageCallback")
-        {
+        if out_of_scope(mdata) {
             return Ok(Declared::Answered(unsupported(Reason::QueryKind)));
         }
         self.target_gate(move_id)?;
@@ -318,6 +339,28 @@ impl Prober {
             )),
         }
     }
+}
+
+/// Outside the contract's scope: a move that deals no damage of its own, multi-hit and fixed damage.
+fn out_of_scope(mv: &Move) -> bool {
+    mv.category == Category::Status
+        || mv.multihit.is_some()
+        || mv.fixed_damage.is_some()
+        || mv.ohko.is_some()
+        || mv.callbacks.iter().any(|c| c == "damageCallback")
+}
+
+/// The hit of the attacker's `move_id` in the declared state `b`, which it uses up; none when a step before it removed the defender.
+fn read_hit(b: &mut Battle, move_id: MoveId, hit_steps: bool) -> Result<Option<ProbeHit>, Reason> {
+    let step = run_step(b, move_id, ProbeMode::Read(DEFENDER), hit_steps);
+    // The move never reached the defender's steps, or it hits more than once: its damage is not this query's answer.
+    if !step.at_steps || step.hit.as_ref().is_some_and(|hit| hit.multi) {
+        return Err(Reason::QueryKind);
+    }
+    if step.drew {
+        return Err(Reason::RandomEffect);
+    }
+    Ok(step.hit)
 }
 
 /// The battle's own move step on the declared state `b`, with the defender's damage read (or dealt) in it.

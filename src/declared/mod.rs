@@ -30,7 +30,7 @@
 //! Showdown, every number from the engine. The wire form is [`wire`].
 
 mod classify;
-mod damage;
+pub(crate) mod damage;
 mod history;
 mod move_outcome;
 mod outcome;

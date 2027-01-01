@@ -40,12 +40,12 @@ use std::sync::Arc;
 use serde::Deserialize;
 use smallvec::SmallVec;
 
-use crate::declared::{
-    Answer, Combatant, FieldState, Ko, KoBlockers, Outcome, Prober, SideState, Stages,
-};
+use crate::declared::damage::Standing;
+use crate::declared::{Combatant, FieldState, KoBlockers, Prober, SideState, Stages};
 use crate::dex::team::{champions_stats, MonSet};
 use crate::dex::types::*;
 use crate::dex::Dex;
+use crate::kinds::MoveKind;
 use crate::state::{SideCond, Terrain, Weather};
 use crate::tracker::{ItemView, MonView, Tracker};
 
@@ -132,6 +132,7 @@ struct Fighter {
     set: u32,
     /// The HP, or 0 for all of it.
     hp: u16,
+    max: u16,
     status: Status,
     boosts: [i8; 5],
     mega: bool,
@@ -158,6 +159,23 @@ struct Question {
     moves: [Option<MoveId>; MOVES],
 }
 
+/// What is kept of a question: the rolls of each move, `None` for one without a number, and what the state was when they
+/// fell; `None` for a state the engine does not take.
+#[derive(Clone, Copy)]
+struct Kept {
+    standing: Option<Standing>,
+    rolls: [Option<[u16; 16]>; MOVES],
+}
+
+/// HP as a [`Fighter`] has it, in points.
+fn full_or(hp: u16, max: u16) -> u16 {
+    if hp == 0 {
+        max
+    } else {
+        hp
+    }
+}
+
 type Row = [i32; DAMAGE_VALUES];
 const NO_ROW: Row = [0; DAMAGE_VALUES];
 const NO_NUMBER: Row = [2, 0, 0, 0, 0];
@@ -180,7 +198,7 @@ pub struct DamageRows {
     abilities: Vec<SmallVec<[AbilityId; 3]>>,
     prober: Prober,
     sets: HashMap<SetKey, u32>,
-    answers: HashMap<Question, [Row; MOVES]>,
+    answers: HashMap<Question, Kept>,
     /// The ability a foe with a status and an ability not shown can have.
     allowed: HashMap<(SetKey, Fighter, Field), Option<AbilityId>>,
     pub counts: RowCounts,
@@ -358,40 +376,82 @@ impl DamageRows {
             // suppressed one stays suppressed.
             attacker.ability = attacker.ability.filter(|&a| a == self.no_ability);
         }
-        let question = Question {
+        let mut defender = *defender;
+        let (own_hp, hp) = (attacker.hp, defender.hp);
+        let follows = |of: fn(MoveKind) -> bool| {
+            moves
+                .iter()
+                .flatten()
+                .any(|&id| of(self.dex.move_kind[id as usize]))
+        };
+        // The rolls are worked out for a band of HP and kept: every HP in it has the same.
+        if !follows(follows_user) {
+            attacker.hp = banded(own_hp, attacker.max);
+        }
+        if !follows(follows_target) {
+            defender.hp = banded(hp, defender.max);
+        }
+        self.counts.asked += 1;
+        let mut question = Question {
             attacker,
-            defender: *defender,
+            defender,
             field,
             moves,
         };
-        self.counts.asked += 1;
-        if let Some(rows) = self.answers.get(&question) {
-            return *rows;
+        let mut kept = self.kept(&question);
+        let undisturbed = kept.standing.is_none_or(|s| {
+            s.attacker_hp == full_or(attacker.hp, attacker.max)
+                && s.defender_hp == full_or(defender.hp, defender.max)
+        });
+        if !undisturbed && (attacker.hp, defender.hp) != (own_hp, hp) {
+            // Declaring the state changed the HP (a berry), by what depends on the HP itself.
+            question.attacker.hp = own_hp;
+            question.defender.hp = hp;
+            kept = self.kept(&question);
         }
-        self.counts.worked_out += 1;
-        self.counts.moves += moves.iter().flatten().count() as u64;
-        let rows = self.work_out(&question);
-        self.answers.insert(question, rows);
-        rows
+        let Some(standing) = kept.standing else {
+            return moves.map(|id| if id.is_some() { NO_NUMBER } else { NO_ROW });
+        };
+        let hp = if undisturbed {
+            full_or(hp, standing.defender_max)
+        } else {
+            standing.defender_hp
+        };
+        std::array::from_fn(|k| match (moves[k], &kept.rolls[k]) {
+            (None, _) => NO_ROW,
+            (_, None) => NO_NUMBER,
+            (_, Some(rolls)) => row_of(rolls, hp, standing.ko_blocked),
+        })
     }
 
-    fn work_out(&mut self, q: &Question) -> [Row; MOVES] {
+    /// What is known of `question`, worked out if it is new.
+    fn kept(&mut self, question: &Question) -> Kept {
+        if let Some(kept) = self.answers.get(question) {
+            return *kept;
+        }
+        self.counts.worked_out += 1;
+        self.counts.moves += question.moves.iter().flatten().count() as u64;
+        let kept = self.work_out(question);
+        self.answers.insert(*question, kept);
+        kept
+    }
+
+    fn work_out(&mut self, q: &Question) -> Kept {
         let ids: SmallVec<[MoveId; MOVES]> = q.moves.iter().flatten().copied().collect();
-        let mut answers: [Option<Outcome>; MOVES] = Default::default();
+        let mut answers = [None; MOVES];
         let (a, d) = (self.combatant(&q.attacker), self.combatant(&q.defender));
         // A state the engine does not take has no number for any move.
-        let _ = self
+        let standing = self
             .prober
-            .damage_of_moves(&a, &d, &field_state(&q.field), &ids, &mut answers[..]);
+            .rolls_of_moves(&a, &d, &field_state(&q.field), &ids, &mut answers[..])
+            .ok();
         self.counts.started = self.prober.counts.started;
-        let mut answers = answers.iter();
-        q.moves.map(|id| match id {
-            None => NO_ROW,
-            Some(_) => answers
-                .next()
-                .and_then(Option::as_ref)
-                .map_or(NO_NUMBER, row_of),
-        })
+        let mut answers = answers.into_iter();
+        let rolls = q.moves.map(|id| {
+            let rolls: [u32; 16] = id.and_then(|_| answers.next())??;
+            Some(rolls.map(|roll| roll.min(u16::MAX as u32) as u16))
+        });
+        Kept { standing, rolls }
     }
 
     fn combatant(&self, f: &Fighter) -> Combatant {
@@ -490,6 +550,7 @@ impl DamageRows {
         Place::Fighter(Fighter {
             set: id,
             hp: if m.hp == m.maxhp { 0 } else { m.hp },
+            max: m.maxhp,
             status: m.status,
             boosts: stages(m),
             mega: m.mega,
@@ -548,6 +609,7 @@ impl DamageRows {
         let mut fighter = Fighter {
             set: 0,
             hp: if hp == stats[0] { 0 } else { hp },
+            max: stats[0],
             status: m.status,
             boosts: stages(m),
             mega: m.mega,
@@ -682,30 +744,80 @@ fn field_state(f: &Field) -> FieldState {
     }
 }
 
-fn row_of(outcome: &Outcome) -> Row {
-    let Outcome::Computed {
-        answer:
-            Answer::Damage {
-                no_crit,
-                hp_current,
-                ko,
-                ..
-            },
-    } = outcome
-    else {
-        return NO_NUMBER;
-    };
-    let hp = (*hp_current).max(1) as u64;
-    let dealt = no_crit.map(|roll| (roll as u64).min(hp));
-    let share = |sum: u64, rolls: u64| (sum * PPM / (hp * rolls)) as i32;
+/// The row of a move with these rolls against a target that has `hp`.
+fn row_of(rolls: &[u16; 16], hp: u16, ko_blocked: bool) -> Row {
+    let hp = hp.max(1);
+    let (mut sum, mut highest, mut lowest, mut kos) = (0u64, 0u16, u16::MAX, 0);
+    for &roll in rolls {
+        let dealt = roll.min(hp);
+        sum += dealt as u64;
+        highest = highest.max(dealt);
+        lowest = lowest.min(dealt);
+        kos += (roll >= hp) as i32;
+    }
+    let share = |sum: u64, rolls: u64| (sum * PPM / (hp as u64 * rolls)) as i32;
     [
         1,
-        share(dealt.iter().sum(), dealt.len() as u64),
-        share(dealt.iter().copied().max().unwrap_or(0), 1),
-        share(dealt.iter().copied().min().unwrap_or(0), 1),
-        match ko {
-            Ko::Counts { ohko_no_crit, .. } => *ohko_no_crit as i32,
-            Ko::Unsupported { .. } => -1,
-        },
+        share(sum, rolls.len() as u64),
+        share(highest as u64, 1),
+        share(lowest as u64, 1),
+        if ko_blocked { -1 } else { kos },
     ]
+}
+
+/// The highest HP that no threshold tells from `hp` of `max`: full, a half, a third, 33 in 100 and a quarter are all that
+/// the damage of a move asks for, unless it follows the HP itself ([`follows_user`], [`follows_target`]). 0 stays all of it.
+fn banded(hp: u16, max: u16) -> u16 {
+    let max = max as u32;
+    [
+        max / 4,
+        max * 33 / 100,
+        max / 3,
+        max / 2,
+        max.saturating_sub(1),
+    ]
+    .into_iter()
+    .map(|top| top as u16)
+    .find(|&top| hp <= top)
+    .map_or(hp, |top| if hp == 0 { 0 } else { top })
+}
+
+/// Moves whose power follows the user's HP, and those whose power follows the target's.
+fn follows_user(kind: MoveKind) -> bool {
+    matches!(kind, MoveKind::HpPower | MoveKind::LowHpPower)
+}
+
+fn follows_target(kind: MoveKind) -> bool {
+    matches!(kind, MoveKind::HardPress | MoveKind::CrushGrip)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two HP of one band are on the same side of every threshold, and a band's own HP stays in it.
+    #[test]
+    fn a_band_is_told_apart_by_no_threshold() {
+        let sides = |hp: u32, max: u32| {
+            (
+                hp == max,
+                hp * 2 <= max,
+                hp * 3 <= max,
+                hp * 4 <= max,
+                hp * 100 > max * 33,
+            )
+        };
+        for max in 4..=400u16 {
+            for hp in 1..max {
+                let top = banded(hp, max);
+                assert!(top >= hp && banded(top, max) == top, "{hp} of {max}");
+                assert_eq!(
+                    sides(hp as u32, max as u32),
+                    sides(top as u32, max as u32),
+                    "{hp} of {max}"
+                );
+            }
+            assert_eq!(banded(0, max), 0);
+        }
+    }
 }
