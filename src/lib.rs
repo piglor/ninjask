@@ -50,7 +50,7 @@ pub const SHOWDOWN_COMMIT: &str = {
 macro_rules! log_line {
     ($battle:expr, $($arg:tt)*) => {
         if $battle.log_enabled {
-            let line = format!($($arg)*);
+            let line = $crate::battle::log::LineText::new(format_args!($($arg)*));
             $battle.add(line);
         }
     };

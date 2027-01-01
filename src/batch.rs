@@ -59,8 +59,8 @@ impl Env {
             .trackers
             .get_or_insert_with(|| [Tracker::new(dex.clone(), 0), Tracker::new(dex.clone(), 1)]);
         let t = &mut trackers[s];
-        for e in &log[self.seen[s].min(log.len())..] {
-            t.feed(e.render(viewer));
+        for line in log.lines(self.seen[s].min(log.len())..log.len(), viewer) {
+            t.feed(line);
         }
         self.seen[s] = log.len();
         t.feed_engine(&self.battle);

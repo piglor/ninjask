@@ -37,7 +37,7 @@ use crate::kinds::AbilityKind;
 use crate::moves::damage;
 use crate::rng::Rng;
 use crate::state::*;
-use log::LogEntry;
+use log::Log;
 use queue::Resolution;
 
 /// Showdown `MAX_SWITCH_REQUESTS_PER_TURN`: a repeatable forced switch (Emergency Exit healed back
@@ -84,7 +84,7 @@ pub struct Battle {
     faint_queue: Vec<MonRef>,
 
     // Log
-    pub log: Vec<LogEntry>,
+    pub log: Log,
     pub log_enabled: bool,
     /// Index of the last `|move|` line (Showdown `lastMoveLine`), for `[still]` and retargeting.
     pub(crate) last_move_line: Option<usize>,
@@ -449,7 +449,7 @@ impl Battle {
             request: RequestState::TeamPreview,
             ended: false,
             winner: None,
-            log: Vec::new(),
+            log: Log::default(),
             log_enabled: true,
             faint_queue: Vec::new(),
             last_fainted_side: None,
@@ -539,7 +539,7 @@ impl Battle {
             request: RequestState::Move,
             ended: false,
             winner: None,
-            log: Vec::new(),
+            log: Log::default(),
             log_enabled: true,
             faint_queue: Vec::new(),
             last_fainted_side: None,

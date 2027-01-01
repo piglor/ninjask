@@ -170,9 +170,10 @@ impl View {
             let skip = start.saturating_sub(*at);
             match seg {
                 Seg::Log { from, to } => out.extend(
-                    battle.log[from + skip..*to]
-                        .iter()
-                        .map(|e| e.render(viewer).to_string()),
+                    battle
+                        .log
+                        .lines(from + skip..*to, viewer)
+                        .map(str::to_string),
                 ),
                 Seg::Entries(entries) => out.extend(
                     entries
@@ -352,7 +353,7 @@ impl Channel {
         let mut start = self.synced;
         let mut i = start;
         while self.stage != Stage::Done && i < to {
-            let text = log[i].render(Viewer::Omniscient);
+            let text = log.line(i, Viewer::Omniscient);
             match self.stage {
                 // `|gen|` goes before the tier line, the rules after it.
                 Stage::Tier if text.starts_with("|tier|") => {
@@ -399,13 +400,13 @@ impl Channel {
         let end_at = if battle.ended {
             (start..to)
                 .rev()
-                .find(|&j| is_end_line(log[j].render(Viewer::Omniscient)))
+                .find(|&j| is_end_line(log.line(j, Viewer::Omniscient)))
         } else {
             None
         };
         let blank_at = end_at.filter(|&j| {
             // The engine's own log may carry it already.
-            !(j >= 1 && log[j - 1].render(Viewer::Omniscient) == "|")
+            !(j >= 1 && log.line(j - 1, Viewer::Omniscient) == "|")
         });
         if let Some(j) = blank_at {
             self.place(Seg::Log { from: start, to: j });

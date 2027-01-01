@@ -3,7 +3,6 @@
 
 use super::damage;
 use super::hit::TryHit;
-use crate::battle::log::LogEntry;
 use crate::battle::Small;
 use crate::battle::{ActiveList, Battle, MonRef, ProbeReached};
 use crate::dex::events::{Event, Role};
@@ -635,7 +634,11 @@ impl Battle {
         if let Some(line) = self.last_move_line {
             // `attrLastMove('[still]')` takes an `-anim` line out instead, and there is no last
             // move line then (the second of two Dragon Darts at one target).
-            if matches!(self.log.get(line), Some(LogEntry::Plain(l)) if l.starts_with("|-anim|")) {
+            if self
+                .log
+                .plain(line)
+                .is_some_and(|l| l.starts_with("|-anim|"))
+            {
                 self.log.remove(line);
                 self.last_move_line = None;
             } else {
@@ -648,7 +651,7 @@ impl Battle {
     /// Showdown `attrLastMove`: `[still]` also blanks the target ("if no
     /// animation plays, the target should never be known").
     pub(crate) fn attr_move_line(&mut self, index: usize, attr: &str) {
-        if let Some(LogEntry::Plain(line)) = self.log.get_mut(index) {
+        if let Some(mut line) = self.log.plain(index).map(str::to_string) {
             if attr == "[still]" {
                 // `parts[4] = ''` also adds the field to a line without a
                 // target (JS arrays grow on assignment).
@@ -657,22 +660,24 @@ impl Battle {
                     parts.resize(5, "");
                 }
                 parts[4] = "";
-                *line = parts.join("|");
+                line = parts.join("|");
             }
             line.push('|');
             line.push_str(attr);
+            self.log.set_plain(index, &line);
         }
     }
 
     /// Showdown `retargetLastMove`: the move line names a new target.
     pub(crate) fn retarget_move_line(&mut self, index: usize, target: MonRef) {
         let ident = self.ident(target);
-        if let Some(LogEntry::Plain(line)) = self.log.get_mut(index) {
-            let mut parts: Vec<String> = line.split('|').map(str::to_string).collect();
+        if let Some(line) = self.log.plain(index) {
+            let mut parts: Vec<&str> = line.split('|').collect();
             if parts.len() > 4 {
-                parts[4] = ident;
+                parts[4] = &ident;
+                let line = parts.join("|");
+                self.log.set_plain(index, &line);
             }
-            *line = parts.join("|");
         }
     }
 
