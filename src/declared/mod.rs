@@ -71,8 +71,8 @@ pub struct KoBlockers {
     pub abilities: HashSet<String>,
 }
 
-/// How many started scenarios are kept before the table is emptied (a started scenario is a pure
-/// function of its key, so forgetting only costs time).
+/// How many started scenarios are kept before the older ones are forgotten, at most twice as many in all (a started
+/// scenario is a pure function of its key, so forgetting only costs time).
 const START_LIMIT: usize = 4096;
 
 /// Counters for diagnostics; no answer depends on them.
@@ -92,6 +92,8 @@ pub struct Prober {
     pub(crate) sets: Vec<Option<Registered>>,
     pub(crate) blockers: KoBlockers,
     pub(crate) starts: HashMap<Vec<u32>, Battle>,
+    /// The scenarios kept before `starts` was last full: one still in use moves back.
+    pub(crate) old_starts: HashMap<Vec<u32>, Battle>,
     pub counts: Counts,
     /// How many started scenarios are kept ([`START_LIMIT`] unless set).
     pub(crate) start_limit: usize,
@@ -107,6 +109,7 @@ impl Prober {
             sets: Vec::new(),
             blockers: KoBlockers::default(),
             starts: HashMap::new(),
+            old_starts: HashMap::new(),
             counts: Counts::default(),
             start_limit: START_LIMIT,
             watch: move_outcome::QueueWatch::default(),
@@ -120,7 +123,7 @@ impl Prober {
 
     pub(crate) fn clear_starts_if_full(&mut self) {
         if self.starts.len() >= self.start_limit {
-            self.starts.clear();
+            self.old_starts = std::mem::take(&mut self.starts);
         }
     }
 
@@ -170,6 +173,7 @@ impl Prober {
         self.sets[slot] = Some(self.with_partner(mon, no_ability));
         // A started scenario that held the replaced set is stale.
         self.starts.clear();
+        self.old_starts.clear();
         Ok(())
     }
 
@@ -199,6 +203,7 @@ impl Prober {
     pub(crate) fn forget_sets(&mut self) {
         self.sets.clear();
         self.starts.clear();
+        self.old_starts.clear();
     }
 
     /// Answer one query. Never panics on a refusal: an abstention is an outcome.

@@ -47,6 +47,12 @@ impl Prober {
             self.counts.reused += 1;
             return Ok(b.clone());
         }
+        if let Some((key, b)) = self.old_starts.remove_entry(&key) {
+            self.counts.reused += 1;
+            self.clear_starts_if_full();
+            self.starts.insert(key, b.clone());
+            return Ok(b);
+        }
         let rng = Rng::from_showdown_seed(SCENARIO_SEED)
             .map_err(|_| Abstain::new("state:scenario", "the scenario seed"))?;
         let mut b =
