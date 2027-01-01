@@ -266,7 +266,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         base_species: set.species,
         types: sp.types,
         level: set.level,
-        gender: set.gender.clone(),
+        gender: known_gender(&set.gender),
         shiny: set.shiny,
         revived: false,
         hurt_this_turn: None,
@@ -417,15 +417,15 @@ impl Battle {
             // species' fixed one, else a random draw (side by side, in team order).
             for m in mons.iter_mut() {
                 if m.gender != "M" && m.gender != "F" && m.gender != "N" {
-                    let fixed = dex.species(m.species).gender.clone();
+                    let fixed = known_gender(&dex.species(m.species).gender);
                     m.gender = if fixed.is_empty() {
-                        rng.sample(&["M", "F"]).to_string()
+                        rng.sample(&["M", "F"])
                     } else {
                         fixed
                     };
                 }
                 if m.gender == "N" {
-                    m.gender.clear();
+                    m.gender = "";
                 }
             }
             // The open team sheet shows the gender as drawn (`pokemon.gender`),
@@ -437,7 +437,7 @@ impl Battle {
                     .map(|(set, m)| {
                         let mut fields: Vec<&str> = set.split('|').collect();
                         if fields.len() > 7 {
-                            fields[7] = &m.gender;
+                            fields[7] = m.gender;
                         }
                         fields.join("|")
                     })
@@ -447,7 +447,7 @@ impl Battle {
             let n = mons.len();
             sides.push(Side {
                 index: i,
-                name: names[i].to_string(),
+                name: names[i].into(),
                 mons,
                 n_active: if dex.format.doubles { 2 } else { 1 },
                 pokemon_left: n,
@@ -554,7 +554,7 @@ impl Battle {
         let n_active = if dex.format.doubles { 2 } else { 1 };
         let side = |i: usize| Side {
             index: i,
-            name: names[i].to_string(),
+            name: names[i].into(),
             mons: Vec::new(),
             n_active,
             pokemon_left: 0,
@@ -1434,6 +1434,6 @@ impl Battle {
 
     /// Winner as a player name, like Showdown's `battle.winner`.
     pub fn winner_name(&self) -> Option<&str> {
-        self.winner.map(|s| self.sides[s].name.as_str())
+        self.winner.map(|s| &*self.sides[s].name)
     }
 }

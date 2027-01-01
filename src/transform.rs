@@ -2,14 +2,14 @@
 //! `Pokemon.transformInto`, and its undoing in `clearVolatile`.
 
 use crate::battle::{Battle, MonRef};
-use crate::state::MoveSlot;
+use crate::state::{MoveSlot, MoveSlots};
 
 /// What a transformed Pokémon was: Showdown keeps its own move slots
 /// (`baseMoveSlots`, with their PP and stored disabled flags) and stats
 /// (`baseStoredStats`) while `moveSlots` and `storedStats` are copies.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Transformed {
-    pub moves: Vec<MoveSlot>,
+    pub moves: MoveSlots,
     pub stats: [u16; 6],
 }
 
@@ -41,7 +41,7 @@ impl Battle {
         let species = tm.species;
         self.set_species(r, species);
         let tm = self.mon(t).clone();
-        let moves: Vec<MoveSlot> = tm
+        let moves: MoveSlots = tm
             .moves
             .iter()
             .map(|ms| {

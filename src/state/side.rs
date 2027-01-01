@@ -1,5 +1,7 @@
 //! One side of the battle: its Pokémon, side conditions and revealed choices.
 
+use std::sync::Arc;
+
 use super::{Mon, SlotChoice};
 use crate::battle::MonRef;
 
@@ -137,7 +139,7 @@ pub const MAX_ACTIVE: usize = 2 * MAX_ACTIVE_PER_SIDE;
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Side {
     pub index: usize,
-    pub name: String,
+    pub name: Arc<str>,
     /// Pokémon in Showdown order: positions 0..active are on the field.
     pub mons: Vec<Mon>,
     pub n_active: usize,

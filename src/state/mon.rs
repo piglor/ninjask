@@ -2,6 +2,8 @@
 
 use std::sync::Arc;
 
+use smallvec::SmallVec;
+
 use crate::dex::types::*;
 
 /// Move "slots" that are not in the moveset, used by `SlotChoice::Move` and
@@ -20,6 +22,19 @@ pub struct MoveSlot {
     pub disabled: bool,
     /// Showdown `moveSlot.used`: set by `deductPP`, never reset (Last Resort).
     pub used: bool,
+}
+
+/// A Pokémon's moves. Up to four lie in the Pokémon itself, so that copying a battle allocates nothing for them.
+pub type MoveSlots = SmallVec<[MoveSlot; 4]>;
+
+/// A gender as the engine keeps it: "M", "F", "N", or "" for anything else.
+pub(crate) fn known_gender(gender: &str) -> &'static str {
+    match gender {
+        "M" => "M",
+        "F" => "F",
+        "N" => "N",
+        _ => "",
+    }
 }
 
 /// Volatile effects a Pokémon can carry. A volatile not represented here is
@@ -369,7 +384,7 @@ pub struct Mon {
     /// without one. `setType` and `setSpecies` clear it.
     pub added_type: TypeId,
     pub level: u8,
-    pub gender: String,
+    pub gender: &'static str,
     /// Shown in its details (", shiny").
     pub shiny: bool,
     /// The set's nature as Showdown names it, or "" without one.
@@ -427,7 +442,7 @@ pub struct Mon {
     pub hero_message_displayed: bool,
 
     // Moves and volatiles
-    pub moves: Vec<MoveSlot>,
+    pub moves: MoveSlots,
     pub vol: Volatiles,
     pub last_move: Option<MoveId>,
     /// The type of the last move the Pokémon used, after `ModifyType` (Showdown

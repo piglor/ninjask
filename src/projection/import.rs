@@ -158,7 +158,7 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
     for b in Boost::ALL {
         boosts[b as usize] = v["boosts"][b.id()].as_i64().unwrap_or(0) as i8;
     }
-    let move_slots = |key: &str| -> Vec<MoveSlot> {
+    let move_slots = |key: &str| -> MoveSlots {
         v[key]
             .as_array()
             .map(|a| {
@@ -295,7 +295,7 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
             types.get(1).copied().unwrap_or(NO_TYPE),
         ],
         level: set["level"].as_u64().unwrap_or(50) as u8,
-        gender: set["gender"].as_str().unwrap_or("").to_string(),
+        gender: known_gender(set["gender"].as_str().unwrap_or("")),
         shiny: set["shiny"].as_bool().unwrap_or(false),
         revived: false,
         hurt_this_turn: v["hurtThisTurn"].as_u64().map(|h| h as u16),

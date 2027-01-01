@@ -509,7 +509,7 @@ impl<'a> Builder<'a> {
         let mut mon = build_mon(dex, &set, position);
         mon.name = set.nickname.as_str().into();
         if mon.gender == "N" {
-            mon.gender.clear();
+            mon.gender = "";
         }
         // Base ability: the one before Trace or a Mega Evolution, when shown.
         mon.base_ability = m.base_ability.unwrap_or(ability);

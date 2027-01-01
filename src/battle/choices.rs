@@ -446,7 +446,7 @@ impl Battle {
                 })
             })
             .collect();
-        json!({"name": side.name, "id": side.id(), "pokemon": pokemon})
+        json!({"name": &*side.name, "id": side.id(), "pokemon": pokemon})
     }
 
     /// Legal options for one active slot of a side, ignoring the other slot.

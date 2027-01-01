@@ -1127,7 +1127,7 @@ impl Tracker {
             }
             m.species = species.or(m.species);
             m.level = em.level;
-            m.gender = match em.gender.as_str() {
+            m.gender = match em.gender {
                 "M" => Some('M'),
                 "F" => Some('F'),
                 _ => None,

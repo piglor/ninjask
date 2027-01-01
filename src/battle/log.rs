@@ -339,7 +339,7 @@ impl Battle {
         }
         if m.gender == "M" || m.gender == "F" {
             d.push_str(", ");
-            d.push_str(&m.gender);
+            d.push_str(m.gender);
         }
         if m.shiny {
             d.push_str(", shiny");

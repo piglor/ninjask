@@ -555,7 +555,7 @@ impl Battle {
             return None;
         }
         if !matches!(
-            (self.mon(t).gender.as_str(), self.mon(src).gender.as_str()),
+            (self.mon(t).gender, self.mon(src).gender),
             ("M", "F") | ("F", "M")
         ) {
             return Some(false);
@@ -581,7 +581,7 @@ impl Battle {
     /// female.
     pub(crate) fn attract_immune(&self, t: MonRef, src: MonRef) -> bool {
         !matches!(
-            (self.mon(t).gender.as_str(), self.mon(src).gender.as_str()),
+            (self.mon(t).gender, self.mon(src).gender),
             ("M", "F") | ("F", "M")
         )
     }
