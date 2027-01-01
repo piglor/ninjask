@@ -204,19 +204,19 @@ def leak_hp(row: dict, truth: Truth) -> None:
 
 
 def leak_true_choices(row: dict, truth: Truth) -> None:
-    """The switches the engine would take, not those the request lists: a hidden trap shows."""
+    """The choices the engine would take, not those the request offers: a move that an unseen move of a foe with
+    Imprison disables is missing."""
     if row["preview"][0]:
         return
-    a = row["actions"]
-    keep = np.ones(len(a), bool)
-    for slot in range(2):
-        switches = np.flatnonzero(a[:, slot * ninjask.ACTION_FIELDS] == 2)
-        if len(switches):
-            try:
-                truth.battle.copy().choose(SEATS[truth.seat], text_of(a[switches[0]]))
-            except ValueError:
-                keep[switches] = False
-    row["actions"] = a[keep]
+
+    def taken(a: np.ndarray) -> bool:
+        try:
+            truth.battle.copy().choose(SEATS[truth.seat], text_of(a))
+        except ValueError:
+            return False
+        return True
+
+    row["actions"] = row["actions"][[taken(a) for a in row["actions"]]]
 
 
 def leak_brought(row: dict, truth: Truth) -> None:
@@ -248,7 +248,7 @@ def leak_move_order(row: dict, truth: Truth) -> None:
 LEAKS = {
     "item": (leak_item, "item"),
     "exact HP": (leak_hp, "spread"),
-    "true choices": (leak_true_choices, "ability"),
+    "true choices": (leak_true_choices, "imprison"),
     "who was brought": (leak_brought, "back"),
     "the foe's choice": (leak_choice, "pending"),
     "sleep turns": (leak_sleep, "sleep"),
@@ -284,24 +284,19 @@ def a_team(rng: random.Random, focus: tuple[str, ...] = ()) -> str:
             return team
 
 
-def first(packed: str, wanted) -> str:
-    """The team with the sets that are `wanted` in front."""
-    sets = packed.split("]")
-    return "]".join(sorted(sets, key=lambda s: not wanted(s.split("|"))))
-
-
-def trap_teams(rng: random.Random) -> tuple[str, str]:
-    """Teams with a trap that is hidden: a Shadow Tag in the foe's first place shows at once in the request of a
-    first place it holds, so a Ghost, which it cannot hold, stands there, and only the second is held."""
-    spec, ids = ninjask.load(FORMAT), ninjask.to_id
-
-    def ghost(s: list[str]) -> bool:
-        return "Ghost" in spec.species[ids(s[1] or s[0])]["types"]
-
-    mine = a_team(rng)
-    while not any(ghost(s.split("|")) for s in mine.split("]")):
-        mine = a_team(rng)
-    return first(mine, ghost), first(a_team(rng, ("shadowtag",)), lambda s: ids(s[3]) == "shadowtag")
+def imprison_teams(rng: random.Random) -> tuple[str, str, str]:
+    """A team, and a foe's whose first Pokémon knows Imprison and, unseen, a move of that team's second; then the same
+    foe without that move. The request of the first would show it at once. In this format no trap is hidden (only Mega
+    Gengar traps), but this is."""
+    sets = [[s.split("|") for s in a_team(rng).split("]")] for _ in range(2)]
+    known = {m for s in sets[0] for m in s[4].split(",")}
+    other = [m for m in sorted(ninjask.dex(FORMAT).generic_moves()) if m not in {ninjask.to_id(k) for k in known}]
+    seen, unseen = rng.sample(other, 2)
+    foes = []
+    for move in (rng.choice(sets[0][1][4].split(",")), unseen):
+        sets[1][0][4] = ",".join(["imprison", seen, move])
+        foes.append("]".join("|".join(s) for s in sets[1]))
+    return "]".join("|".join(s) for s in sets[0]), foes[0], foes[1]
 
 
 def rank(*key: object) -> int:
@@ -429,8 +424,8 @@ def channel_games(job: tuple[int, int, str | None]) -> Counter:
         key = f"channel {seed} {g}"
         teams = (a_team(rng, focus[g % 7]), a_team(rng, focus[(g + 1 + g // 7) % 7]))
         orders = (as_listed(rng.sample(range(1, 7), 4)), as_listed(rng.sample(range(1, 7), 4)))
-        if leak == "true choices":  # a hidden trap is rare in the other games
-            teams, orders = trap_teams(rng), ("1234", "1234")
+        if leak == "true choices":  # rare in the other games
+            teams, orders = imprison_teams(rng)[:2], ("1234", "1234")
         games.append(Game(teams, showdown_seed(key), key, orders))
     table = Table(dex, games)
     views = [[ChannelView(dex, s) for s in range(2)] for _ in games]
@@ -481,17 +476,18 @@ def twins(kind: str, key: str, dex: ninjask.Dex) -> tuple[Game, Game]:
         other = with_sets(theirs, lambda s: s.__setitem__(2, rng.choice(held)))
     elif kind == "ability":
         supported = set(dex.supported_abilities())
-        mine, theirs = trap_teams(rng)
-        # In half of the pairs only the holder's ability changes: the others' often show as they come in.
-        only = theirs.split("]")[0] if rng.random() < 0.5 else None
 
         def ability(s: list[str]) -> None:
-            if only and "|".join(s) != only:
-                return
             own = {ids(a) for a in spec.species[ids(s[1] or s[0])]["abilities"].values()}
             s[3] = rng.choice(sorted(own & supported - {ids(s[3])}) or ["noability"])
 
         other = with_sets(theirs, ability)
+    elif kind == "imprison":
+        mine, theirs, other = imprison_teams(rng)
+        # The foe's first Pokémon uses only what both twins know.
+        safe = frozenset(ids(m) for s in theirs.split("]") for m in s.split("|")[4].split(",")) & frozenset(
+            ids(m) for s in other.split("]") for m in s.split("|")[4].split(",")
+        )
     elif kind == "moves":
         generic = sorted(dex.generic_moves())
         safe = frozenset(ids(m) for s in theirs.split("]") for m in s.split("|")[4].split(",")[:2])
@@ -601,7 +597,7 @@ def sleep_changed(draws: list) -> list | None:
     return None
 
 
-CLASSES = ("item", "ability", "moves", "spread", "back", "illusion", "sleep", "pending", "slot")
+CLASSES = ("item", "ability", "moves", "imprison", "spread", "back", "illusion", "sleep", "pending", "slot")
 
 
 def twin_games(job: tuple[str, int, int, str | None]) -> Counter:

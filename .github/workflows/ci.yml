@@ -394,7 +394,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [channel, "twins item,ability,moves", "twins spread,back,illusion", "twins sleep,pending,slot"]
+        part: [channel, "twins item,ability,moves,imprison", "twins spread,back,illusion", "twins sleep,pending,slot"]
     env:
       NINJASK_FORMAT: gen9championsvgc2026regmd
     steps:
