@@ -8,7 +8,8 @@
  * Every Pokémon of the format with an ability that sets a weather or a terrain when it comes in (read from the handlers, no
  * list of names), Mega formes included, stands with every status opposite a plain Pokémon and opposite one with Leaf Guard,
  * and has the status itself. It comes in, or evolves, before the status or after it, for either player, and what it set
- * lasts or is over. A status is given with no weather and no terrain up, as a game gives it before or after them.
+ * lasts or is over. A status is given with no weather and no terrain up, as a game gives it before or after them. At the end
+ * the Pokémon that set the field still has its ability, or Gastro Acid has suppressed it, or Entrainment has replaced it.
  *
  * All sets are the typical one, so the numbers each player can work out are the true ones. One line a case: for each player
  * the team and what it is sent (log lines and requests), and for the first Pokémon of each side the 16 rolls of its moves
@@ -160,6 +161,13 @@ function play(c) {
 	}
 	if (!b.field.weather && !b.field.terrain && c.order !== 'not evolved') throw new Error(`${JSON.stringify(c)}: nothing was set`);
 	if (c.field === 'over') setField(b, {}, who);
+	if (c.ability !== 'kept') {
+		const field = fieldOf(b);
+		const done = c.ability === 'suppressed' ? who.addVolatile('gastroacid') :
+			who.setAbility('pressure', null, dex.moves.get('entrainment'));
+		if (!done) throw new Error(`${JSON.stringify(c)}: Showdown refuses the change of the ability`);
+		if (JSON.stringify(fieldOf(b)) !== JSON.stringify(field)) throw new Error(`${JSON.stringify(c)}: the field went with the ability`);
+	}
 	for (const side of b.sides) {
 		const [user, target] = [side.active[0], side.foe.active[0]];
 		for (const move of MOVES) b.add('move', user, move, target);
@@ -188,7 +196,9 @@ for (const setter of setters()) {
 					const self = victim === null;
 					// Only an evolution can come after the Pokémon's own status.
 					if (self && order === 'status first' && !setter.mega) continue;
-					console.log(JSON.stringify(play({ setter, status, side, victim: victim || setter.name, self, order, field })));
+					for (const ability of ['kept', 'suppressed', 'replaced']) {
+						console.log(JSON.stringify(play({ setter, status, side, victim: victim || setter.name, self, order, field, ability })));
+					}
 				}
 			}
 		}

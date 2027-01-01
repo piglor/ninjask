@@ -3,8 +3,9 @@
     python scripts/compare_damage_rows.py BASE HEAD
 
 BASE and HEAD name what `damage_rows_bench ... digest OUT` wrote for the same games (OUT.bin, OUT.txt). Every row that
-differs must be one the base had no number for, of a pair in which somebody has a status and an ability that sets a
-weather or a terrain when it comes in stands on one of its two places; anything else fails.
+differs must be one the base had no number for, of a pair in which somebody has a status and somebody is of a species that
+can have an ability that sets a weather or a terrain when it comes in (or evolves into one); anything else fails. The
+species counts and not the ability it has now: that may have been replaced since, or not have been shown.
 """
 
 from __future__ import annotations
@@ -12,8 +13,10 @@ from __future__ import annotations
 import collections
 import sys
 
+import ninjask
 import numpy as np
 
+FORMAT = "gen9championsvgc2026regmd"
 SETS_A_FIELD = {"drought", "drizzle", "sandstream", "snowwarning", "electricsurge", "grassysurge", "psychicsurge", "mistysurge"}
 OWN_ROWS = 32
 
@@ -28,7 +31,15 @@ def places(row: int) -> tuple[int, int, str]:
     return 2 + rest // 4, own, "foe"
 
 
+def setters() -> tuple[set[str], set[str]]:
+    """The species that can have an ability that sets a field, and those with a Mega Evolution that has one."""
+    species = ninjask.load(FORMAT).species.values()
+    able = [s for s in species if SETS_A_FIELD & {ninjask.to_id(a) for a in s["abilities"].values()}]
+    return {s["name"] for s in able}, {s["baseSpecies"] for s in able if s["isMega"]}
+
+
 def main() -> int:
+    able, evolve = setters()
     base_name, head_name = sys.argv[1:3]
     with open(base_name + ".txt", encoding="utf-8") as f, open(head_name + ".txt", encoding="utf-8") as g:
         field = f.readlines()
@@ -46,7 +57,7 @@ def main() -> int:
             pair = [mons[attacker].split(","), mons[target].split(",")]
             name = f"{kind}: {' '.join(pair[0])} on {' '.join(pair[1])}, {now}"
             ill = any(status for _, _, status in pair)
-            sets = any(ability in SETS_A_FIELD for _, ability, _ in pair) or kind == "own, evolving"
+            sets = any(mon in able for mon, _, _ in pair) or (kind == "own, evolving" and pair[0][0] in evolve)
             if a[k, row, 0] == 2 and b[k, row, 0] == 1 and ill and sets:
                 found[name] += 1
             else:

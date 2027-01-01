@@ -86,9 +86,13 @@ fn main() {
                 // The player's own two first, then the foe's.
                 for side in [me, 1 - me] {
                     for m in b.sides[side].mons.iter().take(2) {
-                        let (species, ability) =
-                            (b.dex.species(m.species), b.dex.ability(m.ability));
-                        write!(text, "{},{},{}|", species.name, ability.id, m.status.id()).unwrap();
+                        // Who the other player sees: a disguise is priced as what it shows.
+                        let seen = match &m.illusion {
+                            Some(shown) if side != me => shown,
+                            _ => &b.dex.species(m.species).name,
+                        };
+                        let ability = &b.dex.ability(m.ability).id;
+                        write!(text, "{seen},{ability},{}|", m.status.id()).unwrap();
                     }
                 }
                 let field = (b.field.weather, b.field.terrain);

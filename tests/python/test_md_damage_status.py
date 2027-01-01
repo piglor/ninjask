@@ -3,7 +3,7 @@
 A Pokémon that fell asleep stays asleep when Electric Terrain comes up, and Mega Raichu X brings the terrain when it evolves.
 The numbers are worked out on a battle of their own, in which the ability sets its field again: it must not keep the status
 from being declared, whoever attacks. refsim/status_damage.js plays every such ability of Regulation M-D with every status,
-on either side and in either order, and says what Showdown's own damage is.
+on either side and in either order, with the ability kept, suppressed or replaced afterwards, and says what Showdown's own damage is.
 """
 
 from __future__ import annotations
@@ -85,8 +85,8 @@ def test_a_status_has_its_numbers_whatever_an_ability_set(world):
                     # -1: something may save the target, so the rolls that take it out are not counted.
                     if got[:4] != want[:4] or got[4] not in (-1, want[4]):
                         what = "no number" if got[0] == 2 else "another number"
-                        wrong[name + what, kind, case["setter"], case["victim"], case["status"]] += 1
-                        shown.append(f"{case['setter']} {case['victim']} {case['status']} {case['order']} {case['field']} p{seat + 1} {kind}: {got}, Showdown {want}")
+                        wrong[name + what, kind, case["setter"], case["victim"], case["status"], case["ability"]] += 1
+                        shown.append(f"{case['setter']} {case['victim']} {case['status']} {case['order']} {case['field']} {case['ability']} p{seat + 1} {kind}: {got}, Showdown {want}")
     setters = {c["setter"] for c in cases}
     print(len(cases), "battles", dict(counts), sorted(setters))
     assert "Raichu-Mega-X" in setters and len(setters) > 10

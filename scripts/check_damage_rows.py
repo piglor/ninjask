@@ -38,12 +38,18 @@ def fixture() -> tuple[dict, list[dict]]:
     return head, seats
 
 
+# A Pokémon that fell asleep before its own Electric Terrain came. The reference evolves it first and then refuses the sleep,
+# so it has no number; the rows have Showdown's own (tests/python/test_md_damage_status.py). By seat, how many.
+ASLEEP_BEFORE_ITS_TERRAIN = {"asleep-in-terrain__battle.json.p1": 8, "asleep-in-terrain__battle.json.p2": 14}
+
+
 def reference() -> int:
     head, seats = fixture()
     dex = ninjask.dex(head["format"])
     maker = ninjask.DamageRows(dex, json.dumps(head["typical"]))
     counts: collections.Counter = collections.Counter()
     wrong: list[str] = []
+    before: collections.Counter = collections.Counter()
     for seat in seats:
         # The reference's assumptions leave an open team sheet out, so the tracker compared with it is not fed one.
         # The one that is fed it may answer otherwise: those rows are counted, and only a seat with a sheet has any.
@@ -81,10 +87,15 @@ def reference() -> int:
                 have = got[slot, listed.index(name), target - 1, mega].tolist()
                 counts["rows"] += 1
                 counts["numbers" if numbers else "no number"] += 1
-                if have != want:
+                if seat["id"] in ASLEEP_BEFORE_ITS_TERRAIN and want[0] == 2 and have[0] == 1:
+                    before[seat["id"]] += 1
+                elif have != want:
                     counts["different"] += 1
                     me = request["side"]["pokemon"][slot]
                     wrong.append(f"{seat['id']} line {at} {me['details']} {me['item']} {name} to {target} mega {mega}: {have}, reference {want}")
+    counts["asleep before its terrain"] = before.total()
+    if before != ASLEEP_BEFORE_ITS_TERRAIN:
+        wrong.append(f"asleep before its terrain: {dict(before)}, expected {ASLEEP_BEFORE_ITS_TERRAIN}")
     print(dict(counts))
     for w in wrong[:60]:
         print(w)
