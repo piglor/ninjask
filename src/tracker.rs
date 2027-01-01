@@ -83,6 +83,8 @@ pub struct MonView {
     /// When it last came in, or was shown for what it is (a count of
     /// switch and replace lines).
     pub entered: u32,
+    /// The turn it came in (0 for a lead), while it is on the field.
+    pub entered_turn: u32,
     /// The slot an Illusion-user guess fainted in, so a later `replace` that
     /// shows the guess was wrong can still swap the two identities.
     pub faint_slot: Option<usize>,
@@ -209,6 +211,7 @@ impl MonView {
         self.volatile_length.clear();
         self.acted_this_turn = false;
         self.entered_this_turn = false;
+        self.entered_turn = 0;
         self.trap_sources.clear();
         self.bound_band = false;
         self.types = None;
@@ -227,6 +230,7 @@ impl MonView {
         self.volatile_length.clone_from(&src.volatile_length);
         self.acted_this_turn = src.acted_this_turn;
         self.entered_this_turn = src.entered_this_turn;
+        self.entered_turn = src.entered_turn;
         self.trap_sources.clone_from(&src.trap_sources);
         self.bound_band = src.bound_band;
         self.types.clone_from(&src.types);
@@ -305,6 +309,17 @@ pub struct SlotView {
     pub future: Option<u32>,
 }
 
+/// What a player's move request says about one of its active Pokémon besides
+/// the moves: whether it can't switch, and what Showdown marks as possible
+/// without saying more. All false without a move request.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RequestView {
+    pub trapped: bool,
+    pub maybe_trapped: bool,
+    /// `maybeDisabled`: a foe's Imprison may forbid a move that is listed.
+    pub maybe_disabled: bool,
+}
+
 impl SideView {
     pub fn active(&self, slot: usize) -> Option<&MonView> {
         self.mons.iter().find(|m| m.slot == Some(slot))
@@ -358,6 +373,8 @@ pub struct Tracker {
     pub upkeep_done: bool,
     pub sides: [SideView; 2],
     pub field: FieldView,
+    /// The latest request, per own active slot.
+    pub request: [RequestView; 2],
     pub ended: bool,
     /// The winner's name, or "" for a tie.
     pub winner: Option<String>,
@@ -495,6 +512,7 @@ impl Tracker {
             upkeep_done: false,
             sides: [SideView::default(), SideView::default()],
             field: FieldView::default(),
+            request: Default::default(),
             ended: false,
             winner: None,
             open_sheets: false,
@@ -1010,6 +1028,14 @@ impl Tracker {
         if req["teamPreview"].as_bool() != Some(true) {
             self.fix_own_slots(&actives);
         }
+        self.request = std::array::from_fn(|slot| {
+            let says = |key: &str| req["active"][slot][key].as_bool() == Some(true);
+            RequestView {
+                trapped: says("trapped"),
+                maybe_trapped: says("maybeTrapped"),
+                maybe_disabled: says("maybeDisabled"),
+            }
+        });
     }
 
     /// Own-side information straight from the engine: the same view as
@@ -1147,6 +1173,7 @@ impl Tracker {
         if b.request != RequestState::TeamPreview {
             self.fix_own_slots(&actives);
         }
+        self.request = std::array::from_fn(|slot| b.request_view(me, slot));
     }
 
     // ------------------------------------------------------------ lookups
@@ -1339,6 +1366,7 @@ impl Tracker {
             self.switch_snapshots[s][slot] = Some((k, self.sides[s].mons[k].clone()));
         }
         self.switches += 1;
+        let turn = self.turn;
         let dex = self.dex.clone();
         let side = &mut self.sides[s];
         let m = &mut side.mons[k];
@@ -1361,6 +1389,7 @@ impl Tracker {
         // A Pokémon coming in during the turn has no move queued.
         m.acted_this_turn = true;
         m.entered_this_turn = true;
+        m.entered_turn = turn;
         if let Some((since, length, band)) = passed_since {
             m.volatile_since = since;
             m.volatile_length = length;
