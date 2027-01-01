@@ -151,13 +151,27 @@ struct Field {
     sides: [[bool; 4]; 2],
 }
 
-/// Who attacks whom, and where; the moves are a list beside it.
+/// Who attacks whom with what, and where (one's own side first, whoever attacks).
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Question {
     attacker: Fighter,
     defender: Fighter,
     field: Field,
-    moves: [Option<MoveId>; MOVES],
+    moves: Moves,
+    /// Whether the attacker is the foe.
+    foe_attacks: bool,
+}
+
+/// The moves that damage a foe, in their places.
+type Moves = [Option<MoveId>; MOVES];
+
+/// Whose move it is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Way {
+    Own,
+    /// One's own Pokémon's, which Mega Evolves this turn.
+    OwnEvolving,
+    Foe,
 }
 
 /// The keys are small numbers of this module's own, so the cheap hash of the dex does.
@@ -294,6 +308,10 @@ impl DamageRows {
         let field = field_of(t);
         let mine: [Place; 2] = std::array::from_fn(|slot| self.own_place(t, own, slot));
         let foes: [Place; 2] = std::array::from_fn(|slot| self.foe_place(t, slot, field));
+        let foes_attacks: [Moves; 2] = std::array::from_fn(|foe| {
+            let m = t.sides[1 - t.me].active(foe);
+            m.map_or([None; MOVES], |m| self.attacks(m))
+        });
         let evolved = t.sides[t.me].mons.iter().any(|m| m.mega);
         for (slot, place) in mine.iter().enumerate() {
             let Some(m) = t.sides[t.me].active(slot) else {
@@ -307,11 +325,15 @@ impl DamageRows {
                     _ => false,
                 };
             for (foe, target) in foes.iter().enumerate() {
+                if self.typical.foe_moves {
+                    self.both_ways(place, target, field, [moves, foes_attacks[foe]]);
+                }
                 for mega in [false, true] {
                     if mega && !evolves {
                         continue;
                     }
-                    let rows = self.rows(place, target, field, moves, mega);
+                    let way = if mega { Way::OwnEvolving } else { Way::Own };
+                    let rows = self.rows(place, target, field, moves, way);
                     for (k, row) in rows.iter().enumerate() {
                         let at = ((slot * MOVES + k) * 2 + foe) * 2 + mega as usize;
                         out[at * DAMAGE_VALUES..][..DAMAGE_VALUES].copy_from_slice(row);
@@ -323,17 +345,10 @@ impl DamageRows {
             return;
         }
         let out = &mut out[OWN_ROWS * DAMAGE_VALUES..];
-        let field = Field {
-            sides: [field.sides[1], field.sides[0]],
-            ..field
-        };
         for (foe, place) in foes.iter().enumerate() {
-            let Some(m) = t.sides[1 - t.me].active(foe) else {
-                continue;
-            };
-            let moves = self.attacks(m);
+            let moves = foes_attacks[foe];
             for (slot, target) in mine.iter().enumerate() {
-                let rows = self.rows(place, target, field, moves, false);
+                let rows = self.rows(place, target, field, moves, Way::Foe);
                 for (k, row) in rows.iter().enumerate() {
                     let at = (foe * MOVES + k) * 2 + slot;
                     out[at * DAMAGE_VALUES..][..DAMAGE_VALUES].copy_from_slice(row);
@@ -343,7 +358,7 @@ impl DamageRows {
     }
 
     /// The moves of `m` that damage a foe, in their places.
-    fn attacks(&self, m: &MonView) -> [Option<MoveId>; MOVES] {
+    fn attacks(&self, m: &MonView) -> Moves {
         use Target::*;
         std::array::from_fn(|k| {
             let id = m.moves.get(k)?.id;
@@ -356,14 +371,14 @@ impl DamageRows {
         })
     }
 
-    /// One attacker's rows against one target.
+    /// One attacker's rows against one target. `field` has one's own side first.
     fn rows(
         &mut self,
         attacker: &Place,
         defender: &Place,
         field: Field,
-        moves: [Option<MoveId>; MOVES],
-        evolves: bool,
+        moves: Moves,
+        way: Way,
     ) -> [Row; MOVES] {
         let (attacker, defender) = match (attacker, defender) {
             (Place::Empty, _) | (_, Place::Empty) => return [NO_ROW; MOVES],
@@ -373,51 +388,24 @@ impl DamageRows {
         if moves.iter().all(Option::is_none) {
             return [NO_ROW; MOVES];
         }
-        let mut attacker = *attacker;
-        if evolves {
-            attacker.mega = true;
-            // A gained ability gives way to the Mega forme's own; a
-            // suppressed one stays suppressed.
-            attacker.ability = attacker.ability.filter(|&a| a == self.no_ability);
-        }
-        let mut defender = *defender;
-        let (own_hp, hp) = (attacker.hp, defender.hp);
-        let follows = |of: fn(MoveKind) -> bool| {
-            moves
-                .iter()
-                .flatten()
-                .any(|&id| of(self.dex.move_kind[id as usize]))
-        };
-        // The rolls are worked out for a band of HP and kept: every HP in it has the same.
-        if !follows(follows_user) {
-            attacker.hp = banded(own_hp, attacker.max);
-        }
-        if !follows(follows_target) {
-            defender.hp = banded(hp, defender.max);
-        }
         self.counts.asked += 1;
-        let mut question = Question {
-            attacker,
-            defender,
-            field,
-            moves,
-        };
+        let mut question = self.question(attacker, defender, field, moves, way);
+        let (a, d) = (question.attacker, question.defender);
         let mut kept = self.kept(&question);
         let undisturbed = kept.standing.is_none_or(|s| {
-            s.attacker_hp == full_or(attacker.hp, attacker.max)
-                && s.defender_hp == full_or(defender.hp, defender.max)
+            s.attacker_hp == full_or(a.hp, a.max) && s.defender_hp == full_or(d.hp, d.max)
         });
-        if !undisturbed && (attacker.hp, defender.hp) != (own_hp, hp) {
+        if !undisturbed && (a.hp, d.hp) != (attacker.hp, defender.hp) {
             // Declaring the state changed the HP (a berry), by what depends on the HP itself.
-            question.attacker.hp = own_hp;
-            question.defender.hp = hp;
+            question.attacker.hp = attacker.hp;
+            question.defender.hp = defender.hp;
             kept = self.kept(&question);
         }
         let Some(standing) = kept.standing else {
             return moves.map(|id| if id.is_some() { NO_NUMBER } else { NO_ROW });
         };
         let hp = if undisturbed {
-            full_or(hp, standing.defender_max)
+            full_or(defender.hp, standing.defender_max)
         } else {
             standing.defender_hp
         };
@@ -428,34 +416,117 @@ impl DamageRows {
         })
     }
 
+    /// What to work out for these moves. The rolls are kept for a band of HP: every HP in it has the same.
+    fn question(
+        &self,
+        attacker: &Fighter,
+        defender: &Fighter,
+        field: Field,
+        moves: Moves,
+        way: Way,
+    ) -> Question {
+        let (mut attacker, mut defender) = (*attacker, *defender);
+        if way == Way::OwnEvolving {
+            attacker.mega = true;
+            // A gained ability gives way to the Mega forme's own; a
+            // suppressed one stays suppressed.
+            attacker.ability = attacker.ability.filter(|&a| a == self.no_ability);
+        }
+        let follows = |of: fn(MoveKind) -> bool| {
+            let mut kinds = moves.iter().flatten();
+            kinds.any(|&id| of(self.dex.move_kind[id as usize]))
+        };
+        if !follows(follows_user) {
+            attacker.hp = banded(attacker.hp, attacker.max);
+        }
+        if !follows(follows_target) {
+            defender.hp = banded(defender.hp, defender.max);
+        }
+        Question {
+            attacker,
+            defender,
+            field,
+            moves,
+            foe_attacks: way == Way::Foe,
+        }
+    }
+
+    /// Work out both ways between one's own Pokémon and a foe at once when neither is known: the state is the same, and
+    /// declaring it is most of the work. [`DamageRows::rows`] then finds the answers.
+    fn both_ways(&mut self, own: &Place, foe: &Place, field: Field, moves: [Moves; 2]) {
+        let (Place::Fighter(own), Place::Fighter(foe)) = (own, foe) else {
+            return;
+        };
+        if moves.iter().any(|moves| moves.iter().all(Option::is_none)) {
+            return;
+        }
+        let out = self.question(own, foe, field, moves[0], Way::Own);
+        let back = self.question(foe, own, field, moves[1], Way::Foe);
+        // Moves that follow the HP need its exact number, which the other way may not.
+        if (out.attacker, out.defender) != (back.defender, back.attacker)
+            || self.answers.contains_key(&out)
+            || self.answers.contains_key(&back)
+        {
+            return;
+        }
+        let [there, here] = self.work_out(&out.attacker, &out.defender, field, moves);
+        self.answers.insert(out, there);
+        self.answers.insert(back, here);
+    }
+
     /// What is known of `question`, worked out if it is new.
     fn kept(&mut self, question: &Question) -> Kept {
         if let Some(kept) = self.answers.get(question) {
             return *kept;
         }
-        self.counts.worked_out += 1;
-        self.counts.moves += question.moves.iter().flatten().count() as u64;
-        let kept = self.work_out(question);
+        let q = question;
+        let kept = if q.foe_attacks {
+            self.work_out(&q.defender, &q.attacker, q.field, [[None; MOVES], q.moves])[1]
+        } else {
+            self.work_out(&q.attacker, &q.defender, q.field, [q.moves, [None; MOVES]])[0]
+        };
         self.answers.insert(*question, kept);
         kept
     }
 
-    fn work_out(&mut self, q: &Question) -> Kept {
-        let ids: SmallVec<[MoveId; MOVES]> = q.moves.iter().flatten().copied().collect();
-        let mut answers = [None; MOVES];
-        let (a, d) = (self.combatant(&q.attacker), self.combatant(&q.defender));
+    /// The rolls of one's own Pokémon's moves on a foe, and of the foe's on it.
+    fn work_out(
+        &mut self,
+        own: &Fighter,
+        foe: &Fighter,
+        field: Field,
+        moves: [Moves; 2],
+    ) -> [Kept; 2] {
+        let ids = moves.map(|moves| -> SmallVec<[MoveId; MOVES]> {
+            moves.iter().flatten().copied().collect()
+        });
+        self.counts.worked_out += 1;
+        self.counts.moves += ids.iter().map(|ids| ids.len() as u64).sum::<u64>();
+        let mut answers = [[None; MOVES]; 2];
+        let (own, foe) = (self.combatant(own), self.combatant(foe));
         // A state the engine does not take has no number for any move.
         let standing = self
             .prober
-            .rolls_of_moves(&a, &d, &field_state(&q.field), &ids, &mut answers[..])
+            .rolls_of_moves(
+                &own,
+                &foe,
+                &field_state(&field),
+                [&ids[0], &ids[1]],
+                &mut answers,
+            )
             .ok();
         self.counts.started = self.prober.counts.started;
-        let mut answers = answers.into_iter();
-        let rolls = q.moves.map(|id| {
-            let rolls: [u32; 16] = id.and_then(|_| answers.next())??;
-            Some(rolls.map(|roll| roll.min(u16::MAX as u32) as u16))
-        });
-        Kept { standing, rolls }
+        std::array::from_fn(|way| {
+            let mut answers = answers[way].into_iter();
+            let rolls = moves[way].map(|id| {
+                let rolls: [u32; 16] = id.and_then(|_| answers.next())??;
+                Some(rolls.map(|roll| roll.min(u16::MAX as u32) as u16))
+            });
+            Kept {
+                standing: standing.map(|standing| standing[way]),
+                rolls,
+            }
+        })
     }
 
     fn combatant(&self, f: &Fighter) -> Combatant {
