@@ -446,6 +446,10 @@ impl DamageRows {
         if m.volatiles.iter().any(|v| v == "gastroacid") {
             return Some(self.no_ability);
         }
+        if m.ability.is_none() && (m.ability_swapped || m.base_ability.is_some()) {
+            // It gave its own away for one that was not shown.
+            return Some(self.no_ability);
+        }
         m.ability.filter(|&a| Some(a) != given)
     }
 

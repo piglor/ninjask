@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`Batch.observe()` can give damage numbers** (Areneon #2054). `Batch(..., damage=TYPICAL_JSON)` fills the new `damage` buffer (`DAMAGE_LEN` int32 values, `src/damage_rows.rs`): what each move of one's own Pokémon on the field does to each foe there, with and without Mega Evolution, and, with `foe_moves`, what the foes' moves seen so far do to one's own. `DamageRows(dex, typical_json).encode(tracker, packed_team)` gives the same from a tracker. The numbers are the declared layer's, from what the player's tracker knows; where a foe has shown nothing, one typical set is assumed. Without the argument nothing is worked out. `scripts/check_damage_rows.py` compares them with rows made with the pinned Showdown.
+
+- **The batch is faster on every thread count** (Areneon #2054): on a 4-vCPU runner 1.5 times the decisions a second on one and two threads and 1.6 times on four, with the same battles and the same observation bytes. The log and the tracker allocate less, the listed choices are kept instead of written as text and read again, and the parts of an observation are joined in parallel. `.github/workflows/engine-speed.yml` compares two commits: a digest of every observation first, then the speed.
+
+- **A tracker knows the ability that Trace copied on the Pokémon it came from too** (Areneon #2054, found by a difference in the damage numbers). `|-ability|X|Thick Fat|Trace|[from] ability: Trace|[of] Y` shows that Y has Thick Fat; only X's side was read. The `ids` of an observation hold it now. Test: `tests/tracker_traced_ability.rs`.
+
 - **Greninja-Bond and Rockruff-Dusk have one row in a tracker fed from the engine** (Areneon #2054). Showdown shows them as Greninja and Rockruff, in the preview lines and in the request. `Tracker::feed_engine` looked for their own names, so after team preview the player's own side held a fifth, nameless Pokémon, and `Batch.observe` showed it. `feed_request` was right.
 
 - **`Batch.observe()` gives the rest of what a player knows** (Areneon #2054). The new `facts` buffer (`encode::facts`, `Tracker.encode_facts()`, `FACTS_LEN`) holds own stats and PP, effects on the Pokémon in each place, hazards, ages of weather, terrain and side conditions, the turn, the last move and what the request says of a trap. Everything comes from the tracker. `scripts/check_observation.py` proves that the observation is a function of the player's own channel and that leaks planted in it are found.

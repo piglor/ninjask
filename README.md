@@ -535,7 +535,7 @@ built from `src/python.rs` as `ninjask._core` and re-exported by the package)
   `.encode_facts()` what else the view knows as `ninjask.FACTS_LEN` int16
   values (own stats and PP, effects, hazards, how long things have lasted),
   as bytes for `numpy.frombuffer`; layouts in `src/encode.rs`.
-- `Batch(dex, n, names=None, channels=False, record_draws=False)`: `n`
+- `Batch(dex, n, names=None, channels=False, record_draws=False, damage=None)`: `n`
   battles with both players' trackers (made when `observe` is first called),
   stepped in parallel with the GIL released. `.reset(i, team1, team2, seed)`,
   `.reset_many(...)`, `.observe()` (every pending decision: who, the
@@ -543,6 +543,11 @@ built from `src/python.rs` as `ninjask._core` and re-exported by the package)
   `.step(choices)` (one index per decision; all checked before any is
   applied; per decision bit 0 refused for something hidden, bit 1 the battle
   ended, bit 2 refused as invalid), `.dones()`, `.winner(i)`, `.turn(i)`, `.battle(i)` (a copy).
+  With `damage`, JSON text of what a foe is taken to have where it has shown
+  nothing, `observe` also gives `damage`: `ninjask.DAMAGE_LEN` int32 values a
+  decision, in millionths of the target's HP; layout and fields in
+  `src/damage_rows.rs`. `DamageRows(dex, damage).encode(tracker, own_team)`
+  gives the same from a `Tracker`.
 - `Battle.damage(attacker, move, target)` (slots like "p1a"; JSON),
   `.order(a, plan_a, b, plan_b)` (a plan is a move id, "switch" or
   "priority:N"; returns `(first, tie)`) and `.speeds()`.

@@ -2327,6 +2327,10 @@ impl Tracker {
                     m.ability = dex.ability_id(name);
                     m.base_ability = dex.ability_id(old);
                 }
+                // The one it was copied from has it.
+                if let Some(of) = l.tag("of") {
+                    self.reveal_ability(of, name);
+                }
             }
             // Entrainment, Role Play, Worry Seed: "-ability|X|NEW|OLD|[from]
             // move: M|[of] Y". X has NEW until it leaves the field; Y, when
