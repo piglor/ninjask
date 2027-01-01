@@ -53,7 +53,11 @@ jobs:
       - name: Export the Reg M-C and Reg M-D formats
         run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc'); ninjask.load('gen9championsvgc2026regmd')"
 
+      - name: A status beside an ability that sets a field, against Showdown's own damage
+        run: .venv/bin/python -m pytest -q -s tests/python/test_md_damage_status.py
+
       - name: The rows Areneon makes with the pinned Showdown
+        if: ${{ !cancelled() }}
         run: .venv/bin/python scripts/check_damage_rows.py reference
 
       - name: A batch's numbers are each player's own, and show no hidden set
