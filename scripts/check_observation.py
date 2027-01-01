@@ -338,10 +338,12 @@ def imprison_teams(rng: random.Random) -> tuple[str, str, str]:
     request hides Mega Gengar's from the last Pokémon too, but everyone knows its ability."""
     sets = [[s.split("|") for s in a_team(rng).split("]")] for _ in range(2)]
     known = {m for s in sets[0] for m in s[4].split(",")}
-    other = [m for m in sorted(ninjask.dex(FORMAT).generic_moves()) if m not in {ninjask.to_id(k) for k in known}]
+    known = {ninjask.to_id(m) for m in known} | {"imprison"}
+    other = sorted(set(ninjask.dex(FORMAT).generic_moves()) - known)
     seen, unseen = rng.sample(other, 2)
     foes = []
-    for move in (rng.choice(sets[0][1][4].split(",")), unseen):
+    shared = [m for m in sets[0][1][4].split(",") if ninjask.to_id(m) != "imprison"]
+    for move in (rng.choice(shared), unseen):
         sets[1][0][4] = ",".join(["imprison", seen, move])
         foes.append("]".join("|".join(s) for s in sets[1]))
     return "]".join("|".join(s) for s in sets[0]), foes[0], foes[1]
