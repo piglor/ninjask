@@ -10,6 +10,7 @@ OBS_LEN: int
 IDS_LEN: int
 """Values in `Tracker.encode_ids()` (layout: `ninjask::encode::ids`)."""
 FACTS_LEN: int
+OBSERVATION_FORMAT: int
 """Values in `Tracker.encode_facts()` (layout: `ninjask::encode::facts`)."""
 DAMAGE_LEN: int
 """Values in `DamageRows.encode()` (layout: `ninjask::damage_rows`)."""

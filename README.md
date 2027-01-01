@@ -535,6 +535,8 @@ built from `src/python.rs` as `ninjask._core` and re-exported by the package)
   `.encode_facts()` what else the view knows as `ninjask.FACTS_LEN` int16
   values (own stats and PP, effects, hazards, how long things have lasted),
   as bytes for `numpy.frombuffer`; layouts in `src/encode.rs`.
+  `ninjask.OBSERVATION_FORMAT` is raised when the same battle gives other
+  numbers: store it with a network and refuse another.
 - `Batch(dex, n, names=None, channels=False, record_draws=False, damage=None)`: `n`
   battles with both players' trackers (made when `observe` is first called),
   stepped in parallel with the GIL released. `.reset(i, team1, team2, seed)`,

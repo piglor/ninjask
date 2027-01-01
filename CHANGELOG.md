@@ -6,7 +6,7 @@
 
 - **The batch is faster on every thread count** (Areneon #2054): on a 4-vCPU runner 1.5 times the decisions a second on one and two threads and 1.6 times on four, with the same battles and the same observation bytes. The log and the tracker allocate less, the listed choices are kept instead of written as text and read again, and the parts of an observation are joined in parallel. `.github/workflows/engine-speed.yml` compares two commits: a digest of every observation first, then the speed.
 
-- **A tracker knows the ability that Trace copied on the Pokémon it came from too** (Areneon #2054, found by a difference in the damage numbers). `|-ability|X|Thick Fat|Trace|[from] ability: Trace|[of] Y` shows that Y has Thick Fat; only X's side was read. The `ids` of an observation hold it now. Test: `tests/tracker_traced_ability.rs`.
+- **A tracker knows the ability that Trace copied on the Pokémon it came from too** (Areneon #2054, found by a difference in the damage numbers). `|-ability|X|Thick Fat|Trace|[from] ability: Trace|[of] Y` shows that Y has Thick Fat; only X's side was read. The `ids` of an observation hold it now, so `OBSERVATION_FORMAT`, new, is 2: a network must not be given observations of another format than it was trained on. Test: `tests/tracker_traced_ability.rs`.
 
 - **Greninja-Bond and Rockruff-Dusk have one row in a tracker fed from the engine** (Areneon #2054). Showdown shows them as Greninja and Rockruff, in the preview lines and in the request. `Tracker::feed_engine` looked for their own names, so after team preview the player's own side held a fifth, nameless Pokémon, and `Batch.observe` showed it. `feed_request` was right.
 

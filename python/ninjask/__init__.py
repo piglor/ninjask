@@ -25,6 +25,7 @@ if TYPE_CHECKING:
         DAMAGE_LEN,
         DEFAULT_MAX_PATHS,
         FACTS_LEN,
+        OBSERVATION_FORMAT,
         IDS_LEN,
         OBS_LEN,
         PLACES_LEN,
@@ -56,6 +57,8 @@ else:
     IDS_LEN = _compiled.IDS_LEN
     PLACES_LEN = _compiled.PLACES_LEN
     FACTS_LEN = _compiled.FACTS_LEN
+    # What the numbers of an observation mean; a module from before this had a number is format 1.
+    OBSERVATION_FORMAT = getattr(_compiled, "OBSERVATION_FORMAT", 1)
     ACTION_FIELDS = _compiled.ACTION_FIELDS
     ACTION_WIDTH = _compiled.ACTION_WIDTH
     DEFAULT_MAX_PATHS = _compiled.DEFAULT_MAX_PATHS
@@ -81,6 +84,7 @@ __all__ = [
     "Dex",
     "EngineGameResult",
     "FACTS_LEN",
+    "OBSERVATION_FORMAT",
     "FIXTURE_POOL",
     "IDS_LEN",
     "MAX_RETRIES",

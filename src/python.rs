@@ -1376,6 +1376,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("IDS_LEN", crate::encode::IDS_LEN)?;
     m.add("PLACES_LEN", crate::encode::PLACES_LEN)?;
     m.add("FACTS_LEN", crate::encode::FACTS_LEN)?;
+    m.add("OBSERVATION_FORMAT", crate::encode::OBSERVATION_FORMAT)?;
     m.add("DAMAGE_LEN", crate::damage_rows::DAMAGE_LEN)?;
     m.add("ACTION_FIELDS", crate::encode::ACTION_FIELDS)?;
     #[cfg(feature = "approx")]

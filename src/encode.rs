@@ -21,6 +21,10 @@ use crate::dex::types::Status;
 use crate::state::{SideCond, SlotChoice, RECHARGE};
 use crate::tracker::{ItemView, MonView, Tracker};
 
+/// Raised whenever the same lines and request give other numbers in any buffer of an observation, or the
+/// numbers stand elsewhere: a network trained on one format must not read another. 1 is the observation
+/// without [`places`] and [`facts`]; 2 has them, and the ability Trace shows on the Pokémon it copied.
+pub const OBSERVATION_FORMAT: u32 = 2;
 /// Floats per Pokémon in [`observation`]: HP fraction, fainted, seen,
 /// active, status one-hot (none, burn, paralysis, poison, toxic, sleep,
 /// freeze), the seven boost stages over 6, Mega Evolved.
