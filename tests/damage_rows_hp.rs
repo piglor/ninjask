@@ -30,7 +30,7 @@ struct Asker {
 impl Asker {
     fn register(&mut self, id: u32, species: &str, ability: &str, item: &str) {
         let set: SetSpec = serde_json::from_value(json!({
-            "species": species, "item": item, "ability": ability, "moves": ["tackle"],
+            "species": species, "item": item, "ability": ability, "moves": ["protect"],
             "nature": "hardy", "points": [0, 0, 0, 0, 0, 0], "level": 50,
         }))
         .unwrap();
