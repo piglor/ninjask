@@ -9,6 +9,8 @@ OBS_LEN: int
 """Floats in `Tracker.encode()` (layout: `ninjask::encode::observation`)."""
 IDS_LEN: int
 """Values in `Tracker.encode_ids()` (layout: `ninjask::encode::ids`)."""
+DAMAGE_LEN: int
+"""Values in `DamageRows.encode()` (layout: `ninjask::damage_rows`)."""
 PLACES_LEN: int
 """Values in `Tracker.encode_places()` (layout: `ninjask::encode::places`)."""
 ACTION_FIELDS: int
@@ -266,10 +268,27 @@ class Observation(TypedDict):
     places: bytes
     """int8 (n, PLACES_LEN): each player's `Tracker.encode_places()`; (n, 2, 6, 2) is own side then
     foe, Pokémon row, (place, team position)."""
+    damage: bytes
+    """int32 (n, DAMAGE_LEN): each player's `DamageRows.encode()`; empty unless the batch was built
+    with `damage`."""
     actions: bytes
     """int8 (rows, ACTION_WIDTH): every decision's legal choices in turn."""
     offsets: bytes
     """uint32 (n + 1,): decision k's choices are rows offsets[k]:offsets[k + 1]."""
+
+@final
+class DamageRows:
+    """What each move of one's own Pokémon on the field does to each foe there, from what the player
+    knows (layout: `ninjask::damage_rows`)."""
+
+    def __new__(cls, dex: Dex, typical: str) -> DamageRows:
+        """`typical` (JSON): what a foe is taken to have where it has shown nothing: `nature`,
+        `stat_points` (six), `ability` ("first" or "last" by id), `item` (a name or null),
+        `hp_rounding` ("floor", "nearest", "ceil"), and optionally `ko_blockers` (`items` and
+        `abilities`) and `foe_moves` (also the foes' moves seen so far)."""
+    def encode(self, tracker: Tracker, team: str) -> bytes:
+        """The numbers of `tracker`'s view as `DAMAGE_LEN` int32 values, for the player whose packed
+        team is `team`. All 0 unless the latest request fed asks for moves."""
 
 @final
 class Batch:
@@ -283,10 +302,12 @@ class Batch:
         names: tuple[str, str] | None = None,
         channels: bool = False,
         record_draws: bool = False,
+        damage: str | None = None,
     ) -> Batch:
         """`names`: the players' names (default `Player 1`, `Player 2`). `channels=True` keeps each
         battle's channels (`channel`; needs a format export with the banner). `record_draws=True`
-        logs each battle's random draws (`take_draws`)."""
+        logs each battle's random draws (`take_draws`). `damage` makes `observe` report damage
+        numbers: a foe's typical set, as JSON (see `DamageRows`)."""
     def __len__(self) -> int: ...
     @property
     def turn_limit(self) -> int:

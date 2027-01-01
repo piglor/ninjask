@@ -33,6 +33,7 @@ fn main() {
         names: ["p1".into(), "p2".into()],
         channels: true,
         record_draws: false,
+        damage: None,
     };
     let mut batch = Batch::with_options(dex, n, options).unwrap();
     let mut started = 0usize;

@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from ninjask._core import (
         ACTION_FIELDS,
         ACTION_WIDTH,
+        DAMAGE_LEN,
         DEFAULT_MAX_PATHS,
         IDS_LEN,
         OBS_LEN,
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
         Batch,
         Battle,
         BattleStateKey,
+        DamageRows,
         Dex,
         EnumerationMode,
         Outcome,
@@ -41,8 +43,10 @@ else:
     Battle = _compiled.Battle
     Tracker = _compiled.Tracker
     Batch = _compiled.Batch
-    # An extension that predates the declared-state layer has no Prober.
+    # An extension that predates the declared-state layer has no Prober, one from before the damage numbers no DamageRows.
     Prober = getattr(_compiled, "Prober", None)
+    DamageRows = getattr(_compiled, "DamageRows", None)
+    DAMAGE_LEN = getattr(_compiled, "DAMAGE_LEN", 0)
     # Layouts of Tracker.encode(), encode_ids(), Battle.legal_actions() and
     # Batch.observe() (ninjask::encode).
     # The Pokémon Showdown commit the engine is a port of (refsim/SHOWDOWN_COMMIT).
@@ -68,7 +72,9 @@ __all__ = [
     "Batch",
     "Battle",
     "BattleStateKey",
+    "DAMAGE_LEN",
     "DEFAULT_MAX_PATHS",
+    "DamageRows",
     "EnumerationMode",
     "Dex",
     "EngineGameResult",

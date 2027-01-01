@@ -52,7 +52,7 @@ use std::sync::Arc;
 
 use crate::battle::Battle;
 use crate::dex::team::MonSet;
-use crate::dex::types::ItemId;
+use crate::dex::types::{AbilityId, ItemId};
 use crate::dex::Dex;
 
 /// A registered set: the engine's `MonSet`, the partner of a damage query's scenario (the same
@@ -93,6 +93,8 @@ pub struct Prober {
     pub(crate) blockers: KoBlockers,
     pub(crate) starts: HashMap<Vec<u32>, Battle>,
     pub counts: Counts,
+    /// How many started scenarios are kept ([`START_LIMIT`] unless set).
+    pub(crate) start_limit: usize,
     /// The queue note of the last `move_outcome` query (see [`Prober::answer_observed`]).
     watch: move_outcome::QueueWatch,
     queue_read: Option<bool>,
@@ -106,6 +108,7 @@ impl Prober {
             blockers: KoBlockers::default(),
             starts: HashMap::new(),
             counts: Counts::default(),
+            start_limit: START_LIMIT,
             watch: move_outcome::QueueWatch::default(),
             queue_read: None,
         }
@@ -116,7 +119,7 @@ impl Prober {
     }
 
     pub(crate) fn clear_starts_if_full(&mut self) {
-        if self.starts.len() >= START_LIMIT {
+        if self.starts.len() >= self.start_limit {
             self.starts.clear();
         }
     }
@@ -147,7 +150,6 @@ impl Prober {
             moves.push(dex.move_id(m).ok_or_else(|| format!("unknown move {m}"))?);
         }
         let level = dex.format.level.or(spec.level).unwrap_or(100);
-        let sp = dex.species(species);
         // Showdown's Pokemon constructor: a nickname equal to the species name is none.
         let mon = MonSet {
             nickname: String::new(),
@@ -161,21 +163,42 @@ impl Prober {
             level,
             shiny: false,
         };
-        // The partner of a damage query (`partnerOf`): the species and nothing else of its own.
-        let partner = MonSet {
-            nickname: sp.name.clone(),
-            item: None,
-            ability: no_ability,
-            ..mon.clone()
-        };
         let slot = id as usize;
         if self.sets.len() <= slot {
             self.sets.resize_with(slot + 1, || None);
         }
-        self.sets[slot] = Some(Registered { mon, partner, item });
+        self.sets[slot] = Some(self.with_partner(mon, no_ability));
         // A started scenario that held the replaced set is stale.
         self.starts.clear();
         Ok(())
+    }
+
+    /// `mon` with the partner of a damage query (`partnerOf`): the species and nothing else of its own.
+    fn with_partner(&self, mon: MonSet, no_ability: AbilityId) -> Registered {
+        Registered {
+            partner: MonSet {
+                nickname: self.dex.species(mon.species).name.clone(),
+                item: None,
+                ability: no_ability,
+                ..mon.clone()
+            },
+            item: mon.item,
+            mon,
+        }
+    }
+
+    /// Enter a set the caller has in the engine's own form, after the last one; its number.
+    pub(crate) fn add_set(&mut self, mon: MonSet) -> u32 {
+        let no_ability = self.dex.ability_id("noability");
+        let set = no_ability.map(|none| self.with_partner(mon, none));
+        self.sets.push(set);
+        self.sets.len() as u32 - 1
+    }
+
+    /// Forget every set, and the scenarios started with them.
+    pub(crate) fn forget_sets(&mut self) {
+        self.sets.clear();
+        self.starts.clear();
     }
 
     /// Answer one query. Never panics on a refusal: an abstention is an outcome.

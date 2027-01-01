@@ -140,6 +140,9 @@ pub struct MonView {
     pub entered_this_turn: bool,
     /// Its Illusion was broken (`replace`) since it came in.
     pub illusion_broken: bool,
+    /// The forme the last `-formechange` line showed, while it is on the
+    /// field: one's own request goes on naming the forme it came from.
+    pub forme: Option<SpeciesId>,
     /// The nature an open team sheet showed.
     pub nature: Option<String>,
 }
@@ -224,6 +227,7 @@ impl MonView {
         self.stats_lowered_this_turn = false;
         self.cud_chew = false;
         self.illusion_broken = false;
+        self.forme = None;
     }
     /// `src`'s field state, for the Pokémon that turned out to be the one
     /// on the field (an Illusion seen through).
@@ -243,6 +247,7 @@ impl MonView {
         self.stats_lowered_this_turn = src.stats_lowered_this_turn;
         self.bond_triggered = src.bond_triggered;
         self.cud_chew = src.cud_chew;
+        self.forme = src.forme;
     }
     /// Effects that end when the Pokémon leaves the field; a copied ability
     /// (Trace) reverts to the base one.
@@ -377,6 +382,8 @@ pub struct Tracker {
     pub field: FieldView,
     /// The latest request, per own active slot.
     pub request: [RequestView; 2],
+    /// The latest request asks for moves.
+    pub chooses_moves: bool,
     pub ended: bool,
     /// The winner's name, or "" for a tie.
     pub winner: Option<String>,
@@ -532,6 +539,7 @@ impl Tracker {
             sides: [SideView::default(), SideView::default()],
             field: FieldView::default(),
             request: Default::default(),
+            chooses_moves: false,
             ended: false,
             winner: None,
             open_sheets: false,
@@ -668,6 +676,7 @@ impl Tracker {
                 let id = self.dex.species_id(l.arg(1));
                 if let Some(m) = self.mon_mut(l.arg(0)) {
                     m.species = id.or(m.species);
+                    m.forme = id;
                     m.types = None;
                 }
                 self.attribute(&l, l.arg(0));
@@ -1051,6 +1060,7 @@ impl Tracker {
         if req["teamPreview"].as_bool() != Some(true) {
             self.fix_own_slots(&actives);
         }
+        self.chooses_moves = req["active"].is_array();
         self.request = std::array::from_fn(|slot| {
             let says = |key: &str| req["active"][slot][key].as_bool() == Some(true);
             RequestView {
@@ -1198,6 +1208,7 @@ impl Tracker {
         if b.request != RequestState::TeamPreview {
             self.fix_own_slots(&actives);
         }
+        self.chooses_moves = has_active;
         self.request = std::array::from_fn(|slot| b.request_view(me, slot));
     }
 
@@ -1451,6 +1462,7 @@ impl Tracker {
         });
         if let Some(m) = self.mon_mut(l.arg(0)) {
             m.species = id.or(m.species);
+            m.forme = None;
             // setSpecies drops the added type and any type change.
             m.added_type = None;
             m.types = None;

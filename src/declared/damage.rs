@@ -79,10 +79,45 @@ impl Prober {
         state: &FieldState,
         hit_steps: bool,
     ) -> Result<Outcome, Abstain> {
-        let (mut b, move_id) = match self.declared(a, d, mv, state)? {
-            Declared::Ready(b, move_id) => (b, move_id),
-            Declared::Answered(outcome) => return Ok(outcome),
-        };
+        Ok(match self.declared(a, d, mv, state)? {
+            Declared::Ready(b, move_id) => self.read(*b, move_id, hit_steps),
+            Declared::Answered(outcome) => outcome,
+        })
+    }
+
+    /// The damage of each of `moves` in one declared state, with the steps of the hit loop: the answers of as many `damage` queries with
+    /// `hit_steps`, the state declared once. An error is the state's, and so every move's.
+    pub(crate) fn damage_of_moves(
+        &mut self,
+        a: &Combatant,
+        d: &Combatant,
+        state: &FieldState,
+        moves: &[MoveId],
+        out: &mut [Option<Outcome>],
+    ) -> Result<(), Abstain> {
+        let b = self.declared_state(a, d, state)?;
+        for (&id, out) in moves.iter().zip(out) {
+            *out = Some(match self.declared_move(b.clone(), id) {
+                Ok(Declared::Ready(b, id)) => self.read(*b, id, true),
+                Ok(Declared::Answered(outcome)) => outcome,
+                Err(abstain) => abstain.into(),
+            });
+        }
+        Ok(())
+    }
+
+    /// Whether the engine puts the state of `a` and `d` in force, without a move.
+    pub(crate) fn takes_state(
+        &mut self,
+        a: &Combatant,
+        d: &Combatant,
+        state: &FieldState,
+    ) -> Result<(), Abstain> {
+        self.declared_state(a, d, state).map(drop)
+    }
+
+    /// The answer of the move step of `b`, which is ready for the attacker's `move_id`.
+    fn read(&self, mut b: Battle, move_id: MoveId, hit_steps: bool) -> Outcome {
         // The defender as the declaration left it, before the move.
         let (hp, max) = {
             let m = b.mon(DEFENDER);
@@ -100,10 +135,10 @@ impl Prober {
         let step = run_step(&mut b, move_id, ProbeMode::Read(DEFENDER), hit_steps);
         // The move never reached the defender's steps, or it hits more than once: its damage is not this query's answer.
         if !step.at_steps || step.hit.as_ref().is_some_and(|hit| hit.multi) {
-            return Ok(unsupported(Reason::QueryKind));
+            return unsupported(Reason::QueryKind);
         }
         if step.drew {
-            return Ok(unsupported(Reason::RandomEffect));
+            return unsupported(Reason::RandomEffect);
         }
         // A step before the hit (an immunity, the terrain) removed the defender: the move deals nothing.
         let (no_crit, crit, crit_chance) = step
@@ -121,7 +156,7 @@ impl Prober {
                 thko_no_crit: count_pair_kos(&no_crit, hp),
             }
         };
-        Ok(Outcome::Computed {
+        Outcome::Computed {
             answer: Answer::Damage {
                 no_crit,
                 crit,
@@ -130,7 +165,7 @@ impl Prober {
                 hp_max: max,
                 ko,
             },
-        })
+        }
     }
 
     /// The scenario battle in the declared state, or the answer of a move outside the contract's scope.
@@ -141,18 +176,31 @@ impl Prober {
         mv: &str,
         state: &FieldState,
     ) -> Result<Declared, Abstain> {
-        let (ra, rd) = (self.registered(a.set)?, self.registered(d.set)?);
-        let (item_a, item_d) = (ra.item, rd.item);
-        let teams: Teams = [
-            vec![ra.mon.clone(), ra.partner.clone()],
-            vec![rd.mon.clone(), rd.partner.clone()],
-        ];
+        self.registered(a.set)?;
+        self.registered(d.set)?;
         // The move: an engine move under exactly that id (the reference refuses any other id).
         let move_id = self
             .dex
             .move_id(mv)
             .filter(|&id| self.dex.mv(id).id == mv)
             .ok_or_else(|| Abstain::new(format!("move:{mv}"), "the move is not an engine move"))?;
+        let b = self.declared_state(a, d, state)?;
+        self.declared_move(b, move_id)
+    }
+
+    /// The scenario battle in the declared state, before any move.
+    fn declared_state(
+        &mut self,
+        a: &Combatant,
+        d: &Combatant,
+        state: &FieldState,
+    ) -> Result<Battle, Abstain> {
+        let (ra, rd) = (self.registered(a.set)?, self.registered(d.set)?);
+        let (item_a, item_d) = (ra.item, rd.item);
+        let teams: Teams = [
+            vec![ra.mon.clone(), ra.partner.clone()],
+            vec![rd.mon.clone(), rd.partner.clone()],
+        ];
         let mut b = self.started(vec![0, a.set, d.set], &teams)?;
         b.rng.trace = Some(Vec::new());
 
@@ -175,6 +223,11 @@ impl Prober {
         restore_stages_and_item(&mut b, ATTACKER, a, item_a);
         restore_stages_and_item(&mut b, DEFENDER, d, item_d);
 
+        Ok(b)
+    }
+
+    /// `b`, a battle in the declared state, ready for the attacker's `move_id`, or the answer of a move outside the contract's scope.
+    fn declared_move(&self, mut b: Battle, move_id: MoveId) -> Result<Declared, Abstain> {
         let mdata = self.dex.mv(move_id);
         // Outside the contract's scope: a move that deals no damage of its own, multi-hit and fixed damage.
         if mdata.category == Category::Status

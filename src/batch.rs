@@ -32,7 +32,8 @@ use std::collections::HashMap;
 use crate::battle::{Battle, Team};
 use crate::candidates::{Candidate, CandidateError};
 use crate::channel::Channel;
-use crate::dex::team::{parse_packed, refuse_unported};
+use crate::damage_rows::{DamageRows, RowCounts, TypicalSet};
+use crate::dex::team::{parse_packed, refuse_unported, MonSet};
 use crate::dex::Dex;
 use crate::encode;
 use crate::rng::{Draw, Rng, Seed};
@@ -51,6 +52,8 @@ struct Env {
     /// them, so that a pick is looked up, not listed again. Empty when not
     /// listed since the battle last took or refused a choice.
     listed: [Vec<Joint>; 2],
+    /// Each player's team as built, for the damage numbers.
+    teams: [Arc<[MonSet]>; 2],
     channel: Option<Channel>,
 }
 
@@ -122,7 +125,13 @@ impl Env {
 
 impl Env {
     /// Add the decisions of this battle, number `i`, to `o`.
-    fn observe(&mut self, i: usize, limit: u32, o: &mut Observation) {
+    fn observe(
+        &mut self,
+        i: usize,
+        limit: u32,
+        o: &mut Observation,
+        mut damage: Option<&mut DamageRows>,
+    ) {
         if self.battle.ended || self.battle.turn >= limit {
             return;
         }
@@ -136,6 +145,9 @@ impl Env {
             encode::observation(&trackers[s], &mut o.obs);
             encode::ids(&trackers[s], &mut o.ids);
             encode::places(&trackers[s], &mut o.places);
+            if let Some(damage) = damage.as_deref_mut() {
+                damage.encode(&trackers[s], &self.teams[s], &mut o.damage);
+            }
             o.offsets.push((o.actions.len() / ACTION_WIDTH) as u32);
             let actions = &mut o.actions;
             if self.battle.request == RequestState::TeamPreview {
@@ -172,6 +184,9 @@ pub struct BatchOptions {
     pub channels: bool,
     /// Log each battle's draws from its start ([`Batch::take_draws`]).
     pub record_draws: bool,
+    /// Report damage numbers, with this for what a foe has not shown
+    /// ([`crate::damage_rows`]).
+    pub damage: Option<TypicalSet>,
 }
 
 impl Default for BatchOptions {
@@ -180,6 +195,7 @@ impl Default for BatchOptions {
             names: ["Player 1".into(), "Player 2".into()],
             channels: false,
             record_draws: false,
+            damage: None,
         }
     }
 }
@@ -203,6 +219,9 @@ pub struct Observation {
     pub ids: Vec<i16>,
     /// `PLACES_LEN` values per decision ([`encode::places`]).
     pub places: Vec<i8>,
+    /// `DAMAGE_LEN` values per decision ([`crate::damage_rows`]), or none
+    /// when the batch does not report them.
+    pub damage: Vec<i32>,
     /// `ACTION_WIDTH` values per legal choice: [`encode::action_row`] for
     /// move and switch requests; at team preview the team positions sent
     /// (1-based, leads first), padded with 0.
@@ -220,6 +239,7 @@ impl Observation {
             obs,
             ids,
             places,
+            damage,
             actions,
             offsets,
         } = self;
@@ -228,6 +248,7 @@ impl Observation {
         obs.clear();
         ids.clear();
         places.clear();
+        damage.clear();
         actions.clear();
         offsets.clear();
     }
@@ -248,6 +269,7 @@ impl Observation {
             obs: joined(parts, |p| &p.obs),
             ids: joined(parts, |p| &p.ids),
             places: joined(parts, |p| &p.places),
+            damage: joined(parts, |p| &p.damage),
             actions: joined(parts, |p| &p.actions),
             offsets,
         }
@@ -332,6 +354,8 @@ pub struct Batch {
     envs: Vec<Option<Env>>,
     /// What each run of battles reported, kept for its buffers.
     parts: Vec<Observation>,
+    /// What works out the damage numbers of each run of battles.
+    damage: Vec<Option<DamageRows>>,
     /// Packed team -> prepared team, so a reset parses each team once.
     teams: HashMap<String, Arc<Team>>,
     options: BatchOptions,
@@ -346,6 +370,7 @@ impl Batch {
             dex,
             envs: (0..n).map(|_| None).collect(),
             parts: Vec::new(),
+            damage: Vec::new(),
             teams: HashMap::new(),
             options: BatchOptions::default(),
             turn_limit: 150,
@@ -359,6 +384,9 @@ impl Batch {
                 "channels need the banner of the format export: export the format again with refsim/export_format.js"
                     .into(),
             );
+        }
+        if let Some(typical) = &options.damage {
+            DamageRows::new(dex.clone(), typical.clone())?;
         }
         let mut batch = Batch::new(dex, n);
         batch.options = options;
@@ -509,6 +537,10 @@ impl Batch {
             threads => 4 * threads,
         };
         self.parts.resize_with(runs, Observation::default);
+        let typical = self.options.damage.as_ref();
+        self.damage.resize_with(runs, || {
+            typical.and_then(|typical| DamageRows::new(self.dex.clone(), typical.clone()).ok())
+        });
         let size = self.envs.len().div_ceil(runs).max(1);
         for part in &mut self.parts {
             part.clear();
@@ -516,15 +548,26 @@ impl Batch {
         self.envs
             .par_chunks_mut(size)
             .zip(&mut self.parts)
+            .zip(&mut self.damage)
             .enumerate()
-            .for_each(|(run, (envs, o))| {
+            .for_each(|(run, ((envs, o), damage))| {
                 for (k, env) in envs.iter_mut().enumerate() {
                     if let Some(env) = env {
-                        env.observe(run * size + k, limit, o);
+                        env.observe(run * size + k, limit, o, damage.as_mut());
                     }
                 }
             });
         Observation::join(&self.parts)
+    }
+
+    /// How much work the damage numbers were so far.
+    pub fn damage_counts(&self) -> RowCounts {
+        let mut all = RowCounts::default();
+        for made in self.damage.iter().flatten() {
+            all.asked += made.counts.asked;
+            all.worked_out += made.counts.worked_out;
+        }
+        all
     }
 
     /// Apply a choice to each pending decision: `picks[k] = (battle, side,
@@ -543,7 +586,7 @@ impl Batch {
         }
         // First every choice: an index out of range fails the call before
         // anything moves.
-        let resolved: Vec<Result<PerSide<(usize, usize, Pick)>, String>> = self
+        let resolved: Vec<Result<PerSide<Picked>, String>> = self
             .envs
             .par_iter()
             .zip(by_env.par_iter())
@@ -836,6 +879,7 @@ fn start_env(
         trackers: None,
         seen: [0, 0],
         listed: [Vec::new(), Vec::new()],
+        teams: teams.map(|team| team.sets.clone()),
         channel,
     })
 }
@@ -843,6 +887,9 @@ fn start_env(
 /// One battle's picks resolved to choices: (position in `picks`, side,
 /// Showdown syntax).
 type Resolved = Vec<(usize, usize, String)>;
+
+/// A pick's position in `picks`, its side and what it is.
+type Picked = (usize, usize, Pick);
 
 /// A pick of [`Batch::step`]: a team-preview order in Showdown's syntax, or
 /// a joint choice of the player's view.

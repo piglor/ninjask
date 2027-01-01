@@ -965,6 +965,51 @@ impl PyTracker {
     }
 }
 
+fn typical_set(json: &str) -> PyResult<crate::damage_rows::TypicalSet> {
+    serde_json::from_str(json).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+/// Damage numbers of a view, as `Batch.observe` reports them: what each move
+/// of one's own Pokémon on the field does to each foe there (layout:
+/// `ninjask::damage_rows`).
+///
+/// `typical` (JSON) is what a foe is taken to have where it has shown
+/// nothing: `nature`, `stat_points` (six), `ability` ("first" or "last" of
+/// its species' abilities by id), `item` (a name or null), `hp_rounding`
+/// ("floor", "nearest", "ceil"); optional `ko_blockers` (`items`,
+/// `abilities`: ids with which no knock-out count is given) and `foe_moves`
+/// (also the foes' moves seen so far against one's own).
+#[pyclass(name = "DamageRows", module = "ninjask", unsendable)]
+pub struct PyDamageRows {
+    inner: crate::damage_rows::DamageRows,
+}
+
+#[pymethods]
+impl PyDamageRows {
+    #[new]
+    fn new(dex: &PyDex, typical: &str) -> PyResult<PyDamageRows> {
+        let inner = crate::damage_rows::DamageRows::new(dex.inner.clone(), typical_set(typical)?)
+            .map_err(PyValueError::new_err)?;
+        Ok(PyDamageRows { inner })
+    }
+
+    /// The numbers of `tracker`'s view for the player whose packed team is
+    /// `team`: `ninjask.DAMAGE_LEN` int32 values, little-endian bytes. They
+    /// need the tracker to have been fed the player's latest request.
+    fn encode<'py>(
+        &mut self,
+        py: Python<'py>,
+        tracker: &PyTracker,
+        team: &str,
+    ) -> PyResult<Bound<'py, pyo3::types::PyBytes>> {
+        let own = crate::dex::team::parse_packed(tracker.inner.dex(), team)
+            .map_err(PyValueError::new_err)?;
+        let mut v = Vec::with_capacity(crate::damage_rows::DAMAGE_LEN);
+        self.inner.encode(&tracker.inner, &own, &mut v);
+        Ok(le_bytes(py, &v, |x: i32| x.to_le_bytes()))
+    }
+}
+
 /// Add the engine's classes to `m`.
 /// Many battles stepped together (`ninjask::batch`), for training: both
 /// players' trackers are kept in Rust, `observe` reports every pending
@@ -984,19 +1029,22 @@ impl PyBatch {
     /// `names` are the players' names (default `Player 1`, `Player 2`);
     /// `channels=True` keeps each battle's channels (`channel`, needs a
     /// format export with the banner); `record_draws=True` logs each battle's
-    /// random draws (`take_draws`).
+    /// random draws (`take_draws`). `damage` makes `observe` report damage
+    /// numbers: the typical set of a foe, as JSON (see `DamageRows`).
     #[new]
-    #[pyo3(signature = (dex, n, names=None, channels=false, record_draws=false))]
+    #[pyo3(signature = (dex, n, names=None, channels=false, record_draws=false, damage=None))]
     fn new(
         dex: &PyDex,
         n: usize,
         names: Option<(String, String)>,
         channels: bool,
         record_draws: bool,
+        damage: Option<&str>,
     ) -> PyResult<PyBatch> {
         let mut options = crate::batch::BatchOptions {
             channels,
             record_draws,
+            damage: damage.map(typical_set).transpose()?,
             ..Default::default()
         };
         if let Some((a, b)) = names {
@@ -1056,6 +1104,9 @@ impl PyBatch {
     /// - `ids`: int16 (m, IDS_LEN), each player's `Tracker.encode_ids()`;
     /// - `places`: int8 (m, PLACES_LEN), each player's
     ///   `Tracker.encode_places()`;
+    /// - `damage`: int32 (m, DAMAGE_LEN), each player's
+    ///   `DamageRows.encode`; empty unless the batch was built with
+    ///   `damage`;
     /// - `actions`: int8 (r, ACTION_WIDTH), the legal choices of every
     ///   decision in turn, as `Battle.legal_actions` (padded with 0);
     /// - `offsets`: uint32 (m + 1,), decision k's choices are rows
@@ -1077,6 +1128,7 @@ impl PyBatch {
         d.set_item("obs", le_bytes(py, &o.obs, |x: f32| x.to_le_bytes()))?;
         d.set_item("ids", le_bytes(py, &o.ids, |x: i16| x.to_le_bytes()))?;
         d.set_item("places", le_bytes(py, &o.places, |x: i8| x.to_le_bytes()))?;
+        d.set_item("damage", le_bytes(py, &o.damage, |x: i32| x.to_le_bytes()))?;
         d.set_item("actions", le_bytes(py, &o.actions, |x: i8| x.to_le_bytes()))?;
         d.set_item(
             "offsets",
@@ -1302,6 +1354,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyBattle>()?;
     m.add_class::<PyTracker>()?;
     m.add_class::<PyBatch>()?;
+    m.add_class::<PyDamageRows>()?;
     m.add_class::<crate::declared::python::PyProber>()?;
     m.add("SHOWDOWN_COMMIT", crate::SHOWDOWN_COMMIT)?;
     m.add("ACTION_WIDTH", crate::batch::ACTION_WIDTH)?;
@@ -1309,6 +1362,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("OBS_LEN", crate::encode::OBS_LEN)?;
     m.add("IDS_LEN", crate::encode::IDS_LEN)?;
     m.add("PLACES_LEN", crate::encode::PLACES_LEN)?;
+    m.add("DAMAGE_LEN", crate::damage_rows::DAMAGE_LEN)?;
     m.add("ACTION_FIELDS", crate::encode::ACTION_FIELDS)?;
     #[cfg(feature = "approx")]
     m.add_function(wrap_pyfunction!(set_approx, m)?)?;

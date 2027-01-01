@@ -37,6 +37,7 @@ fn options() -> BatchOptions {
         names: ["p1".into(), "p2".into()],
         channels: true,
         record_draws: false,
+        damage: None,
     }
 }
 
