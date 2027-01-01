@@ -43,7 +43,7 @@ TURN_LIMIT = 60
 CHANNEL_DECISIONS_PER_GAME = 8
 TWIN_DECISIONS = 1000
 LEAK_GAMES = 60
-MAX_PAIRS = 4000
+MAX_PAIRS = 8000
 
 # Where `ninjask::encode::observation` puts a Pokémon's numbers.
 MON_FLOATS, SIDE_FLOATS = 19, 6 * 19 + 6
@@ -276,7 +276,32 @@ def showdown_seed(key: str) -> str:
 
 
 def a_team(rng: random.Random, focus: tuple[str, ...] = ()) -> str:
-    return ninjask.supported_test_team(FORMAT, rng, size=6, focus=frozenset(focus))
+    while True:
+        team = ninjask.supported_test_team(FORMAT, rng, size=6, focus=frozenset(focus))
+        # The generator can draw a move twice, which no legal set has and the two paths fill the second entry differently.
+        moves = [[ninjask.to_id(m) for m in s.split("|")[4].split(",")] for s in team.split("]")]
+        if all(len(m) == len(set(m)) for m in moves):
+            return team
+
+
+def first(packed: str, wanted) -> str:
+    """The team with the sets that are `wanted` in front."""
+    sets = packed.split("]")
+    return "]".join(sorted(sets, key=lambda s: not wanted(s.split("|"))))
+
+
+def trap_teams(rng: random.Random) -> tuple[str, str]:
+    """Teams with a trap that is hidden: a Shadow Tag in the foe's first place shows at once in the request of a
+    first place it holds, so a Ghost, which it cannot hold, stands there, and only the second is held."""
+    spec, ids = ninjask.load(FORMAT), ninjask.to_id
+
+    def ghost(s: list[str]) -> bool:
+        return "Ghost" in spec.species[ids(s[1] or s[0])]["types"]
+
+    mine = a_team(rng)
+    while not any(ghost(s.split("|")) for s in mine.split("]")):
+        mine = a_team(rng)
+    return first(mine, ghost), first(a_team(rng, ("shadowtag",)), lambda s: ids(s[3]) == "shadowtag")
 
 
 def rank(*key: object) -> int:
@@ -404,6 +429,8 @@ def channel_games(job: tuple[int, int, str | None]) -> Counter:
         key = f"channel {seed} {g}"
         teams = (a_team(rng, focus[g % 7]), a_team(rng, focus[(g + 1 + g // 7) % 7]))
         orders = (as_listed(rng.sample(range(1, 7), 4)), as_listed(rng.sample(range(1, 7), 4)))
+        if leak == "true choices":  # a hidden trap is rare in the other games
+            teams, orders = trap_teams(rng), ("1234", "1234")
         games.append(Game(teams, showdown_seed(key), key, orders))
     table = Table(dex, games)
     views = [[ChannelView(dex, s) for s in range(2)] for _ in games]
@@ -447,15 +474,20 @@ def twins(kind: str, key: str, dex: ninjask.Dex) -> tuple[Game, Game]:
     spec, ids = ninjask.load(FORMAT), ninjask.to_id
     seed = showdown_seed(f"{kind} {key}")
     mine = a_team(rng, ("spore", "sleeppowder", "hypnosis", "yawn") if kind == "sleep" else ())
-    theirs = a_team(rng, ("shadowtag",) if kind == "ability" and rng.random() < 0.5 else ())
+    theirs = a_team(rng)
     other, safe = theirs, frozenset()
     if kind == "item":
         held = sorted(i for i in dex.supported_items() if not spec.items.get(i, {}).get("megaStone"))
         other = with_sets(theirs, lambda s: s.__setitem__(2, rng.choice(held)))
     elif kind == "ability":
         supported = set(dex.supported_abilities())
+        mine, theirs = trap_teams(rng)
+        # In half of the pairs only the holder's ability changes: the others' often show as they come in.
+        only = theirs.split("]")[0] if rng.random() < 0.5 else None
 
         def ability(s: list[str]) -> None:
+            if only and "|".join(s) != only:
+                return
             own = {ids(a) for a in spec.species[ids(s[1] or s[0])]["abilities"].values()}
             s[3] = rng.choice(sorted(own & supported - {ids(s[3])}) or ["noability"])
 
@@ -471,9 +503,18 @@ def twins(kind: str, key: str, dex: ninjask.Dex) -> tuple[Game, Game]:
 
         other = with_sets(theirs, moves)
     elif kind == "spread":
+        # Other damage and order part the channels soon. So half of the pairs change only those at the back, and
+        # half give each one HP more or less, which the percentages mostly hide.
+        sets, back = theirs.split("]"), rng.random() < 0.5
 
         def spread(s: list[str]) -> None:
             points = [x or "0" for x in (s[6] or ",,,,,").split(",")]
+            if not back:
+                points[0] = str(int(points[0]) + (-1 if int(points[0]) else 1))
+                s[6] = ",".join(points)
+                return
+            if "|".join(s) in sets[:2]:
+                return
             rng.shuffle(points)
             s[5], s[6] = rng.choice(["Adamant", "Modest", "Jolly", "Timid", "Hardy"]), ",".join(points)
 

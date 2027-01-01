@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use ninjask::batch::{Batch, Observation, ACTION_WIDTH};
 use ninjask::encode::{
-    facts, ids, ACTION_FIELDS, FACTS_LEN, FIELD_FACTS, IDS_LEN, MON_FACTS, MON_FLOATS, MON_IDS,
-    OBS_LEN, PLACES_LEN, PLACE_FACTS, SIDE_FACTS, VOLATILES,
+    facts, ACTION_FIELDS, FACTS_LEN, FIELD_FACTS, IDS_LEN, MON_FACTS, MON_FLOATS, MON_IDS, OBS_LEN,
+    PLACES_LEN, PLACE_FACTS, SIDE_FACTS, VOLATILES,
 };
 use ninjask::rng::{Rng, Seed};
 use ninjask::state::RequestState;
@@ -270,7 +270,6 @@ fn facts_after(lines: &[&str]) -> Vec<i16> {
     let mut out = Vec::new();
     facts(&t, &mut out);
     assert_eq!(out.len(), FACTS_LEN);
-    ids(&t, &mut Vec::new());
     out
 }
 
