@@ -18,6 +18,21 @@ impl Battle {
     /// leaves it with none, and one made while a hidden trap or disable could
     /// have been in play can't be replaced (see [`choose_text`]).
     pub fn choose(&mut self, s: usize, input: &str) -> Result<(), String> {
+        self.choose_with(s, |b| b.read_choice(s, input))
+    }
+
+    /// `choose(s, &choice_string(choice))` for one of the joint choices the
+    /// engine lists ([`Battle::for_each_player_choice`]), without the text in
+    /// between: the same answer, refusals and what they reveal included.
+    pub fn choose_listed(&mut self, s: usize, choice: &[SlotChoice]) -> Result<(), String> {
+        self.choose_with(s, |b| b.read_listed(s, choice))
+    }
+
+    fn choose_with(
+        &mut self,
+        s: usize,
+        read: impl FnOnce(&Battle) -> super::choose_text::Reading,
+    ) -> Result<(), String> {
         if self.ended {
             return Err("Can't do anything: The game is over".into());
         }
@@ -40,7 +55,7 @@ impl Battle {
         // clearChoice
         self.sides[s].choice = None;
         self.sides[s].team_preview_choice = None;
-        let reading = self.read_choice(s, input);
+        let reading = read(self);
         self.sides[s].cant_undo = reading.cant_undo;
         self.sides[s].choice_moves = reading.moves;
         for (slot, what) in reading.reveals {

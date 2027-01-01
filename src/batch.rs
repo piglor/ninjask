@@ -23,6 +23,7 @@
 
 use std::sync::Arc;
 
+use arrayvec::ArrayVec;
 use rayon::prelude::*;
 
 use std::collections::HashMap;
@@ -34,7 +35,7 @@ use crate::dex::team::{parse_packed, refuse_unported};
 use crate::dex::Dex;
 use crate::encode;
 use crate::rng::{Draw, Rng, Seed};
-use crate::state::RequestState;
+use crate::state::{RequestState, SlotChoice, MAX_ACTIVE_PER_SIDE};
 use crate::tracker::Tracker;
 
 /// One battle and what each player has seen of it.
@@ -45,8 +46,15 @@ struct Env {
     trackers: Option<[Tracker; 2]>,
     /// Protocol lines each tracker has been fed.
     seen: [usize; 2],
+    /// Each side's joint choices as the latest [`Batch::observe`] listed
+    /// them, so that a pick is looked up, not listed again. Empty when not
+    /// listed since the battle last took or refused a choice.
+    listed: [Vec<Joint>; 2],
     channel: Option<Channel>,
 }
+
+/// One choice for each active slot.
+type Joint = ArrayVec<SlotChoice, MAX_ACTIVE_PER_SIDE>;
 
 impl Env {
     /// Bring the side's tracker up to date with the log and its request,
@@ -57,7 +65,7 @@ impl Env {
         let dex = &self.battle.dex;
         let trackers = self
             .trackers
-            .get_or_insert_with(|| [Tracker::new(dex.clone(), 0), Tracker::new(dex.clone(), 1)]);
+            .get_or_insert_with(|| [0, 1].map(|s| Tracker::new(dex.shared().clone(), s)));
         let t = &mut trackers[s];
         for line in log.lines(self.seen[s].min(log.len())..log.len(), viewer) {
             t.feed(line);
@@ -69,6 +77,35 @@ impl Env {
     /// Submit `text` for side `s` and keep the channels up to date.
     fn choose(&mut self, s: usize, text: &str) -> Result<(), String> {
         let result = self.battle.choose(s, text);
+        self.chosen(s, result)
+    }
+
+    /// Submit a pick of [`Batch::step`].
+    fn choose_pick(&mut self, s: usize, pick: &Pick) -> Result<(), String> {
+        match pick {
+            Pick::Team(text) => self.choose(s, text),
+            Pick::Slots(choice) => {
+                let result = self.battle.choose_listed(s, choice);
+                self.chosen(s, result)
+            }
+        }
+    }
+
+    /// Choice `index` of side `s`: the one [`Batch::observe`] listed, or
+    /// listed now.
+    fn pick(&self, i: usize, s: usize, index: usize) -> Result<Pick, String> {
+        match self.listed[s].get(index) {
+            Some(choice) => Ok(Pick::Slots(choice.clone())),
+            None => choice_at(&self.battle, i, s, index),
+        }
+    }
+
+    /// After a choice: what was listed no longer holds, and the channels
+    /// take what it brought.
+    fn chosen(&mut self, s: usize, result: Result<(), String>) -> Result<(), String> {
+        for listed in &mut self.listed {
+            listed.clear();
+        }
         if let Some(channel) = &mut self.channel {
             if let Err(message) = &result {
                 channel.refusal(&self.battle, s, message);
@@ -355,7 +392,10 @@ impl Batch {
                     } else {
                         o.preview.push(0);
                         let actions = &mut o.actions;
+                        let listed = &mut env.listed[s];
+                        listed.clear();
                         env.battle.for_each_player_choice(s, &mut |c| {
+                            listed.push(c.iter().copied().collect());
                             let start = actions.len();
                             encode::action_row(c, actions);
                             actions.resize(start + ACTION_WIDTH, 0);
@@ -395,9 +435,9 @@ impl Batch {
             }
             by_env[i].push((k, s, index));
         }
-        // First every choice, as Showdown syntax: an index out of range
-        // fails the call before anything moves.
-        let resolved: Vec<Result<Resolved, String>> = self
+        // First every choice: an index out of range fails the call before
+        // anything moves.
+        let resolved: Vec<Result<Vec<(usize, usize, Pick)>, String>> = self
             .envs
             .par_iter()
             .zip(by_env.par_iter())
@@ -406,12 +446,11 @@ impl Batch {
                 if mine.is_empty() {
                     return Ok(Vec::new());
                 }
-                let b = &env
+                let env = env
                     .as_ref()
-                    .ok_or_else(|| format!("battle {i} was never reset"))?
-                    .battle;
+                    .ok_or_else(|| format!("battle {i} was never reset"))?;
                 mine.iter()
-                    .map(|&(k, s, index)| Ok((k, s, choice_at(b, i, s, index)?)))
+                    .map(|&(k, s, index)| Ok((k, s, env.pick(i, s, index)?)))
                     .collect()
             })
             .collect();
@@ -428,7 +467,7 @@ impl Batch {
                 let mut out = Vec::with_capacity(mine.len());
                 let Some(env) = env else { return out };
                 for (k, s, choice) in mine {
-                    let how = Chosen::of(&env.choose(s, &choice));
+                    let how = Chosen::of(&env.choose_pick(s, &choice));
                     out.push((
                         k,
                         StepResult {
@@ -683,6 +722,7 @@ fn start_env(
         battle,
         trackers: None,
         seen: [0, 0],
+        listed: [Vec::new(), Vec::new()],
         channel,
     })
 }
@@ -691,23 +731,29 @@ fn start_env(
 /// Showdown syntax).
 type Resolved = Vec<(usize, usize, String)>;
 
-/// Choice `index` of side `s` in battle `i` (named in errors), as Showdown
-/// syntax: a team-preview order, or a joint choice of the player's view.
-fn choice_at(b: &Battle, i: usize, s: usize, index: usize) -> Result<String, String> {
+/// A pick of [`Batch::step`]: a team-preview order in Showdown's syntax, or
+/// a joint choice of the player's view.
+enum Pick {
+    Team(String),
+    Slots(Joint),
+}
+
+/// Choice `index` of side `s` in battle `i` (named in errors).
+fn choice_at(b: &Battle, i: usize, s: usize, index: usize) -> Result<Pick, String> {
     let mut seen = 0usize;
     let mut picked = None;
     if b.request == RequestState::TeamPreview {
         b.for_each_team_preview_order(s, &mut |o| {
             if seen == index {
                 let p: String = o.iter().map(|p| (p + 1).to_string()).collect();
-                picked = Some(format!("team {p}"));
+                picked = Some(Pick::Team(format!("team {p}")));
             }
             seen += 1;
         });
     } else {
         b.for_each_player_choice(s, &mut |c| {
             if seen == index {
-                picked = Some(b.choice_string(c));
+                picked = Some(Pick::Slots(c.iter().copied().collect()));
             }
             seen += 1;
         });

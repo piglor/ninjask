@@ -17,6 +17,11 @@
 //! Imprison may be disabling moves, even in a choice refused afterwards)
 //! and the `reveal` an "[Unavailable choice]" gave away.
 
+use std::borrow::Cow;
+use std::fmt::Write;
+
+use arrayvec::ArrayString;
+
 use super::{Battle, MonRef, UNAVAILABLE};
 use crate::dex::types::{to_id, Category, Target};
 use crate::state::*;
@@ -66,11 +71,12 @@ fn js_parse_int(text: &str) -> Option<i64> {
         Some(r) => (16, r),
         None => (10, t),
     };
-    let digits: String = t.chars().take_while(|c| c.is_digit(radix)).collect();
+    let end = t.find(|c: char| !c.is_digit(radix)).unwrap_or(t.len());
+    let digits = &t[..end];
     if digits.is_empty() {
         return None;
     }
-    let v = i64::from_str_radix(&digits, radix).unwrap_or(i64::MAX);
+    let v = i64::from_str_radix(digits, radix).unwrap_or(i64::MAX);
     Some(if neg { -v } else { v })
 }
 
@@ -123,6 +129,21 @@ impl Battle {
     /// Read `input` as side `s`'s choice (`Side.choose`, then the completeness
     /// check of `Battle.choose`).
     pub(super) fn read_choice(&self, s: usize, input: &str) -> Reading {
+        self.read_with(s, |r| r.run(input))
+    }
+
+    /// What [`Battle::read_choice`] reads from `choice_string(choice)`, for
+    /// one of the choices the engine lists, without writing the text: each
+    /// part goes to the same reader with the words its text would have.
+    pub(super) fn read_listed(&self, s: usize, choice: &[SlotChoice]) -> Reading {
+        self.read_with(s, |r| r.run_listed(choice))
+    }
+
+    fn read_with(
+        &self,
+        s: usize,
+        run: impl FnOnce(&mut Reader<'_>) -> Result<Chosen, String>,
+    ) -> Reading {
         let side = &self.sides[s];
         let (mut forced_switches, mut forced_passes) = (0, 0);
         if self.request == RequestState::Switch {
@@ -140,7 +161,7 @@ impl Battle {
             s,
             state: self.request,
             n: side.n_active,
-            actions: Vec::new(),
+            actions: Vec::with_capacity(side.n_active),
             team: Vec::new(),
             error: None,
             sent: None,
@@ -152,7 +173,7 @@ impl Battle {
             forced_passes_left: forced_passes,
             reveals: Vec::new(),
         };
-        let result = r.run(input);
+        let result = run(&mut r);
         // The parts read, refused or not (a successful read moved them out).
         let held = |actions: &[SlotChoice]| -> Vec<usize> {
             actions
@@ -175,7 +196,7 @@ impl Battle {
     }
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
     fn err(&mut self, msg: impl Into<String>) -> bool {
         let msg = msg.into();
         if !msg.starts_with("Hack to avoid") {
@@ -283,12 +304,45 @@ impl Reader<'_> {
                 return Err(self.take_error(input));
             }
         }
+        self.finish(|| input.to_string())
+    }
+
+    /// [`Reader::run`] of a listed choice (not a team preview order).
+    fn run_listed(&mut self, choice: &[SlotChoice]) -> Result<Chosen, String> {
+        // A position from 1, as the text has it.
+        fn number(n: usize) -> ArrayString<20> {
+            let mut text = ArrayString::new();
+            write!(text, "{n}").expect("at most 20 digits");
+            text
+        }
+        for part in choice {
+            let ok = match *part {
+                SlotChoice::Pass => self.choose_pass(),
+                SlotChoice::Switch { index } => self.choose_switch(&number(index + 1)),
+                SlotChoice::Move { slot, target, mega } => {
+                    let shown = if slot >= RECHARGE { 1 } else { slot + 1 };
+                    let target = (target != 0).then_some(i32::from(target));
+                    let event = if mega { Event::Mega } else { Event::None };
+                    self.choose_move(&number(shown), target, event)
+                }
+            };
+            if !ok {
+                return Err(self.take_error(&self.b.choice_string(choice)));
+            }
+        }
+        let b = self.b;
+        self.finish(|| b.choice_string(choice))
+    }
+
+    /// The checks after the parts; `input` is the whole text, for the message.
+    fn finish(&mut self, input: impl Fn() -> String) -> Result<Chosen, String> {
         if let Some(e) = self.error.take() {
             return Err(self.sent.take().unwrap_or(e));
         }
         if !self.is_choice_done() {
             return Err(format!(
-                "Incomplete choice: {input} - missing other pokemon"
+                "Incomplete choice: {} - missing other pokemon",
+                input()
             ));
         }
         Ok(if self.state == RequestState::TeamPreview {
@@ -625,10 +679,10 @@ impl Reader<'_> {
         if index >= self.n {
             return self.err("Can't move: You sent more choices than unfainted Pokémon.");
         }
-        let b = self.b;
+        let b: &'a Battle = self.b;
         let r = self.mon_ref(index).expect("a Pokémon that has to choose");
         let m = b.mon(r);
-        let name = m.name.to_string();
+        let name: &str = &m.name;
         let auto = move_text.is_empty();
 
         // The request's moves (getMoveRequestData): the locked move alone,
@@ -636,42 +690,44 @@ impl Reader<'_> {
         // `None` is the id of a move that is not one of the Pokémon's own.
         let locked = b.locked_move(r);
         let all_shown_disabled = (0..m.moves.len()).all(|i| b.move_shown_disabled(r, i));
-        let req: Vec<(String, Option<usize>)> = if let Some(lock) = locked {
-            vec![(
-                match lock {
-                    crate::moves::LockedMove::Recharge => "recharge".to_string(),
-                    crate::moves::LockedMove::Move(mv) => b.dex.mv(mv).id.clone(),
-                },
-                None,
-            )]
+        let only: Option<&'a str> = if let Some(lock) = locked {
+            Some(match lock {
+                crate::moves::LockedMove::Recharge => "recharge",
+                crate::moves::LockedMove::Move(mv) => &b.dex.mv(mv).id,
+            })
         } else if all_shown_disabled {
-            vec![("struggle".to_string(), None)]
+            Some("struggle")
         } else {
-            (0..m.moves.len())
-                .map(|i| (b.dex.mv(m.moves[i].id).id.clone(), Some(i)))
-                .collect()
+            None
         };
-        let req_disabled = |k: usize| req[k].1.is_some_and(|i| b.move_shown_disabled(r, i));
+        let req_len = if only.is_some() { 1 } else { m.moves.len() };
+        let req = |k: usize| -> (&'a str, Option<usize>) {
+            match only {
+                Some(id) => (id, None),
+                None => (&b.dex.mv(m.moves[k].id).id, Some(k)),
+            }
+        };
+        let req_disabled = |k: usize| req(k).1.is_some_and(|i| b.move_shown_disabled(r, i));
         let text = if auto { "1" } else { move_text };
 
         let mut chosen: Option<usize> = None; // index into `req`
-        let mut moveid: String;
+        let mut moveid: Cow<'a, str>;
         if text.bytes().all(|c| c.is_ascii_digit()) {
             let idx: i128 = text.parse::<i128>().unwrap_or(i128::MAX) - 1;
-            if idx < 0 || idx >= req.len() as i128 {
+            if idx < 0 || idx >= req_len as i128 {
                 let shown = idx.saturating_add(1);
                 return self.err(format!(
                     "Can't move: Your {name} doesn't have a move {shown}"
                 ));
             }
             chosen = Some(idx as usize);
-            moveid = req[idx as usize].0.clone();
+            moveid = Cow::Borrowed(req(idx as usize).0);
         } else {
-            moveid = to_id(text);
+            moveid = Cow::Owned(to_id(text));
             if moveid.starts_with("hiddenpower") {
-                moveid = "hiddenpower".to_string();
+                moveid = Cow::Borrowed("hiddenpower");
             }
-            if let Some(k) = req.iter().position(|(id, _)| *id == moveid) {
+            if let Some(k) = (0..req_len).find(|&k| req(k).0 == moveid) {
                 chosen = Some(k);
             } else if moveid != "testfight" {
                 return self.err(format!(
@@ -681,11 +737,10 @@ impl Reader<'_> {
         }
 
         // The Pokémon's own moves that it can use.
-        let usable: Vec<usize> = (0..m.moves.len())
-            .filter(|&i| b.move_usable(r, i))
-            .collect();
+        let any_usable = (0..m.moves.len()).any(|i| b.move_usable(r, i));
         if auto {
-            for (k, (_, mi)) in req.iter().enumerate() {
+            for k in 0..req_len {
+                let (id, mi) = req(k);
                 if req_disabled(k) {
                     continue;
                 }
@@ -693,22 +748,22 @@ impl Reader<'_> {
                     continue;
                 }
                 chosen = Some(k);
-                moveid = req[k].0.clone();
+                moveid = Cow::Borrowed(id);
                 break;
             }
         }
-        let move_name: String = match chosen.and_then(|k| req[k].1) {
-            Some(i) => b.dex.mv(m.moves[i].id).name.clone(),
-            None => match moveid.as_str() {
+        let move_name: Cow<'a, str> = match chosen.and_then(|k| req(k).1) {
+            Some(i) => Cow::Borrowed(b.dex.mv(m.moves[i].id).name.as_str()),
+            None => match &*moveid {
                 "struggle" => "Struggle".into(),
                 "recharge" => "recharge".into(),
                 "testfight" => "testfight".into(),
                 _ => chosen
-                    .map(|k| req[k].0.clone())
+                    .map(|k| req(k).0)
                     .and_then(|id| {
                         locked.and_then(|l| match l {
                             crate::moves::LockedMove::Move(mv) if b.dex.mv(mv).id == id => {
-                                Some(b.dex.mv(mv).name.clone())
+                                Some(Cow::Borrowed(b.dex.mv(mv).name.as_str()))
                             }
                             _ => None,
                         })
@@ -727,7 +782,7 @@ impl Reader<'_> {
         // request found by name rather than number defaults to `normal`
         // when the request gives it none (a locked move's), as in Showdown.
         let by_number = text.bytes().all(|c| c.is_ascii_digit());
-        let mut target_type = match chosen.and_then(|k| req[k].1) {
+        let mut target_type = match chosen.and_then(|k| req(k).1) {
             Some(i) => Some(b.move_target_at_choice(r, b.dex.mv(m.moves[i].id))),
             None if moveid == "struggle" => Some(Target::RandomNormal),
             None if chosen.is_some() && !by_number => Some(Target::Normal),
@@ -737,7 +792,7 @@ impl Reader<'_> {
             // The Max Move's target (`getMaxMove`): Max Guard's for a status
             // move, a foe's for an attack; Struggle stays itself; there is
             // none for a move the dex doesn't have (Recharge).
-            let base = match chosen.and_then(|k| req[k].1) {
+            let base = match chosen.and_then(|k| req(k).1) {
                 Some(i) => Some(m.moves[i].id),
                 None => b.dex.move_id(&moveid),
             };
@@ -786,7 +841,7 @@ impl Reader<'_> {
                 mega: false,
             });
             return true;
-        } else if usable.is_empty() {
+        } else if !any_usable {
             // Override: Struggle, when no move can be used.
             if maybe_locked {
                 self.cant_undo = true;
@@ -806,7 +861,7 @@ impl Reader<'_> {
             self.reveals.push((index, Reveal::Disabled));
             return self.err("Hack to avoid sending error messages to the client :D");
         }
-        let idx = chosen.and_then(|k| req[k].1).expect("a move of its own");
+        let idx = chosen.and_then(|k| req(k).1).expect("a move of its own");
         if event == Event::Dynamax {
             // `maxMoveDisabled`: out of PP, or a status move (Max Guard) under
             // Taunt (Assault Vest isn't an item of this format).
