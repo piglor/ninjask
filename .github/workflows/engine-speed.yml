@@ -1,0 +1,79 @@
+name: engine-speed
+
+# Two builds side by side on one runner: the base commit and this branch's head. First a digest of every observation, legal
+# choice, log line and result of the same seeded games (any difference fails the job), then the speed of both, interleaved, at
+# 1, 2 and 4 threads, next to separate single-thread processes (what the machine itself can give), and a profile of the head.
+# It reads only files of the repository: the recorded Reg M-C export and the synthetic fixture teams.
+
+on:
+  push:
+    branches: ["2054-fast-**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-speed-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE: aec85fc195c41e5f9e10003b21b6209e63dbf467
+  DEX: tests/fixtures/areneon/dex-gen9championsvgc2026regmc-a2eddd7d.json
+  TEAMS: tests/fixtures/areneon/teams.txt
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # pinned: rust-toolchain.toml
+        with:
+          toolchain: 1.97.1
+          components: clippy, rustfmt
+
+      - name: Build base and head
+        run: |
+          set -euo pipefail
+          lscpu | grep -E 'Model name|^CPU\(s\)|Thread|L2|L3'
+          cargo fmt --check
+          git worktree add --detach ../base "$BASE"
+          cp examples/batch_digest.rs examples/batch_bench.rs ../base/examples/
+          for d in . ../base; do
+            (cd "$d" && cargo build --release --locked --example batch_bench --example bench --example batch_digest)
+          done
+
+      - name: The same games, byte for byte
+        run: |
+          set -euo pipefail
+          for seeds in showdown fast; do
+            for b in base head; do
+              dir=$([ "$b" = base ] && echo ../base || echo .)
+              "$dir/target/release/examples/batch_digest" "$DEX" "$TEAMS" 20000 1024 "$seeds" "$RUNNER_TEMP/$b-$seeds.txt" | tee "$RUNNER_TEMP/$b-$seeds.sum"
+            done
+            diff "$RUNNER_TEMP/base-$seeds.txt" "$RUNNER_TEMP/head-$seeds.txt" > "$RUNNER_TEMP/diff.txt" || head -5 "$RUNNER_TEMP/diff.txt"
+            cmp "$RUNNER_TEMP/base-$seeds.txt" "$RUNNER_TEMP/head-$seeds.txt"
+            cmp "$RUNNER_TEMP/base-$seeds.sum" "$RUNNER_TEMP/head-$seeds.sum"
+          done
+          RAYON_NUM_THREADS=1 target/release/examples/batch_digest "$DEX" "$TEAMS" 2000 64 showdown "$RUNNER_TEMP/one.txt"
+          head -2000 "$RUNNER_TEMP/head-showdown.txt" | cmp - "$RUNNER_TEMP/one.txt"
+
+      - name: Speed, interleaved
+        if: ${{ !cancelled() }}
+        run: python3 scripts/compare_speed.py --base ../base --head . --dex "$DEX" --teams "$TEAMS" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Profile of the head (one thread)
+        if: ${{ !cancelled() }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" > /dev/null
+          sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
+          export RAYON_NUM_THREADS=1
+          perf record -q -e cpu-clock -F 1999 -o "$RUNNER_TEMP/self.data" target/release/examples/batch_bench "$DEX" "$TEAMS" 256 15000 showdown
+          perf record -q -e cpu-clock -F 499 --call-graph dwarf,16384 -o "$RUNNER_TEMP/perf.data" target/release/examples/batch_bench "$DEX" "$TEAMS" 256 1500 showdown
+          echo "::group::self"; perf report -i "$RUNNER_TEMP/self.data" --no-children --percent-limit 0.4 --stdio 2>/dev/null | grep -v '^#' | head -100; echo "::endgroup::"
+          echo "::group::with callees"; timeout 600 perf report -i "$RUNNER_TEMP/perf.data" --children -g none --percent-limit 1 --stdio 2>/dev/null | grep -v '^#' | head -140; echo "::endgroup::"
