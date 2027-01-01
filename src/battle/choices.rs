@@ -202,6 +202,40 @@ impl Battle {
         Some(request)
     }
 
+    /// What [`Battle::request_json`] says about the side's active slot beside
+    /// its moves, without building the request.
+    pub(crate) fn request_view(&self, s: usize, slot: usize) -> crate::tracker::RequestView {
+        let mut view = crate::tracker::RequestView::default();
+        if self.request != RequestState::Move || !self.side_has_actives(s) {
+            return view;
+        }
+        let side = &self.sides[s];
+        let Some(r) = (slot < side.n_active)
+            .then(|| self.active(s, slot))
+            .flatten()
+        else {
+            return view;
+        };
+        if self.locked_move(r).is_some() {
+            view.trapped = true;
+            return view;
+        }
+        let (m, last) = (self.mon(r), self.is_last_active(r));
+        view.maybe_disabled = last
+            && (side.n_active == 1 || !self.revealed(s, slot, Reveal::Disabled))
+            && self
+                .foes_of(r)
+                .into_iter()
+                .any(|f| self.mon(f).vol.imprison);
+        if side.mons[side.n_active..].iter().any(|m| !m.fainted) {
+            view.trapped = m.trapped == Trapped::Yes
+                || (m.trapped == Trapped::Hidden
+                    && (!last || self.revealed(s, slot, Reveal::Trapped)));
+            view.maybe_trapped = !view.trapped && m.maybe_trapped && last;
+        }
+        view
+    }
+
     fn request_json_without_cancel(&self, s: usize) -> Option<Value> {
         let side_data = self.side_request_data(s);
         match self.request {
