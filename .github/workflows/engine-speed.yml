@@ -70,6 +70,12 @@ jobs:
           python3 scripts/compare_speed.py --base ../base --head . --dex "$DEX" --teams "$TEAMS" \
             --preload "$(ls /usr/lib/x86_64-linux-gnu/libmimalloc.so.2* | head -1)" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: What one damage question costs
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --release --locked --example damage_bench
+          for _ in 1 2 3; do target/release/examples/damage_bench "$DEX" "$TEAMS"; done | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Profile of the head (one thread)
         if: ${{ !cancelled() }}
         run: |
