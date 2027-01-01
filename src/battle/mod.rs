@@ -204,6 +204,8 @@ pub(crate) struct ProbeReached {
 pub struct Team {
     mons: Vec<Mon>,
     sheet: String,
+    /// The sets it was made from.
+    pub(crate) sets: std::sync::Arc<[MonSet]>,
 }
 
 impl Team {
@@ -215,6 +217,7 @@ impl Team {
                 .map(|(p, s)| build_mon(dex, s, p))
                 .collect(),
             sheet: open_sheet(dex, sets),
+            sets: sets.into(),
         }
     }
 }
@@ -378,6 +381,7 @@ impl Battle {
             let Team {
                 mut mons,
                 mut sheet,
+                sets: _,
             } = team;
             // Showdown's Pokemon constructor: the set's gender, else the
             // species' fixed one, else a random draw (side by side, in team order).
@@ -502,7 +506,7 @@ impl Battle {
         // The size only when the format picks a subset (`pickedTeamSize`).
         match b.dex.format.picked_team_size {
             Some(size) => b.add(format!("|teampreview|{size}")),
-            None => b.add("|teampreview".to_string()),
+            None => b.add("|teampreview"),
         }
         b
     }

@@ -658,8 +658,7 @@ impl Battle {
                     // onRestart, for a Wish that never comes (see below).
                     if waiting.starting_turn == 255 {
                         self.add(
-                            "|-hint|A previous Wish is stuck on this slot and will never resolve."
-                                .to_string(),
+                            "|-hint|A previous Wish is stuck on this slot and will never resolve.",
                         );
                     }
                     self.fail_move(r);

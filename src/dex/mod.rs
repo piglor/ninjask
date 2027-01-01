@@ -320,6 +320,7 @@ type IdMap<V> = HashMap<String, V, BuildHasherDefault<IdHasher>>;
 /// battle of the process shares, so battles on different threads wait for
 /// each other; here the count belongs to the holder.
 #[derive(Clone, Debug)]
+#[allow(clippy::redundant_allocation)] // the outer count is the point
 pub struct DexRef(Arc<Arc<Dex>>);
 
 impl DexRef {
