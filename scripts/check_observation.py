@@ -10,7 +10,7 @@ Two checks on generated teams, closed sheets, both on Showdown seeds:
   would repeat, because it uses the same tracker.
 
 A test that cannot fail proves nothing, so both are run again with leaks planted in the observation
-(`LEAKS`, here only, never in the engine), and each one must be found. Floors on the number of decisions are
+(`LEAKS`, here only, never in the engine), and each one must be found in the very numbers it was planted in. Floors on the number of decisions are
 fixed below: a run under its floor fails as "not tested".
 
     python scripts/check_observation.py channel --games 10000 --workers 4
@@ -42,6 +42,9 @@ TURN_LIMIT = 60
 # Floors, fixed before the first run.
 CHANNEL_DECISIONS_PER_GAME = 8
 TWIN_DECISIONS = 1000
+# Of each 1,000 games in the first check: choices refused for something hidden, and decisions whose request says
+# that a Pokémon that could otherwise switch is trapped, or may be.
+REFUSALS, TRAPPED, MAYBE_TRAPPED = 10, 20, 20
 LEAK_GAMES = 60
 MAX_PAIRS = 8000
 
@@ -225,8 +228,29 @@ def leak_brought(row: dict, truth: Truth) -> None:
             row["obs"][SIDE_FLOATS + (int(c) - 1) * MON_FLOATS + 2] = 1.0
 
 
+def leak_team_position(row: dict, truth: Truth) -> None:
+    """Where the foe's Pokémon stand in its team, also those it has not shown."""
+    if not row["preview"][0]:
+        for at, c in enumerate(truth.brought):
+            row["places"][((6 + int(c) - 1) * 2) + 1] = at + 1
+
+
+def leak_max_hp(row: dict, truth: Truth) -> None:
+    """The foe's maximum HP among the further facts, where only one's own stands."""
+    for i, p in foe_rows(row, truth):
+        row["facts"][(ninjask.FACTS_LEN - 10) // 2 + i * 21 + 2] = p["maxhp"]
+
+
+def leak_ready(row: dict, truth: Truth) -> None:
+    """At team preview, that the foe has chosen."""
+    if row["preview"][0] and truth.foe_choice:
+        row["preview"][0] = 2
+
+
 def leak_choice(row: dict, truth: Truth) -> None:
-    row["obs"][-1] += zlib.crc32(truth.foe_choice.encode()) % 1000 + 1
+    """What the foe has chosen; nothing when it has not."""
+    if truth.foe_choice:
+        row["obs"][-1] += zlib.crc32(truth.foe_choice.encode()) % 1000
 
 
 def leak_sleep(row: dict, truth: Truth) -> None:
@@ -253,7 +277,30 @@ LEAKS = {
     "the foe's choice": (leak_choice, "pending"),
     "sleep turns": (leak_sleep, "sleep"),
     "order of moves": (leak_move_order, "moves"),
+    "team position": (leak_team_position, "back"),
+    "maximum HP": (leak_max_hp, "spread"),
+    "foe is ready": (leak_ready, "pending"),
 }
+
+
+def plant(leak: str, row: dict[str, np.ndarray], truth: Truth) -> set[tuple[str, int]]:
+    """Plant the leak in the row; the numbers it changed, as (buffer, index). The list of choices counts as one."""
+    before = {f: a.copy() for f, a in row.items()}
+    LEAKS[leak][0](row, truth)
+    if row["actions"].shape != before["actions"].shape:
+        return {("actions", 0)}
+    return {(f, int(i)) for f in FIELDS for i in np.flatnonzero(row[f].ravel() != before[f].ravel())}
+
+
+def found_where(a: dict[str, np.ndarray], b: dict[str, np.ndarray], planted: set[tuple[str, int]]) -> str | None:
+    """"found" when the two rows differ in planted numbers and in no other, "elsewhere" when also in others."""
+    at: set[tuple[str, int]] = set()
+    for f in FIELDS:
+        if a[f].shape != b[f].shape:
+            at.add((f, 0))
+        else:
+            at |= {(f, int(i)) for i in np.flatnonzero(a[f].ravel() != b[f].ravel())}
+    return None if not at else "found" if at <= planted else "elsewhere"
 
 
 # ------------------------------------------------------------------ teams and games
@@ -286,8 +333,9 @@ def a_team(rng: random.Random, focus: tuple[str, ...] = ()) -> str:
 
 def imprison_teams(rng: random.Random) -> tuple[str, str, str]:
     """A team, and a foe's whose first Pokémon knows Imprison and, unseen, a move of that team's second; then the same
-    foe without that move. The request of the first would show it at once. In this format no trap is hidden (only Mega
-    Gengar traps), but this is."""
+    foe without that move. The request shows the first Pokémon at once which of its moves are disabled, and the last
+    one only that some may be, so there the legal choices hold something secret. A trap never does in this format: the
+    request hides Mega Gengar's from the last Pokémon too, but everyone knows its ability."""
     sets = [[s.split("|") for s in a_team(rng).split("]")] for _ in range(2)]
     known = {m for s in sets[0] for m in s[4].split(",")}
     other = [m for m in sorted(ninjask.dex(FORMAT).generic_moves()) if m not in {ninjask.to_id(k) for k in known}]
@@ -297,6 +345,17 @@ def imprison_teams(rng: random.Random) -> tuple[str, str, str]:
         sets[1][0][4] = ",".join(["imprison", seen, move])
         foes.append("]".join("|".join(s) for s in sets[1]))
     return "]".join("|".join(s) for s in sets[0]), foes[0], foes[1]
+
+
+def trap_team(rng: random.Random) -> str:
+    """A team led by a Gengar with its Mega Stone: the only trap of the format, which no `focus` on the ability finds,
+    as Mega formes are in no team."""
+    while True:
+        holder = ninjask.supported_test_team(FORMAT, rng, size=1, species_pool=["gengar"], focus=frozenset({"gengarite"}))
+        if ninjask.to_id(holder.split("|")[2]) == "gengarite" and len(set(holder.split("|")[4].split(","))) == 4:
+            break
+    others = [s for s in a_team(rng).split("]") if "gengar" not in ninjask.to_id(s.split("|")[1] or s.split("|")[0])]
+    return "]".join([holder, *others[:5]])
 
 
 def rank(*key: object) -> int:
@@ -418,14 +477,19 @@ def channel_games(job: tuple[int, int, str | None]) -> Counter:
     seed, n, leak = job
     dex, counts = ninjask.dex(FORMAT), Counter()
     rng = random.Random(f"channel {seed}")
-    focus = (("shadowtag",), ("imprison",), ("spore", "sleeppowder", "hypnosis"), (), (), (), ())
+    focus = ((), ("imprison",), ("spore", "sleeppowder", "hypnosis"), (), (), (), ())
     games = []
     for g in range(n):
         key = f"channel {seed} {g}"
         teams = (a_team(rng, focus[g % 7]), a_team(rng, focus[(g + 1 + g // 7) % 7]))
         orders = (as_listed(rng.sample(range(1, 7), 4)), as_listed(rng.sample(range(1, 7), 4)))
-        if leak == "true choices":  # rare in the other games
+        # Every tenth game with a hidden disabled move and every tenth with a trap, held by either player.
+        if leak == "true choices" or g % 10 == 9:
             teams, orders = imprison_teams(rng)[:2], ("1234", "1234")
+        elif g % 10 == 8:
+            teams, orders = (a_team(rng), trap_team(rng)), ("1234", "1234")
+        if g // 10 % 2 and leak is None:
+            teams, orders = teams[::-1], orders[::-1]
         games.append(Game(teams, showdown_seed(key), key, orders))
     table = Table(dex, games)
     views = [[ChannelView(dex, s) for s in range(2)] for _ in games]
@@ -434,14 +498,20 @@ def channel_games(job: tuple[int, int, str | None]) -> Counter:
         for k, s, row, new, _ in found:
             view = views[k][s]
             view.feed(new)
-            if leak:
-                LEAKS[leak][0](row, table.truth(k, s, chosen.get((k, 1 - s), "")))
+            planted = plant(leak, row, table.truth(k, s, chosen.get((k, 1 - s), ""))) if leak else set()
             counts["decisions"] += 1
+            for active in view.request.get("active", []):
+                if len(active["moves"]) > 1:  # not a charging or raging Pokémon
+                    counts["trapped"] += active.get("trapped", False)
+                    counts["maybe trapped"] += active.get("maybeTrapped", False)
             counts["effects unknown to encode.rs"] += unknown_effects(row)
-            if d := different(row, view.observation()):
-                counts["different"] += 1
-                if leak:
+            seen = view.observation()
+            if leak:
+                if where := found_where(row, seen, planted):
+                    counts[where] += 1
                     return counts
+            elif d := different(row, seen):
+                counts["different"] += 1
                 if counts["different"] <= 3:
                     print(f"{games[k].policy} turn {table.batch.turn(k)} {SEATS[s]}: {d}", flush=True)
         picks = [(k, s, text) for k, s, _, _, text in found]
@@ -533,11 +603,10 @@ def twins(kind: str, key: str, dex: ninjask.Dex) -> tuple[Game, Game]:
 
 
 def note(table: Table, k: int, channel, row: dict, truth: Truth, leak: str | None) -> tuple:
-    """An entry: the player's channel so far, its buffers, the turn, and what is hidden from it."""
+    """An entry: the player's channel so far, its buffers, the turn, what is hidden from it, what was planted."""
     hidden = json.dumps(truth.foe, sort_keys=True) + truth.foe_choice
-    if leak:
-        LEAKS[leak][0](row, truth)
-    return channel.hexdigest(), row, table.batch.turn(table.slots[k]), hashlib.sha256(hidden.encode()).hexdigest()
+    planted = plant(leak, row, truth) if leak else set()
+    return channel.hexdigest(), row, table.batch.turn(table.slots[k]), hashlib.sha256(hidden.encode()).hexdigest(), planted
 
 
 def record(table: Table, leak: str | None) -> None:
@@ -575,13 +644,14 @@ def record_pending(table: Table, leak: str | None) -> None:
 
 def compare(pairs: list[tuple[tuple, tuple]], name: str, counts: Counter, quiet: bool) -> None:
     """Entries of two games in turn, until the player's channels differ."""
-    for (ca, ra, turn, ha), (cb, rb, _, hb) in pairs:
+    for (ca, ra, turn, ha, pa), (cb, rb, _, hb, pb) in pairs:
         if ca != cb:
             break
         counts["compared"] += 1
         counts["compared, hidden facts differ, after turn 1"] += turn > 1 and ha != hb
         if d := different(ra, rb):
             counts["different"] += 1
+            counts[str(found_where(ra, rb, pa | pb))] += 1
             if counts["different"] <= 3 and not quiet:
                 print(f"{name} turn {turn}: {d}", flush=True)
 
@@ -637,6 +707,13 @@ def twin_games(job: tuple[str, int, int, str | None]) -> Counter:
 # ------------------------------------------------------------------ the runs
 
 
+def verdict(what: str, found: Counter) -> bool:
+    """A planted leak counts only when it shows in the numbers it was planted in, and nothing shows elsewhere."""
+    good = found["found"] > 0 and found["elsewhere"] == 0
+    print(f"{what}:", f"found {found['found']} times, elsewhere {found['elsewhere']}", "" if good else "NOT FOUND FOR ITS OWN REASON", flush=True)
+    return good
+
+
 def run_channel(pool: ProcessPoolExecutor, games: int) -> bool:
     size = 50
     total = sum(pool.map(channel_games, [(s, size, None) for s in range(-(-games // size))]), Counter())
@@ -645,9 +722,12 @@ def run_channel(pool: ProcessPoolExecutor, games: int) -> bool:
     if total["effects unknown to encode.rs"]:
         print("an effect has no number in encode::VOLATILES")
         ok = False
+    for what, least in (("refused", REFUSALS), ("trapped", TRAPPED), ("maybe trapped", MAYBE_TRAPPED)):
+        if total[what] * 1000 < least * games:
+            print(f"{what}: NOT TESTED (below the floor of {least} in 1,000 games)")
+            ok = False
     for leak, found in zip(LEAKS, pool.map(channel_games, [(10_000, LEAK_GAMES, x) for x in LEAKS])):
-        print(f"planted {leak!r}:", "found" if found["different"] else "NOT FOUND", f"after {found['decisions']} decisions", flush=True)
-        ok &= found["different"] > 0
+        ok &= verdict(f"planted {leak!r}", found)
     return ok
 
 
@@ -666,8 +746,7 @@ def run_twins(pool: ProcessPoolExecutor, workers: int, classes: tuple[str, ...])
     for leak, (_, kind) in LEAKS.items():
         if kind in classes:
             found = sum(pool.map(twin_games, [(kind, 10_000 + w, LEAK_GAMES, leak) for w in range(workers)]), Counter())
-            print(f"planted {leak!r} in twins {kind}:", f"found {found['different']} times" if found["different"] else "NOT FOUND", flush=True)
-            ok &= found["different"] > 0
+            ok &= verdict(f"planted {leak!r} in twins {kind}", found)
     return ok
 
 
