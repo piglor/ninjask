@@ -789,6 +789,18 @@ impl Battle {
             }
         }
         let rule = self.joint_rule(s);
+        // Doubles, by far the most common: two plain loops.
+        if let [first, second] = per_slot {
+            for a in first {
+                for b in second {
+                    let joint = [*a, *b];
+                    if rule.accepts(&joint) {
+                        f(&joint);
+                    }
+                }
+            }
+            return;
+        }
         let mut cur = Joint::new();
         rec(per_slot, &mut cur, &mut |c| {
             if rule.accepts(c) {
@@ -946,6 +958,7 @@ struct JointRule {
 }
 
 impl JointRule {
+    #[inline(always)]
     fn accepts(&self, choice: &[SlotChoice]) -> bool {
         let (mut switches_left, mut passes_left) = (self.forced_switches, self.forced_passes);
         let mut to: ArrayVec<usize, MAX_ACTIVE_PER_SIDE> = ArrayVec::new();
