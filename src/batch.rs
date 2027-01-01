@@ -572,6 +572,8 @@ impl Batch {
         for made in self.damage.iter().flatten() {
             all.asked += made.counts.asked;
             all.worked_out += made.counts.worked_out;
+            all.moves += made.counts.moves;
+            all.started += made.counts.started;
         }
         all
     }

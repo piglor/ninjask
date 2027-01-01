@@ -192,6 +192,9 @@ pub struct RowCounts {
     /// Pairs of Pokémon looked at, and those worked out anew.
     pub asked: u64,
     pub worked_out: u64,
+    /// Moves worked out anew, and scenario battles started for them.
+    pub moves: u64,
+    pub started: u64,
 }
 
 impl DamageRows {
@@ -366,6 +369,7 @@ impl DamageRows {
             return *rows;
         }
         self.counts.worked_out += 1;
+        self.counts.moves += moves.iter().flatten().count() as u64;
         let rows = self.work_out(&question);
         self.answers.insert(question, rows);
         rows
@@ -379,6 +383,7 @@ impl DamageRows {
         let _ = self
             .prober
             .damage_of_moves(&a, &d, &field_state(&q.field), &ids, &mut answers[..]);
+        self.counts.started = self.prober.counts.started;
         let mut answers = answers.iter();
         q.moves.map(|id| match id {
             None => NO_ROW,

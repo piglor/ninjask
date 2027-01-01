@@ -73,11 +73,17 @@ jobs:
           for name, more in (("own", {}), ("both", {"foe_moves": True})):
               open(f"{name}.json", "w").write(json.dumps({**head["typical"], **more}))
           PY
+          # Many teams: with the few of the fixture a table of answers would look better than it is in training.
+          .venv/bin/python - <<'PY'
+          import random, ninjask
+          rng, f = random.Random(5), "gen9championsvgc2026regmd"
+          open("teams.txt", "w").write("".join(ninjask.supported_test_team(f, rng) + "\n" for _ in range(3000)))
+          PY
           target/release/examples/damage_bench "$dex" tests/fixtures/areneon/teams.txt 50000
           for round in 1 2 3; do
             for threads in 1 4; do
               for typical in "" own.json both.json; do
-                echo "threads $threads typical ${typical:-none}: $(RAYON_NUM_THREADS=$threads target/release/examples/damage_rows_bench "$dex" tests/fixtures/areneon/teams.txt 256 1500 showdown $typical | tr '\n' ' ')"
+                echo "threads $threads typical ${typical:-none}: $(RAYON_NUM_THREADS=$threads target/release/examples/damage_rows_bench "$dex" teams.txt 256 1500 showdown $typical | tr '\n' ' ')"
               done
             done
           done
@@ -88,7 +94,8 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" > /dev/null
           sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
           dex=$(find data/derived/format -name 'gen9championsvgc2026regmd.json')
-          RAYON_NUM_THREADS=1 perf record -q -F 999 -g -o perf.data target/release/examples/damage_rows_bench "$dex" tests/fixtures/areneon/teams.txt 256 1500 showdown own.json
+          RUSTFLAGS="-C force-frame-pointers=yes" cargo build --release --example damage_rows_bench --target-dir fp
+          RAYON_NUM_THREADS=1 perf record -q -F 999 -g -o perf.data fp/release/examples/damage_rows_bench "$dex" teams.txt 256 1500 showdown both.json
           perf report -i perf.data --no-children --stdio -g none --percent-limit 0.5 2>/dev/null | grep -v '^#' | grep -v '^$' | head -60
           echo "--- with what they call"
-          perf report -i perf.data --children --stdio -g none --percent-limit 1.5 2>/dev/null | grep -v '^#' | grep -v '^$' | head -70
+          perf report -i perf.data --children --stdio -g none --percent-limit 1 --no-inline 2>/dev/null | grep -v '^#' | grep -v '^$' | cut -c1-170 | head -110

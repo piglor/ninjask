@@ -96,10 +96,12 @@ fn main() {
     let counts = batch.damage_counts();
     if counts.asked > 0 {
         println!(
-            "observe {:.2} microseconds a decision; pairs of Pokémon a decision {:.2}, worked out anew {:.2}",
+            "observe {:.2} microseconds a decision; pairs of Pokémon a decision {:.2}, worked out anew {:.2}; moves {:.2}, battles started {:.2}",
             1e6 * t_obs / decisions as f64,
             counts.asked as f64 / decisions as f64,
-            counts.worked_out as f64 / decisions as f64
+            counts.worked_out as f64 / decisions as f64,
+            counts.moves as f64 / decisions as f64,
+            counts.started as f64 / decisions as f64
         );
     } else {
         println!(
