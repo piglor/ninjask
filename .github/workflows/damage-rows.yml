@@ -93,13 +93,16 @@ jobs:
           cp examples/damage_rows_bench.rs ../base/examples/
           (cd ../base && cargo build --release --example damage_rows_bench)
           bench=target/release/examples/damage_rows_bench
+          # The rows that changed: only numbers the base lacked beside a status and an ability that sets a field.
+          status=0
           for mode in fast showdown; do
-            for typical in own both; do
-              old=$(../base/$bench "$dex" teams.txt 512 6000 $mode $typical.json digest | grep digest)
-              new=$($bench "$dex" teams.txt 512 6000 $mode $typical.json digest | grep digest)
-              echo "$mode $typical: base $old; head $new"
-              test -n "$new" && test "$old" = "$new"
+            for build in base head; do
+              dir=$([ "$build" = base ] && echo ../base || echo .)
+              "$dir/$bench" "$dex" teams.txt 512 20000 $mode both.json digest "$RUNNER_TEMP/$build" | grep "digest\|games"
             done
+            echo "$mode:"
+            .venv/bin/python scripts/compare_damage_rows.py "$RUNNER_TEMP/base" "$RUNNER_TEMP/head" || status=1
+            rm "$RUNNER_TEMP"/{base,head}.{bin,txt}
           done
           for round in 1 2 3; do
             for threads in 1 4; do
@@ -110,6 +113,7 @@ jobs:
               done
             done
           done
+          exit $status
 
       - name: Profile with the numbers on
         if: ${{ !cancelled() }}

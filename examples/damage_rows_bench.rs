@@ -1,10 +1,14 @@
 //! What the damage numbers of an observation cost (`ninjask::damage_rows`): N
 //! battles, a random policy, finished battles restarted until GAMES games have
 //! finished, and the time of one decision's observation.
-//! `cargo run --release --example damage_rows_bench -- <dex.json> <teams.txt> [N] [GAMES] [fast|showdown] [TYPICAL.json] [digest]`;
-//! without the last one the same games are played without the numbers. Set
+//! `cargo run --release --example damage_rows_bench -- <dex.json> <teams.txt> [N] [GAMES] [fast|showdown] [TYPICAL.json] [digest [OUT]]`;
+//! without TYPICAL.json the same games are played without the numbers. OUT.bin
+//! gets the numbers of every decision and OUT.txt who stood on the field, for
+//! `scripts/compare_damage_rows.py`. Set
 //! RAYON_NUM_THREADS to vary the thread count.
 
+use std::fs::File;
+use std::io::{BufWriter, Write};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -35,6 +39,9 @@ fn main() {
     // With an argument more: a digest of every damage number, to compare two builds.
     let digests = args.get(7).is_some();
     let (mut digest, mut rows) = (0u64, 0usize);
+    let mut out = args.get(8).map(|path| {
+        ["bin", "txt"].map(|end| BufWriter::new(File::create(format!("{path}.{end}")).unwrap()))
+    });
     let start = |b: &mut Batch, i: usize, started: &mut usize| {
         let (a, c) = (
             &pool[(7 * *started) % pool.len()],
@@ -69,6 +76,24 @@ fn main() {
                     (digest.rotate_left(5) ^ x as u32 as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
             }
             rows += o.damage.chunks_exact(5).filter(|row| row[0] != 0).count();
+        }
+        if let Some([numbers, text]) = &mut out {
+            for x in &o.damage {
+                numbers.write_all(&x.to_le_bytes()).unwrap();
+            }
+            for who in o.who.chunks_exact(2) {
+                let (b, me) = (batch.battle(who[0] as usize).unwrap(), who[1] as usize);
+                // The player's own two first, then the foe's.
+                for side in [me, 1 - me] {
+                    for m in b.sides[side].mons.iter().take(2) {
+                        let (species, ability) =
+                            (b.dex.species(m.species), b.dex.ability(m.ability));
+                        write!(text, "{},{},{}|", species.name, ability.id, m.status.id()).unwrap();
+                    }
+                }
+                let field = (b.field.weather, b.field.terrain);
+                writeln!(text, "{:?},{:?}", field.0, field.1).unwrap();
+            }
         }
         decisions += m;
         let picks: Vec<(usize, usize, usize)> = (0..m)
