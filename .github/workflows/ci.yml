@@ -112,6 +112,8 @@ jobs:
 
   # Licences, sources and advisories of the Cargo.lock dependencies (deny.toml).
   supply-chain:
+    needs: md-commander
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -127,6 +129,8 @@ jobs:
   # team built around each one (1000 synthetic games), then the pairs of them with the
   # mechanics they interact with. A move the engine does not simulate stops the step.
   md-moves:
+    needs: checks
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -183,6 +187,8 @@ jobs:
   # team built around each one (1000 synthetic games). An ability the engine does not simulate
   # ends its run.
   md-abilities:
+    needs: md-moves
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -233,6 +239,8 @@ jobs:
   # (1000 synthetic games, a Tatsugiri and a Dondozo on one team), then the pairs of the Tatsugiri line,
   # Dondozo and the moves that target.
   md-commander:
+    needs: md-abilities
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -284,10 +292,13 @@ jobs:
   # synthetic and real teams, the chaos teams in three mixes, refused and repeated choices,
   # and the protocol tracker. Every check compares the two simulators after every input.
   fidelity:
+    needs: checks
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         part: [reference, chaos-1, chaos-2, pairs, choices, md-items, md-mirror-herb]
     steps:
@@ -393,6 +404,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         part: [channel, "twins item,ability,moves,imprison", "twins spread,back,illusion", "twins sleep,pending,slot"]
     env:
