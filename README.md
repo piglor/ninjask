@@ -531,13 +531,15 @@ built from `src/python.rs` as `ninjask._core` and re-exported by the package)
   first), and `.encode_ids()` its species, items, abilities and moves as
   `ninjask.IDS_LEN` int16 values (0 when unknown), and `.encode_places()`
   where they stand as `ninjask.PLACES_LEN` int8 values (the target number of
-  each Pokémon on the field and the team position a switch names), as bytes
-  for `numpy.frombuffer`; layouts in `src/encode.rs`.
+  each Pokémon on the field and the team position a switch names), and
+  `.encode_facts()` what else the view knows as `ninjask.FACTS_LEN` int16
+  values (own stats and PP, effects, hazards, how long things have lasted),
+  as bytes for `numpy.frombuffer`; layouts in `src/encode.rs`.
 - `Batch(dex, n, names=None, channels=False, record_draws=False)`: `n`
   battles with both players' trackers (made when `observe` is first called),
   stepped in parallel with the GIL released. `.reset(i, team1, team2, seed)`,
   `.reset_many(...)`, `.observe()` (every pending decision: who, the
-  observation, ids and places, the legal actions and their offsets),
+  observation, ids, places and facts, the legal actions and their offsets),
   `.step(choices)` (one index per decision; all checked before any is
   applied; per decision bit 0 refused for something hidden, bit 1 the battle
   ended, bit 2 refused as invalid), `.dones()`, `.winner(i)`, `.turn(i)`, `.battle(i)` (a copy).

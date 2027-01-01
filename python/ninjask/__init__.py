@@ -23,6 +23,7 @@ if TYPE_CHECKING:
         ACTION_FIELDS,
         ACTION_WIDTH,
         DEFAULT_MAX_PATHS,
+        FACTS_LEN,
         IDS_LEN,
         OBS_LEN,
         PLACES_LEN,
@@ -50,6 +51,7 @@ else:
     OBS_LEN = _compiled.OBS_LEN
     IDS_LEN = _compiled.IDS_LEN
     PLACES_LEN = _compiled.PLACES_LEN
+    FACTS_LEN = _compiled.FACTS_LEN
     ACTION_FIELDS = _compiled.ACTION_FIELDS
     ACTION_WIDTH = _compiled.ACTION_WIDTH
     DEFAULT_MAX_PATHS = _compiled.DEFAULT_MAX_PATHS
@@ -72,6 +74,7 @@ __all__ = [
     "EnumerationMode",
     "Dex",
     "EngineGameResult",
+    "FACTS_LEN",
     "FIXTURE_POOL",
     "IDS_LEN",
     "MAX_RETRIES",

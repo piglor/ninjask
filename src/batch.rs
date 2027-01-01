@@ -120,6 +120,8 @@ pub struct Observation {
     pub ids: Vec<i16>,
     /// `PLACES_LEN` values per decision ([`encode::places`]).
     pub places: Vec<i8>,
+    /// `FACTS_LEN` values per decision ([`encode::facts`]).
+    pub facts: Vec<i16>,
     /// `ACTION_WIDTH` values per legal choice: [`encode::action_row`] for
     /// move and switch requests; at team preview the team positions sent
     /// (1-based, leads first), padded with 0.
@@ -341,6 +343,7 @@ impl Batch {
                     encode::observation(&trackers[s], &mut o.obs);
                     encode::ids(&trackers[s], &mut o.ids);
                     encode::places(&trackers[s], &mut o.places);
+                    encode::facts(&trackers[s], &mut o.facts);
                     o.offsets.push(o.actions.len() as u32 / ACTION_WIDTH as u32);
                     if env.battle.request == RequestState::TeamPreview {
                         o.preview.push(1);
@@ -373,6 +376,7 @@ impl Batch {
             out.obs.extend(p.obs);
             out.ids.extend(p.ids);
             out.places.extend(p.places);
+            out.facts.extend(p.facts);
             out.offsets.extend(p.offsets.iter().map(|o| o + base));
             out.actions.extend(p.actions);
         }

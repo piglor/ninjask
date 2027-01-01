@@ -26,7 +26,7 @@ class _Stand:
 Dex, Battle, Tracker, Batch, Outcome, EnumerationMode, BattleStateKey = (
     type(name, (_Stand,), {}) for name in "Dex Battle Tracker Batch Outcome EnumerationMode BattleStateKey".split()
 )
-for _name in ("SHOWDOWN_COMMIT", "OBS_LEN", "IDS_LEN", "PLACES_LEN", "ACTION_FIELDS", "ACTION_WIDTH", "DEFAULT_MAX_PATHS"):
+for _name in ("SHOWDOWN_COMMIT", "OBS_LEN", "IDS_LEN", "PLACES_LEN", "FACTS_LEN", "ACTION_FIELDS", "ACTION_WIDTH", "DEFAULT_MAX_PATHS"):
     globals()[_name] = getattr(core, _name)
 """
 

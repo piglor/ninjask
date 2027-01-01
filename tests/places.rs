@@ -5,9 +5,13 @@
 use std::sync::Arc;
 
 use ninjask::batch::{Batch, Observation, ACTION_WIDTH};
-use ninjask::encode::{ACTION_FIELDS, IDS_LEN, MON_FLOATS, MON_IDS, OBS_LEN, PLACES_LEN};
+use ninjask::encode::{
+    facts, ids, ACTION_FIELDS, FACTS_LEN, FIELD_FACTS, IDS_LEN, MON_FACTS, MON_FLOATS, MON_IDS,
+    OBS_LEN, PLACES_LEN, PLACE_FACTS, SIDE_FACTS, VOLATILES,
+};
 use ninjask::rng::{Rng, Seed};
 use ninjask::state::RequestState;
+use ninjask::tracker::Tracker;
 use ninjask::Dex;
 
 fn fixture(name: &str) -> String {
@@ -255,4 +259,69 @@ fn step_reports_a_choice_refused_for_something_hidden_and_keeps_the_decision() {
     let r = batch.step(&[(0, 0, 0)]).unwrap()[0];
     assert!(!r.refused && !r.invalid && !r.ended);
     assert!(!batch.pending().contains(&(0, 0)));
+}
+
+/// A player's facts after `lines`, for the first player.
+fn facts_after(lines: &[&str]) -> Vec<i16> {
+    let mut t = Tracker::new(dex(), 0);
+    for l in lines {
+        t.feed(l);
+    }
+    let mut out = Vec::new();
+    facts(&t, &mut out);
+    assert_eq!(out.len(), FACTS_LEN);
+    ids(&t, &mut Vec::new());
+    out
+}
+
+#[test]
+fn the_facts_hold_effects_by_place_and_how_long_things_have_lasted() {
+    let start = [
+        "|switch|p1a: Snorlax|Snorlax, L50, M|100/100",
+        "|switch|p1b: Pelipper|Pelipper, L50, F|100/100",
+        "|switch|p2a: Umbreon|Umbreon, L50, M|100/100",
+        "|switch|p2b: Clefable|Clefable, L50, F|100/100",
+        "|turn|1",
+        "|-weather|RainDance",
+        "|-sidestart|p2: Player 2|move: Tailwind",
+        "|-start|p2b: Clefable|confusion",
+        "|-start|p1a: Snorlax|perish3",
+        "|move|p2a: Umbreon|Snarl|p1a: Snorlax",
+        "|upkeep",
+        "|turn|2",
+    ];
+    let side = 6 * MON_FACTS + 2 * PLACE_FACTS + SIDE_FACTS;
+    let place = |s: usize, p: usize| s * side + 6 * MON_FACTS + p * PLACE_FACTS;
+    let confusion = 25 + VOLATILES.iter().position(|v| *v == "confusion").unwrap();
+    let f = facts_after(&start);
+    // Rows: level and gender, a move seen used once, PP unknown.
+    assert_eq!(f[..2], [50, 1]);
+    assert_eq!(f[MON_FACTS..MON_FACTS + 2], [50, 2]);
+    assert_eq!(f[side + 8..side + 16], [-1, -1, -1, -1, 1, 0, 0, 0]);
+    // Places: row, last move, turns since it came in, effects.
+    assert_eq!([0, 1].map(|p| f[place(0, p)]), [1, 2]);
+    assert_eq!([0, 1].map(|p| f[place(1, p)]), [1, 2]);
+    assert!(f[place(1, 0) + 1] > 0 && f[place(1, 1) + 1] == 0);
+    assert_eq!(f[place(1, 1) + 6], 3);
+    assert_eq!(f[place(1, 1) + confusion], 2);
+    assert_eq!(f[place(1, 0) + confusion], 0);
+    assert_eq!(f[place(0, 0) + 21], 4);
+    assert!((0..2).all(|s| (0..2).all(|p| f[place(s, p) + 24] == 0)));
+    // Tailwind of the foe's side, and the field: turn, rain.
+    let conditions = place(1, 2);
+    assert_eq!((f[conditions], f[place(0, 2)]), (2, 0));
+    let field = FACTS_LEN - FIELD_FACTS;
+    assert_eq!(f[field..field + 4], [2, 0, 2, 0]);
+    // A Pokémon that came in last turn can still use Fake Out; an unknown effect is counted.
+    let mut later = start.to_vec();
+    later.extend([
+        "|switch|p2b: Gengar|Gengar, L50, M|100/100",
+        "|-start|p2b: Gengar|Something New",
+        "|upkeep",
+        "|turn|3",
+    ]);
+    let f = facts_after(&later);
+    assert_eq!((f[place(1, 1)], f[place(1, 1) + 6]), (3, 2));
+    assert_eq!(f[place(1, 1) + confusion], 0);
+    assert_eq!(f[place(1, 1) + 24], 1);
 }

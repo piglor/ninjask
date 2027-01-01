@@ -385,6 +385,66 @@ jobs:
           NINJASK_FORMAT: gen9championsvgc2026regmd
         run: timeout 2400 .venv/bin/python scripts/check_pairs.py --ids mirrorherb,opportunist,intimidate,defiant,competitive,contrary,swordsdance,dragondance,coaching,spicyextract,swagger,weaknesspolicy,knockoff,trick,magicroom,psychup,batonpass --games-per-pair 2 --seed 7 --workers 4
 
+  # What a training batch shows a player is a function of that player's own channel: the observation built
+  # again from the channel alone, games with the foe's hidden facts changed, and leaks planted in the
+  # observation, each of which must be found (scripts/check_observation.py). The same bytes on 1 and 4 threads.
+  observation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [channel, "twins item,ability,moves", "twins spread,back,illusion", "twins sleep,pending,slot"]
+    env:
+      NINJASK_FORMAT: gen9championsvgc2026regmd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # pinned: rust-toolchain.toml
+        with:
+          toolchain: 1.97.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the package
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e '.[test]'
+
+      - name: Build Pokémon Showdown at the pinned commit
+        run: ./scripts/setup_showdown.sh
+
+      - name: Export the Reg M-D format
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmd')"
+
+      - name: The same bytes on 1 and 4 threads
+        if: ${{ !cancelled() && matrix.part == 'channel' }}
+        run: |
+          one=$(RAYON_NUM_THREADS=1 .venv/bin/python scripts/check_observation.py digest --games 400)
+          four=$(RAYON_NUM_THREADS=4 .venv/bin/python scripts/check_observation.py digest --games 400)
+          echo "$one $four"
+          test -n "$one" && test "$one" = "$four"
+
+      - name: A function of the player's channel (10,000 games)
+        if: ${{ !cancelled() && matrix.part == 'channel' }}
+        run: .venv/bin/python scripts/check_observation.py channel --games 10000 --workers 4
+
+      - name: Twins with the foe's hidden facts changed
+        if: ${{ !cancelled() && matrix.part != 'channel' }}
+        run: .venv/bin/python scripts/check_observation.py twins --workers 4 --classes "${PART#twins }"
+        env:
+          PART: ${{ matrix.part }}
+
   # The one check to require for the fidelity matrix: it fails when any part failed or was cancelled.
   fidelity-ok:
     needs: fidelity
