@@ -453,11 +453,13 @@ impl fmt::Display for Support {
 /// Showdown's toID.
 pub fn to_id(s: &str) -> String {
     if s.is_ascii() {
-        return s
-            .chars()
-            .filter(|c| c.is_ascii_alphanumeric())
-            .map(|c| c.to_ascii_lowercase())
-            .collect();
+        let mut id = String::with_capacity(s.len());
+        id.extend(
+            s.chars()
+                .filter(|c| c.is_ascii_alphanumeric())
+                .map(|c| c.to_ascii_lowercase()),
+        );
+        return id;
     }
     // Showdown's `toID` lowercases the whole text first, so a letter that
     // lowercases to ASCII counts (the Kelvin sign, a dotted capital I).

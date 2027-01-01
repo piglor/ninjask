@@ -10,7 +10,9 @@
 use std::sync::Arc;
 
 use serde_json::Value;
+use smallvec::SmallVec;
 
+use crate::battle::log::Ident;
 use crate::dex::types::*;
 use crate::dex::{Dex, DexRef};
 use crate::state::{SideCond, Terrain, Weather};
@@ -351,9 +353,9 @@ pub struct FieldView {
 /// or confirm (a rampage's hit).
 #[derive(Clone, Debug, Default)]
 struct MoveLine {
-    user: String,
+    user: Ident,
     id: Option<MoveId>,
-    target: String,
+    target: Ident,
     /// The slot condition or volatile it set, undone by the user's `-fail`.
     wish: Option<(usize, usize)>,
     healing_wish: Option<(usize, usize)>,
@@ -388,27 +390,44 @@ pub struct Tracker {
     /// The move the latest `move` line showed when another move (Copycat,
     /// Instruct, Metronome) called it, with its user: not one of the user's
     /// own, so a `-prepare` or a block message naming it reveals nothing.
-    called_move: Option<(String, String)>,
+    called_move: Option<(Ident, Ident)>,
     move_line: Option<MoveLine>,
     /// The Pokémon whose Cud Chew just activated: its next `-enditem` is
     /// the berry eaten again.
-    cud_eat: Option<String>,
+    cud_eat: Option<Ident>,
+    /// A trapping volatile's holder was recorded in this battle: until then
+    /// there is none to look for after each line.
+    traps_seen: bool,
 }
 
 /// A parsed protocol line: kind, positional arguments, `[key] value` tags.
 struct Line<'a> {
     kind: &'a str,
-    args: Vec<&'a str>,
-    tags: Vec<(&'a str, &'a str)>,
+    args: SmallVec<[&'a str; 6]>,
+    tags: SmallVec<[(&'a str, &'a str); 4]>,
 }
 
 impl<'a> Line<'a> {
     fn parse(raw: &'a str) -> Option<Line<'a>> {
         let raw = raw.strip_prefix('|')?;
-        let mut parts = raw.split('|');
+        // By bytes: the parts are too short for `split`'s search to pay.
+        let mut rest = Some(raw);
+        let mut parts = std::iter::from_fn(move || {
+            let text = rest?;
+            match text.bytes().position(|b| b == b'|') {
+                Some(i) => {
+                    rest = Some(&text[i + 1..]);
+                    Some(&text[..i])
+                }
+                None => {
+                    rest = None;
+                    Some(text)
+                }
+            }
+        });
         let kind = parts.next()?;
-        let mut args = Vec::new();
-        let mut tags = Vec::new();
+        let mut args = SmallVec::new();
+        let mut tags = SmallVec::new();
         for p in parts {
             if let Some(rest) = p.strip_prefix('[') {
                 if let Some(close) = rest.find(']') {
@@ -521,6 +540,7 @@ impl Tracker {
             called_move: None,
             move_line: None,
             cud_eat: None,
+            traps_seen: false,
         }
     }
 
@@ -552,6 +572,9 @@ impl Tracker {
     /// A `trapped` volatile ends silently when the Pokémon that trapped
     /// it leaves the field (Showdown's linked volatiles).
     fn sweep_traps(&mut self) {
+        if !self.traps_seen {
+            return;
+        }
         for s in 0..2 {
             for k in 0..self.sides[s].mons.len() {
                 let gone: Vec<String> = self.sides[s].mons[k]
@@ -585,6 +608,7 @@ impl Tracker {
             return;
         };
         let src = (hs, hk, self.sides[hs].mons[hk].entered);
+        self.traps_seen = true;
         if let Some(m) = self.mon_mut(who) {
             m.trap_sources.retain(|(v, _)| v != vol);
             m.trap_sources.push((vol.to_string(), src));
@@ -851,8 +875,7 @@ impl Tracker {
                 }
             }
             "-prepare" => {
-                let mv = l.arg(1).to_string();
-                self.reveal_move(l.arg(0), &mv, 0);
+                self.reveal_move(l.arg(0), l.arg(1), 0);
                 // Chilly Reception's `[premajor]` announces a move, not a charge.
                 if l.tag("premajor").is_none() {
                     if let Some(m) = self.mon_mut(l.arg(0)) {
@@ -1058,7 +1081,7 @@ impl Tracker {
         }
         // The request's move list, with PP, comes with a move request only.
         let has_active = b.request == RequestState::Move && needs;
-        let mut actives: Vec<(String, usize)> = Vec::new();
+        let mut actives: SmallVec<[(&str, usize); 2]> = SmallVec::new();
         for (i, em) in side.mons.iter().enumerate() {
             // The request's details: a temporary forme (Aegislash-Blade) shows
             // the base species.
@@ -1083,7 +1106,9 @@ impl Tracker {
                 }
             };
             let m = &mut self.sides[me].mons[idx];
-            m.name = em.name.to_string();
+            if *m.name != *em.name {
+                m.name = em.name.to_string();
+            }
             m.species = Some(em.base_species);
             m.level = em.level;
             m.gender = match em.gender.as_str() {
@@ -1093,7 +1118,7 @@ impl Tracker {
             };
             m.team_pos = Some(i);
             if em.is_active && em.hp > 0 && i < side.n_active {
-                actives.push((em.name.to_string(), i));
+                actives.push((&*em.name, i));
             }
             // The request's stats: its own, also while transformed.
             let st = b.base_stored_stats((me, i));
@@ -1438,14 +1463,13 @@ impl Tracker {
 
     fn on_move(&mut self, l: &Line) {
         let user = l.arg(0);
-        let name = l.arg(1).to_string();
+        let name = l.arg(1);
         self.called_move = None;
         self.move_line = None;
         // A move an ability made the Pokémon use (Magic Bounce) shows the
         // ability, not one of its moves.
         if let Some(Named::Ability(a)) = l.tag("from").map(named) {
-            let (user, a) = (user.to_string(), a.to_string());
-            self.reveal_ability(&user, &a);
+            self.reveal_ability(user, a);
             return;
         }
         if let Some(m) = self.mon_mut(user) {
@@ -1457,11 +1481,10 @@ impl Tracker {
         // user's own moves. (Round's "[from] move: Round" names itself.)
         if let Some(Named::Move(caller)) = l.tag("from").map(named) {
             if caller != name {
-                let user = user.to_string();
                 if caller == "Sleep Talk" {
-                    self.reveal_move(&user, &name, 0);
+                    self.reveal_move(user, name, 0);
                 } else {
-                    self.called_move = Some((user, name));
+                    self.called_move = Some((Ident::from(user), Ident::from(name)));
                 }
                 return;
             }
@@ -1469,9 +1492,9 @@ impl Tracker {
         // Struggle is no move of the Pokémon's own, and a locked move's later
         // turns repeat a move already shown, or one a called move started.
         if name != "Struggle" && l.tag("from") != Some("lockedmove") {
-            self.reveal_move(user, &name, 1);
+            self.reveal_move(user, name, 1);
         }
-        let id = self.dex.move_id(&name);
+        let id = self.dex.move_id(name);
         if let Some(m) = self.mon_mut(user) {
             if id.is_some() {
                 m.last_move = id;
@@ -1490,16 +1513,16 @@ impl Tracker {
     /// and a rampage (once a hit shows it landed). A called move (Copycat,
     /// Metronome) counts too.
     fn move_effects(&mut self, l: &Line) {
-        let user = l.arg(0).to_string();
+        let user = l.arg(0);
         let dex = self.dex.clone();
         let id = dex.move_id(l.arg(1));
         let mut ml = MoveLine {
-            user: user.clone(),
+            user: Ident::from(user),
             id,
-            target: l.arg(2).to_string(),
+            target: Ident::from(l.arg(2)),
             ..Default::default()
         };
-        let pos = parse_ref(&user).and_then(|(s, slot, _)| slot.filter(|&x| x < 2).map(|x| (s, x)));
+        let pos = parse_ref(user).and_then(|(s, slot, _)| slot.filter(|&x| x < 2).map(|x| (s, x)));
         let mv = id.map(|i| dex.mv(i));
         let turn = self.turn;
         match mv.map(|m| m.id.as_str()).unwrap_or("") {
@@ -1522,7 +1545,7 @@ impl Tracker {
                 }
             }
             "minimize" => {
-                if let Some(m) = self.mon_mut(&user) {
+                if let Some(m) = self.mon_mut(user) {
                     if !m.has_volatile("minimize") {
                         m.add_volatile("minimize");
                         ml.minimize = true;
@@ -1531,7 +1554,7 @@ impl Tracker {
             }
             // Used again the next turn, the counter triples (to 729 at most).
             "allyswitch" => {
-                if let Some(m) = self.mon_mut(&user) {
+                if let Some(m) = self.mon_mut(user) {
                     let counter = match m.ally_switch {
                         Some((c, _)) if c < 729 => c * 3,
                         Some((c, _)) => c,
@@ -1544,7 +1567,7 @@ impl Tracker {
         }
         if mv.is_some_and(|m| m.self_volatile.as_deref() == Some("lockedmove")) {
             let more = l.tag("from") == Some("lockedmove");
-            if let Some(m) = self.mon_mut(&user) {
+            if let Some(m) = self.mon_mut(user) {
                 let prev = m.locked.map(|(u, _)| u).unwrap_or(0);
                 // A miss or a block ends it: the hit confirms it again.
                 m.locked = None;
@@ -1560,7 +1583,7 @@ impl Tracker {
         let Some(ml) = self.move_line.clone() else {
             return;
         };
-        if ml.user != who {
+        if *ml.user != *who {
             return;
         }
         if let Some((s, x)) = ml.wish {
@@ -1594,7 +1617,7 @@ impl Tracker {
             return;
         };
         let Some(uses) = ml.lock_uses else { return };
-        if ml.user == target {
+        if *ml.user == *target {
             return;
         }
         ml.lock_uses = None;
@@ -1617,7 +1640,7 @@ impl Tracker {
         let dex = self.dex.clone();
         let paid = from.is_none()
             && self.move_line.as_ref().is_some_and(|ml| {
-                ml.user == who
+                *ml.user == *who
                     && ml
                         .id
                         .is_some_and(|i| dex.mv(i).category == Category::Status)
@@ -1708,14 +1731,14 @@ impl Tracker {
     /// moves (5 PP each at most) and ability, as far as they are known,
     /// until it leaves the field. Imposter names itself.
     fn on_transform(&mut self, l: &Line) {
-        let (user, target) = (l.arg(0).to_string(), l.arg(1).to_string());
-        self.attribute(l, &user);
-        let Some((ts, tk)) = self.mon_index(&target) else {
+        let (user, target) = (l.arg(0), l.arg(1));
+        self.attribute(l, user);
+        let Some((ts, tk)) = self.mon_index(target) else {
             return;
         };
         let t = self.sides[ts].mons[tk].clone();
         let dex = self.dex.clone();
-        let Some(m) = self.mon_mut(&user) else { return };
+        let Some(m) = self.mon_mut(user) else { return };
         if m.pre_transform.is_none() {
             m.pre_transform = Some(Box::new(PreTransform {
                 moves: std::mem::take(&mut m.moves),
@@ -1752,10 +1775,10 @@ impl Tracker {
         // Tail and the like (`cant|holder|ability: X|move|[of] attacker`)
         // the attacker.
         let stopped = match (named(reason), l.tag("of")) {
-            (Named::Ability(_), Some(of)) => of.to_string(),
-            _ => l.arg(0).to_string(),
+            (Named::Ability(_), Some(of)) => of,
+            _ => l.arg(0),
         };
-        if let Some(m) = self.mon_mut(&stopped) {
+        if let Some(m) = self.mon_mut(stopped) {
             m.acted_this_turn = true;
         }
         if let Some(m) = self.mon_mut(l.arg(0)) {
@@ -1774,16 +1797,13 @@ impl Tracker {
             match named(reason) {
                 // Armor Tail and the like: the holder blocks the attacker's move.
                 Named::Ability(a) => {
-                    let a = a.to_string();
-                    self.reveal_ability(l.arg(0), &a);
+                    self.reveal_ability(l.arg(0), a);
                     if let Some(of) = l.tag("of") {
-                        let mv = mv.to_string();
-                        self.reveal_move(of, &mv, 0);
+                        self.reveal_move(of, mv, 0);
                     }
                 }
                 _ => {
-                    let mv = mv.to_string();
-                    self.reveal_move(l.arg(0), &mv, 0);
+                    self.reveal_move(l.arg(0), mv, 0);
                 }
             }
         }
@@ -1835,9 +1855,7 @@ impl Tracker {
                 } else {
                     who
                 };
-                let item = item.to_string();
-                let holder = holder.to_string();
-                self.set_item(&holder, &item);
+                self.set_item(holder, item);
             }
             Named::Ability(a) => {
                 // Damage: Rough Skin, Solar Power name the holder in [of]. Heal: the
@@ -1848,8 +1866,7 @@ impl Tracker {
                 } else {
                     who
                 };
-                let (a, holder) = (a.to_string(), holder.to_string());
-                self.reveal_ability(&holder, &a);
+                self.reveal_ability(holder, a);
             }
             _ => {}
         }
@@ -1964,9 +1981,8 @@ impl Tracker {
         let effect = l.arg(1);
         let id = match named(effect) {
             Named::Ability(a) => {
-                let a = a.to_string();
-                self.reveal_ability(who, &a);
-                to_id(&a)
+                self.reveal_ability(who, a);
+                to_id(a)
             }
             Named::Move(m) => to_id(m),
             Named::Item(i) => to_id(i),
@@ -2016,7 +2032,7 @@ impl Tracker {
             let target = self
                 .move_line
                 .as_ref()
-                .filter(|ml| ml.user == who)
+                .filter(|ml| *ml.user == *who)
                 .map(|ml| ml.target.clone());
             if let Some((s, Some(x), _)) = target.as_deref().and_then(parse_ref) {
                 if x < 2 {
@@ -2034,12 +2050,12 @@ impl Tracker {
         }
         // Disable names the disabled move.
         if id == "disable" && !l.arg(2).is_empty() {
-            let mv = l.arg(2).to_string();
-            self.reveal_move(who, &mv, 0);
+            let mv = l.arg(2);
+            self.reveal_move(who, mv, 0);
         }
         if id == "octolock" {
-            if let Some(of) = l.tag("of").map(str::to_string) {
-                self.record_trap_source(who, "octolock", &of);
+            if let Some(of) = l.tag("of") {
+                self.record_trap_source(who, "octolock", of);
             }
         }
         let turn = self.turn;
@@ -2227,8 +2243,8 @@ impl Tracker {
         match l.tag("from") {
             Some("ability: Pickpocket") => self.reveal_ability(l.arg(0), "Pickpocket"),
             Some("ability: Frisk") => {
-                if let Some(of) = l.tag("of").map(str::to_string) {
-                    self.reveal_ability(&of, "Frisk");
+                if let Some(of) = l.tag("of") {
+                    self.reveal_ability(of, "Frisk");
                 }
             }
             // Covet and Magician take the item from "[of]" without an
@@ -2262,7 +2278,7 @@ impl Tracker {
         }
         // A berry eaten ("[eat]") is one Cud Chew eats again, unless Cud
         // Chew is eating it now.
-        let again = self.cud_eat.take().is_some_and(|c| c == who);
+        let again = self.cud_eat.take().is_some_and(|c| *c == *who);
         let berry = id.is_some_and(|i| self.dex.item(i).is_berry);
         if l.tag("eat").is_some() && berry && !again {
             if let Some(m) = self.mon_mut(who) {
@@ -2282,16 +2298,16 @@ impl Tracker {
     }
 
     fn on_ability(&mut self, l: &Line) {
-        let who = l.arg(0).to_string();
-        let name = l.arg(1).to_string();
+        let who = l.arg(0);
+        let name = l.arg(1);
         let dex = self.dex.clone();
         match l.tag("from").map(named) {
             // Trace: the new ability replaces the old one, which is shown too.
             Some(Named::Ability("Trace")) => {
-                let old = l.arg(2).to_string();
-                if let Some(m) = self.mon_mut(&who) {
-                    m.ability = dex.ability_id(&name);
-                    m.base_ability = dex.ability_id(&old);
+                let old = l.arg(2);
+                if let Some(m) = self.mon_mut(who) {
+                    m.ability = dex.ability_id(name);
+                    m.base_ability = dex.ability_id(old);
                 }
             }
             // Entrainment, Role Play, Worry Seed: "-ability|X|NEW|OLD|[from]
@@ -2303,19 +2319,19 @@ impl Tracker {
                 if matches!(&n, Named::Move(_))
                     || matches!(&n, Named::Ability(a) if *a == "Receiver") =>
             {
-                let (new, old) = (dex.ability_id(&name), dex.ability_id(l.arg(2)));
-                if let Some(m) = self.mon_mut(&who) {
+                let (new, old) = (dex.ability_id(name), dex.ability_id(l.arg(2)));
+                if let Some(m) = self.mon_mut(who) {
                     m.swap_ability(new, old);
                 }
-                if let Some(of) = l.tag("of").map(str::to_string) {
-                    self.reveal_ability(&of, &name);
+                if let Some(of) = l.tag("of") {
+                    self.reveal_ability(of, name);
                 }
             }
             _ => {
                 // "-ability|X|Intimidate|boost": X's own ability, except the
                 // boost a bounced Mirror Armor drop shows on its target.
                 if name != "Mirror Armor" || l.arg(2) != "boost" {
-                    self.reveal_ability(&who, &name);
+                    self.reveal_ability(who, name);
                 }
             }
         }
@@ -2323,7 +2339,7 @@ impl Tracker {
 
     /// `-activate`, `-immune`, `-fail`, `-block`: effects named in the line.
     fn on_activate(&mut self, l: &Line) {
-        let who = l.arg(0).to_string();
+        let who = l.arg(0);
         let effect = l.arg(1);
         if l.kind == "-fail" {
             self.on_fail(l);
@@ -2331,21 +2347,21 @@ impl Tracker {
         // Confusion shows before the confused Pokémon's move, whether it
         // then moves or hurts itself: its action has begun.
         if l.kind == "-activate" && effect == "confusion" {
-            if let Some(m) = self.mon_mut(&who) {
+            if let Some(m) = self.mon_mut(who) {
                 m.acted_this_turn = true;
             }
         }
         // Gravity brings a Pokémon in the air (Fly, Bounce) down mid-charge,
         // and ends Magnet Rise.
         if l.kind == "-activate" && effect == "move: Gravity" {
-            if let Some(m) = self.mon_mut(&who) {
+            if let Some(m) = self.mon_mut(who) {
                 m.remove_volatile("twoturnmove");
                 m.remove_volatile("magnetrise");
             }
         }
         // "-activate|TATSUGIRI|ability: Commander|[of] DONDOZO": the Tatsugiri hides inside it.
         if l.kind == "-activate" && effect == "ability: Commander" {
-            if let Some(m) = self.mon_mut(&who) {
+            if let Some(m) = self.mon_mut(who) {
                 m.add_volatile("commanding");
             }
             if let Some(of) = l.tag("of") {
@@ -2356,7 +2372,7 @@ impl Tracker {
         }
         // "-activate|GRENINJA|ability: Battle Bond": its once-per-battle boost is spent.
         if l.kind == "-activate" && effect == "ability: Battle Bond" {
-            if let Some(m) = self.mon_mut(&who) {
+            if let Some(m) = self.mon_mut(who) {
                 m.bond_triggered = true;
             }
         }
@@ -2365,19 +2381,19 @@ impl Tracker {
         // target; the trap ends silently when it leaves the field.
         if l.kind == "-activate" && effect == "trapped" {
             let holder = self.move_line.as_ref().map(|ml| {
-                if ml.user == who {
+                if *ml.user == *who {
                     ml.target.clone()
                 } else {
                     ml.user.clone()
                 }
             });
             let turn = self.turn;
-            if let Some(m) = self.mon_mut(&who) {
+            if let Some(m) = self.mon_mut(who) {
                 m.add_volatile_at("trapped", turn);
             }
             // No Retreat's own `trapped` (the user is its target) has no trapper to leave.
-            if let Some(h) = holder.filter(|h| *h != who) {
-                self.record_trap_source(&who, "trapped", &h);
+            if let Some(h) = holder.filter(|h| **h != *who) {
+                self.record_trap_source(who, "trapped", &h);
             }
         }
         // "-activate|TARGET|move: Fire Spin|[of] USER": partial trapping starts.
@@ -2392,29 +2408,29 @@ impl Tracker {
                         .mon_mut(of)
                         .is_some_and(|u| band.is_some_and(|b| u.item == ItemView::Known(b)));
                     let turn = self.turn;
-                    if let Some(m) = self.mon_mut(&who) {
+                    if let Some(m) = self.mon_mut(who) {
                         m.add_volatile_at("partiallytrapped", turn);
                         m.bound_band = bound;
                     }
-                    self.record_trap_source(&who, "partiallytrapped", of);
+                    self.record_trap_source(who, "partiallytrapped", of);
                 }
             }
         }
         // Cud Chew eats its berry again: the `-enditem` that follows.
         if l.kind == "-activate" && effect == "ability: Cud Chew" {
-            if let Some(m) = self.mon_mut(&who) {
+            if let Some(m) = self.mon_mut(who) {
                 m.cud_chew = false;
             }
-            self.cud_eat = Some(who.clone());
+            self.cud_eat = Some(Ident::from(who));
         }
         // A rampage that hits a substitute has landed.
         if l.kind == "-activate" && effect.ends_with("Substitute") && l.tag("damage").is_some() {
-            self.confirm_lock(&who);
+            self.confirm_lock(who);
         }
         // Trick: what left either Pokémon before no longer matters.
         if l.kind == "-activate" && effect == "move: Trick" {
-            let other = l.tag("of").unwrap_or("").to_string();
-            for who in [who.as_str(), other.as_str()] {
+            let other = l.tag("of").unwrap_or("");
+            for who in [who, other] {
                 if let Some(m) = self.mon_mut(who) {
                     m.prev_item = None;
                 }
@@ -2422,58 +2438,58 @@ impl Tracker {
         }
         // Symbiosis: "-activate|HOLDER|ability: Symbiosis|ITEM|[of] ALLY".
         if l.kind == "-activate" && effect == "ability: Symbiosis" {
-            let ally = l.tag("of").unwrap_or("").to_string();
-            let item = l.arg(2).to_string();
+            let ally = l.tag("of").unwrap_or("");
+            let item = l.arg(2);
             // The ally keeps the item it used as `prev_item`: a resist
             // berry's "[weaken]" line follows.
-            let id = self.dex.item_id(&item);
+            let id = self.dex.item_id(item);
             // (A holder passing an item it was just given back to itself
             // changes nothing.)
-            if let (Some(m), true) = (self.mon_mut(&who), who != ally) {
+            if let (Some(m), true) = (self.mon_mut(who), who != ally) {
                 m.item = ItemView::None;
                 m.prev_item = id;
             }
-            if let (Some(id), Some(m)) = (id, self.mon_mut(&ally)) {
+            if let (Some(id), Some(m)) = (id, self.mon_mut(ally)) {
                 m.item = ItemView::Known(id);
             }
         }
         // Feint, and other moves that break protection ("[broken]"), end the
         // guards on the target's side.
         if l.kind == "-activate" && (effect == "move: Feint" || l.tag("broken").is_some()) {
-            if let Some((s, _, _)) = parse_ref(&who) {
+            if let Some((s, _, _)) = parse_ref(who) {
                 self.sides[s].conditions.retain(|(c, _)| !c.is_guard());
             }
         }
         // "-activate|HOLDER|ability: Forewarn|MOVE|[of] FOE": one of the foe's moves.
         if l.kind == "-activate" && effect == "ability: Forewarn" {
-            if let Some(of) = l.tag("of").map(str::to_string) {
-                let mv = l.arg(2).to_string();
-                self.reveal_move(&of, &mv, 0);
+            if let Some(of) = l.tag("of") {
+                let mv = l.arg(2);
+                self.reveal_move(of, mv, 0);
             }
         }
         // Mummy: "-activate|HOLDER|ability: Mummy|ATTACKER|[ability] OLD"; the
         // attacker has Mummy until it leaves the field.
         if l.kind == "-activate" && effect == "ability: Mummy" {
-            let attacker = l.arg(2).to_string();
+            let attacker = l.arg(2);
             let dex = self.dex.clone();
             let (new, old) = (
                 dex.ability_id("Mummy"),
                 l.tag("ability").and_then(|a| dex.ability_id(a)),
             );
-            if let Some(m) = self.mon_mut(&attacker) {
+            if let Some(m) = self.mon_mut(attacker) {
                 m.swap_ability(new, old);
             }
         }
         // "-activate|TARGET|move: Poltergeist|ITEM": the target's item.
         if l.kind == "-activate" && effect == "move: Poltergeist" {
-            let item = l.arg(2).to_string();
-            self.set_item(&who, &item);
+            let item = l.arg(2);
+            self.set_item(who, item);
             return;
         }
         // "-activate|USER|Skill Swap|TARGET'S OLD|USER'S OLD|[of] TARGET"; the
         // abilities are left out between allies, and the known ones swap.
         if l.kind == "-activate" && effect == "Skill Swap" {
-            let target = l.tag("of").unwrap_or("").to_string();
+            let target = l.tag("of").unwrap_or("");
             let dex = self.dex.clone();
             let shown = |name: &str| {
                 if name.is_empty() {
@@ -2483,12 +2499,12 @@ impl Tracker {
                 }
             };
             let (named_target, named_user) = (shown(l.arg(2)), shown(l.arg(3)));
-            let target_old = named_target.or_else(|| self.mon_mut(&target).and_then(|m| m.ability));
-            let user_old = named_user.or_else(|| self.mon_mut(&who).and_then(|m| m.ability));
-            if let Some(m) = self.mon_mut(&who) {
+            let target_old = named_target.or_else(|| self.mon_mut(target).and_then(|m| m.ability));
+            let user_old = named_user.or_else(|| self.mon_mut(who).and_then(|m| m.ability));
+            if let Some(m) = self.mon_mut(who) {
                 m.swap_ability(target_old, user_old);
             }
-            if let Some(m) = self.mon_mut(&target) {
+            if let Some(m) = self.mon_mut(target) {
                 m.swap_ability(user_old, target_old);
             }
             return;
@@ -2498,17 +2514,15 @@ impl Tracker {
                 Named::Ability(a) => {
                     // "-block|target|ability: Flower Veil|[of] holder".
                     let holder = if l.kind == "-block" {
-                        l.tag("of").unwrap_or(&who).to_string()
+                        l.tag("of").unwrap_or(who)
                     } else {
-                        who.clone()
+                        who
                     };
-                    let a = a.to_string();
-                    self.reveal_ability(&holder, &a);
+                    self.reveal_ability(holder, a);
                 }
                 // "[consumed]": the item was eaten just before (Leppa Berry).
                 Named::Item(i) if l.tag("consumed").is_none() => {
-                    let i = i.to_string();
-                    self.set_item(&who, &i);
+                    self.set_item(who, i);
                 }
                 _ => {}
             },
@@ -2518,12 +2532,11 @@ impl Tracker {
         if let Some(from) = l.tag("from") {
             if let Named::Ability(a) = named(from) {
                 let holder = if l.kind == "-fail" {
-                    l.tag("of").unwrap_or(&who).to_string()
+                    l.tag("of").unwrap_or(who)
                 } else {
-                    who.clone()
+                    who
                 };
-                let a = a.to_string();
-                self.reveal_ability(&holder, &a);
+                self.reveal_ability(holder, a);
             }
         }
     }
@@ -2533,15 +2546,13 @@ impl Tracker {
         let Some(from) = l.tag("from") else { return };
         match named(from) {
             Named::Ability(a) => {
-                let holder = l.tag("of").unwrap_or(subject).to_string();
+                let holder = l.tag("of").unwrap_or(subject);
                 if !holder.is_empty() {
-                    let a = a.to_string();
-                    self.reveal_ability(&holder, &a);
+                    self.reveal_ability(holder, a);
                 }
             }
             Named::Item(i) if !subject.is_empty() => {
-                let (i, subject) = (i.to_string(), subject.to_string());
-                self.set_item(&subject, &i);
+                self.set_item(subject, i);
             }
             _ => {}
         }
@@ -2553,7 +2564,7 @@ impl Tracker {
         if self
             .called_move
             .as_ref()
-            .is_some_and(|(u, m)| u == who && m == name)
+            .is_some_and(|(u, m)| **u == *who && **m == *name)
         {
             return;
         }
@@ -2690,11 +2701,11 @@ impl Tracker {
     /// One's own Pokémon on the field, as the request lists them. When the
     /// log put another in that slot (an Illusion shown under a teammate's
     /// name with the same max HP), what it was seen doing there moves over.
-    fn fix_own_slots(&mut self, actives: &[(String, usize)]) {
+    fn fix_own_slots(&mut self, actives: &[(impl AsRef<str>, usize)]) {
         let me = self.me;
         let side = &mut self.sides[me];
         for (name, i) in actives {
-            let Some(k) = side.mons.iter().position(|m| &m.name == name) else {
+            let Some(k) = side.mons.iter().position(|m| m.name == name.as_ref()) else {
                 continue;
             };
             if side.mons[k].slot == Some(*i) {
@@ -2723,7 +2734,7 @@ impl Tracker {
         }
         for m in side.mons.iter_mut() {
             if m.slot
-                .is_some_and(|x| !actives.iter().any(|(n, i)| *i == x && *n == m.name))
+                .is_some_and(|x| !actives.iter().any(|(n, i)| *i == x && n.as_ref() == m.name))
             {
                 m.slot = None;
             }
@@ -3033,7 +3044,11 @@ fn same_species(preview: &str, shown: &str) -> bool {
         return true;
     }
     if let Some(base) = preview.strip_suffix("-*") {
-        return shown == base || shown.starts_with(&format!("{base}-"));
+        return shown
+            .strip_prefix(base)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'));
     }
-    shown.starts_with(&format!("{preview}-Mega"))
+    shown
+        .strip_prefix(preview)
+        .is_some_and(|rest| rest.starts_with("-Mega"))
 }
